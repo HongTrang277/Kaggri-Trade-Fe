@@ -1,0 +1,197 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+  
+  <!-- Header (Fix BUY-06) -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+    <div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
+        Trung Tâm Khiếu Nại & Tranh Chấp Nông Sản
+      </h1>
+      <p class="text-xs text-stone-500 mt-1">
+        Cơ chế bảo vệ bên mua khi nông sản tươi giao đến bị dập, thối hỏng hoặc sai quy cách kiểm nghiệm.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="openCreateModal()"
+      class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white text-xs font-bold transition-all shadow-md cursor-pointer w-fit"
+    >
+      <span>+ Gửi yêu cầu khiếu nại mới</span>
+    </button>
+  </div>
+
+  <!-- Policy Explainer Banner (From section 8: Đề xuất bảo vệ Buyer khi nông sản hư/dập) -->
+  <div class="p-5 rounded-3xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-950 space-y-2">
+    <div class="flex items-center gap-2 font-bold text-sm text-[#08492d]">
+      <svg class="w-4 h-4 text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+      <span>Quy trình xử lý bồi hoàn nông sản Kaggri-Trade Escrow</span>
+    </div>
+    <p class="text-stone-600 leading-relaxed">
+      Bên mua được quyền lập biên bản kiểm hàng trong vòng <strong>24 giờ</strong> từ lúc ký nhận xe tải lạnh. Tiền thanh toán của phần hàng dập/hỏng sẽ được giữ lại trong tài khoản Escrow và hoàn lại đầy đủ theo phán quyết của Admin nếu Người bán không đồng ý giao bù.
+    </p>
+    <div class="flex flex-wrap items-center gap-4 pt-1 font-semibold text-emerald-900">
+      <span>✓ Không bắt gửi trả nông sản tươi dễ hư</span>
+      <span>•</span>
+      <span>✓ Hoàn tiền theo đúng số lượng kg bị ảnh hưởng</span>
+      <span>•</span>
+      <span>✓ Phân xử tự động tối đa 24h làm việc</span>
+    </div>
+  </div>
+
+  <!-- Disputes List -->
+  <div class="space-y-4">
+    <span class="text-xs font-bold uppercase tracking-wider text-stone-400 block px-1">
+      Hồ sơ khiếu nại của bạn ({{ disputes().length }})
+    </span>
+
+    <div class="grid grid-cols-1 gap-4">
+      @for (d of disputes(); track d.id) {
+        <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
+          
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#edf1ea]">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" /></svg>
+              </div>
+              <div>
+                <strong class="text-sm font-extrabold text-[#08492d]">{{ d.id }}</strong>
+                <p class="text-xs text-stone-500">Mã đơn mua: {{ d.orderId }} • Mã đơn Người bán: {{ d.subOrderId }} • Gửi lúc: {{ d.createdAt }}</p>
+              </div>
+            </div>
+
+            <span class="text-xs font-bold px-3 py-1 rounded-full border w-fit" [ngClass]="d.statusBadgeClass">
+              {{ d.statusLabel }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
+            <div>
+              <span class="text-stone-400 font-medium block">Sản phẩm & Khối lượng ảnh hưởng:</span>
+              <strong class="text-stone-900 font-bold block mt-1 text-sm">{{ d.productName }}</strong>
+              <span class="inline-block mt-1 font-extrabold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
+                Ảnh hưởng: {{ d.affectedQty | numberDot: d.unit }}
+              </span>
+            </div>
+
+            <div>
+              <span class="text-stone-400 font-medium block">Loại sự cố & Giải pháp yêu cầu:</span>
+              <p class="text-stone-800 font-semibold mt-1 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                <span>{{ d.issueLabel }}</span>
+              </p>
+              <p class="text-emerald-800 font-bold mt-1 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                <span>Đề xuất: {{ d.solutionLabel }}</span>
+              </p>
+            </div>
+
+            <div>
+              <span class="text-stone-400 font-medium block">Số tiền bồi hoàn / giải quyết:</span>
+              @if (d.refundAmount) {
+                <strong class="text-base font-extrabold text-[#0d623b] block mt-1">
+                  {{ d.refundAmount | price }}
+                </strong>
+                <span class="text-[11px] text-stone-500">Đã cộng vào số dư đối soát</span>
+              } @else {
+                <span class="text-stone-500 mt-1 block">Đang tính toán theo biên bản</span>
+              }
+            </div>
+          </div>
+
+          <!-- Description & Evidence Thumbnail -->
+          <div class="p-3.5 bg-[#fbfaf6] rounded-2xl border border-[#dce9e0]/80 text-xs space-y-2">
+            <span class="font-bold text-stone-700">Mô tả sự cố lúc nhận hàng:</span>
+            <p class="text-stone-600 leading-relaxed">{{ d.description }}</p>
+            
+            @if (d.evidenceImages.length > 0) {
+              <div class="flex items-center gap-2 pt-1">
+                <span class="text-[11px] text-stone-400">Hình ảnh chứng từ:</span>
+                @for (img of d.evidenceImages; track img) {
+                  <img [src]="img" alt="Ảnh bằng chứng" class="w-12 h-12 rounded-lg object-cover border border-[#bbd2c2]" />
+                }
+              </div>
+            }
+          </div>
+
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Create Dispute Modal -->
+  @if (isCreateModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
+      <div class="bg-white rounded-3xl border border-[#dce9e0] max-w-xl w-full p-6 sm:p-8 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        
+        <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
+          <h3 class="text-base font-extrabold text-[#08492d]">Mở Hồ Sơ Khiếu Nại Nông Sản</h3>
+          <button (click)="closeCreateModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <form (ngSubmit)="submitDispute()" class="space-y-4 text-xs">
+          
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">Mã đơn mua (Parent Order)</label>
+              <input type="text" [(ngModel)]="newDispute.orderId" name="orderId" class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">Mã đơn Người bán (Sub-Order)</label>
+              <input type="text" [(ngModel)]="newDispute.subOrderId" name="subOrderId" class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Mặt hàng bị ảnh hưởng</label>
+            <input type="text" [(ngModel)]="newDispute.productName" name="productName" class="w-full p-2.5 rounded-xl border border-[#bbd2c2] font-semibold" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">Khối lượng bị hỏng/dập (kg)</label>
+              <input type="number" [(ngModel)]="newDispute.affectedQty" name="affectedQty" class="w-full p-2.5 rounded-xl border border-[#bbd2c2] font-bold text-rose-600" />
+            </div>
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">Loại sự cố</label>
+              <select [(ngModel)]="newDispute.issueType" name="issueType" class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-white font-semibold">
+                <option value="damaged">Nông sản dập nát do đóng thùng/vận chuyển</option>
+                <option value="spoiled">Thối hỏng do lạnh không đạt chuẩn</option>
+                <option value="missing">Thiếu hụt số lượng so với phiếu giao</option>
+                <option value="quality_unmet">Không đạt chuẩn VietGAP cam kết</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Phương án giải quyết mong muốn</label>
+            <select [(ngModel)]="newDispute.requestedSolution" name="requestedSolution" class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-white font-semibold">
+              <option value="refund_partial">Hoàn tiền phần hàng bị hư hỏng (Khuyến nghị)</option>
+              <option value="refund_full">Hoàn tiền toàn bộ mặt hàng</option>
+              <option value="redelivery">Người bán giao bù vào chuyến xe tiếp theo</option>
+              <option value="credit">Tín dụng giảm trừ trực tiếp đơn kế tiếp</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Mô tả chi tiết bằng chứng lúc nhận</label>
+            <textarea [(ngModel)]="newDispute.description" name="description" rows="3" class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6]"></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+            <button type="button" (click)="closeCreateModal()" class="px-4 py-2.5 rounded-xl border border-[#bbd2c2] font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer">
+              Hủy
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0d623b] text-white font-bold hover:bg-[#08492d] shadow-md cursor-pointer">
+              Gửi yêu cầu phân xử
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  }
+
+</div>
+

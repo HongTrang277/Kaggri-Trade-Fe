@@ -1,0 +1,333 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  
+  @if (product(); as p) {
+    <!-- Breadcrumb (Fix BUY-13: Clickable links) -->
+    <nav class="flex items-center gap-2 text-xs font-semibold text-stone-500" aria-label="Breadcrumb">
+      <a routerLink="/" class="hover:text-emerald-800 transition-colors">Trang chủ</a>
+      <span>/</span>
+      <a routerLink="/buyer/catalog" class="hover:text-emerald-800 transition-colors">Sàn Nông Sản</a>
+      <span>/</span>
+      <a [routerLink]="['/buyer/catalog']" [queryParams]="{ category: p.category }" class="hover:text-emerald-800 transition-colors">
+        {{ p.category }}
+      </a>
+      <span>/</span>
+      <span class="text-emerald-950 font-bold truncate max-w-[200px]">{{ p.name }}</span>
+    </nav>
+
+    <!-- Top Badge (Fix BUY-10: Dùng chuẩn tiếng Việt Người bán) -->
+    <div class="flex items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 w-fit">
+      <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+      <span>Nông sản từ Người bán · Hồ sơ đã xác minh VietGAP</span>
+      <span>•</span>
+      <span>Mã sản phẩm: {{ p.sku }}</span>
+    </div>
+
+    <!-- Main Product Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- Left: Image Gallery (5 cols) -->
+      <div class="lg:col-span-5 space-y-4">
+        <!-- Main Image -->
+        <div class="aspect-[4/3] bg-white rounded-3xl border border-[#dce9e0] overflow-hidden shadow-sm relative">
+          <img 
+            [src]="selectedImage()" 
+            [alt]="p.name"
+            class="w-full h-full object-cover transition-all duration-300"
+          />
+          <span class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-emerald-900/85 backdrop-blur-md text-white text-xs font-bold inline-flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            <span>{{ p.origin }}</span>
+          </span>
+        </div>
+
+        <!-- Thumbnails Gallery -->
+        @if (p.images.length > 0) {
+          <div class="grid grid-cols-4 gap-2.5">
+            <button
+              type="button"
+              (click)="selectedImage.set(p.featuredImage)"
+              [class.ring-2]="selectedImage() === p.featuredImage"
+              [class.ring-emerald-600]="selectedImage() === p.featuredImage"
+              class="aspect-square rounded-xl overflow-hidden border border-[#bbd2c2] bg-white cursor-pointer hover:opacity-90 transition-all focus:outline-none"
+            >
+              <img [src]="p.featuredImage" alt="Ảnh chính" class="w-full h-full object-cover" />
+            </button>
+            @for (img of p.images; track img.id) {
+              <button
+                type="button"
+                (click)="selectGalleryImage(img)"
+                [class.ring-2]="selectedImage() === img.src"
+                [class.ring-emerald-600]="selectedImage() === img.src"
+                class="aspect-square rounded-xl overflow-hidden border border-[#bbd2c2] bg-white cursor-pointer hover:opacity-90 transition-all focus:outline-none"
+                [title]="img.label || ''"
+              >
+                <img [src]="img.src" [alt]="img.alt || p.name" class="w-full h-full object-cover" />
+              </button>
+            }
+          </div>
+        }
+
+        <!-- Vendor Profile Card (Fix BUY-09: Correct Avatar Code) -->
+        <div class="bg-white rounded-2xl border border-[#dce9e0] p-4 space-y-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">Thông tin Người bán</span>
+          <div class="flex items-center gap-3">
+            <!-- Dynamic Avatar by Vendor -->
+            <div class="w-12 h-12 rounded-2xl bg-emerald-700 text-white flex items-center justify-center text-sm font-black shadow-md flex-shrink-0">
+              {{ p.vendor?.avatarCode || 'NB' }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <h4 class="text-sm font-extrabold text-[#08492d] truncate">{{ p.vendor?.name }}</h4>
+              <p class="text-xs text-stone-500 flex items-center gap-1 mt-0.5">
+                <svg class="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <span>{{ p.vendor?.location }}</span>
+              </p>
+              <span class="inline-flex items-center gap-1.5 text-[11px] text-emerald-800 font-semibold mt-1">
+                <span class="inline-flex items-center gap-0.5 text-amber-600">
+                  <svg class="w-3.5 h-3.5 fill-amber-400 text-amber-500" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
+                  <span>{{ p.vendor?.rating }}</span>
+                </span>
+                <span>• {{ p.vendor?.ordersFulfilled | numberDot }} đơn hoàn tất</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right: Pricing, Specs & Order Config (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- Title & Category -->
+        <div>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold">
+              {{ p.category }}
+            </span>
+            <span class="text-xs text-stone-500 font-medium">Hạn sử dụng: {{ p.shelfLife }}</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
+            {{ p.name }}
+          </h1>
+          <p class="text-sm text-stone-600 mt-2 leading-relaxed">
+            {{ p.description }}
+          </p>
+        </div>
+
+        <!-- Tier Price Matrix Box -->
+        <div class="bg-white rounded-2xl border border-[#dce9e0] p-5 space-y-4 shadow-xs">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-950">Bảng giá sỉ theo số lượng</span>
+              <p class="text-xs text-stone-500">Giá tự động giảm theo bậc khi tăng khối lượng đặt hàng.</p>
+            </div>
+            <span class="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+              Đơn vị: {{ p.unit }}
+            </span>
+          </div>
+
+          <!-- Price Tiers Grid (Fix BUY-12: Formatted numbers with dots) -->
+          <div class="grid grid-cols-3 gap-3 text-center">
+            @for (tier of p.priceTiers; track tier.minQty) {
+              <div 
+                [class.ring-2]="currentUnitPrice() === tier.unitPrice"
+                [class.ring-[#0d623b]]="currentUnitPrice() === tier.unitPrice"
+                [class.bg-emerald-50/70]="currentUnitPrice() === tier.unitPrice"
+                [class.bg-[#fbfaf6]]="currentUnitPrice() !== tier.unitPrice"
+                class="p-3 rounded-xl border border-[#bbd2c2] transition-all relative"
+              >
+                @if (currentUnitPrice() === tier.unitPrice) {
+                  <span class="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#0d623b] text-white text-[9px] font-bold uppercase tracking-wider">
+                    Đang áp dụng
+                  </span>
+                }
+                <span class="text-xs text-stone-500 font-medium block">
+                  @if (tier.maxQty) {
+                    {{ tier.minQty | numberDot }} - {{ tier.maxQty | numberDot }} {{ p.unit }}
+                  } @else {
+                    ≥ {{ tier.minQty | numberDot }} {{ p.unit }}
+                  }
+                </span>
+                <strong class="text-sm sm:text-base font-extrabold text-[#0d623b] mt-1 block">
+                  {{ tier.unitPrice | price }}
+                </strong>
+                <span class="text-[10px] text-stone-400">/{{ p.unit }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Stock & Order Quantity Selector -->
+        <div class="bg-white rounded-2xl border border-[#dce9e0] p-5 space-y-4">
+          
+          <div class="flex items-center justify-between text-xs pb-3 border-b border-[#edf1ea]">
+            <div>
+              <span class="text-stone-500 block">Tồn kho khả dụng hôm nay:</span>
+              <strong class="text-sm font-extrabold text-[#08492d]">
+                {{ p.availableQty | numberDot: p.unit }}
+              </strong>
+            </div>
+            <div>
+              <span class="text-stone-500 block">Số lượng đặt tối thiểu (MOQ):</span>
+              <strong class="text-sm font-bold text-stone-800">
+                {{ p.minOrderQty | numberDot: p.unit }}
+              </strong>
+            </div>
+          </div>
+
+          <!-- Quantity Stepper & Validation (Fix BUY-14) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="orderQtyInput" class="text-xs font-bold text-emerald-950 uppercase tracking-wider">
+                Chọn số lượng cần mua:
+              </label>
+              <span class="text-xs text-stone-500">Đơn vị: {{ p.unit }}</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <div class="flex items-center border border-[#bbd2c2] rounded-xl overflow-hidden bg-[#fbfaf6]">
+                <button
+                  type="button"
+                  (click)="decreaseQty(50)"
+                  class="w-10 h-10 flex items-center justify-center text-stone-600 hover:bg-emerald-100 font-extrabold text-base transition-colors cursor-pointer"
+                >
+                  -
+                </button>
+                <input
+                  id="orderQtyInput"
+                  type="number"
+                  [ngModel]="orderQty()"
+                  (ngModelChange)="onQtyChange($event)"
+                  [min]="p.minOrderQty"
+                  [max]="p.availableQty"
+                  class="w-24 text-center font-extrabold text-sm text-[#08492d] bg-white border-x border-[#bbd2c2] py-2 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  (click)="increaseQty(50)"
+                  class="w-10 h-10 flex items-center justify-center text-stone-600 hover:bg-emerald-100 font-extrabold text-base transition-colors cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+
+              <!-- Quick Step Pills -->
+              <div class="flex items-center gap-1.5 text-xs">
+                <button 
+                  type="button" 
+                  (click)="onQtyChange(100)" 
+                  class="px-2.5 py-1.5 rounded-lg border border-[#bbd2c2] bg-white hover:bg-emerald-50 text-stone-700 font-semibold cursor-pointer"
+                >
+                  100 kg
+                </button>
+                <button 
+                  type="button" 
+                  (click)="onQtyChange(350)" 
+                  class="px-2.5 py-1.5 rounded-lg border border-[#bbd2c2] bg-white hover:bg-emerald-50 text-stone-700 font-semibold cursor-pointer"
+                >
+                  350 kg
+                </button>
+                <button 
+                  type="button" 
+                  (click)="onQtyChange(1000)" 
+                  class="px-2.5 py-1.5 rounded-lg border border-[#bbd2c2] bg-white hover:bg-emerald-50 text-stone-700 font-semibold cursor-pointer"
+                >
+                  1.000 kg
+                </button>
+              </div>
+            </div>
+
+            <!-- Fix BUY-14: Clear Warning Alert Banner -->
+            @if (quantityWarning()) {
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 animate-fadeIn">
+                <svg class="w-4 h-4 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                <span>{{ quantityWarning() }}</span>
+              </div>
+            }
+          </div>
+
+          <!-- Order Note -->
+          <div class="space-y-1">
+            <label for="orderNote" class="text-xs font-semibold text-stone-600">Ghi chú cho Người bán (Tùy chọn):</label>
+            <input
+              id="orderNote"
+              type="text"
+              [(ngModel)]="orderNote"
+              placeholder="VD: Đóng bao lưới 25kg, giao trước 06:00 sáng..."
+              class="w-full py-2 px-3 rounded-xl border border-[#bbd2c2] text-xs bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            />
+          </div>
+
+          <!-- Total Calculation Preview (Fix BUY-12) -->
+          <div class="p-4 rounded-xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between">
+            <div>
+              <span class="text-xs text-stone-500 block">Ước tính tiền hàng (chưa gồm phí ship):</span>
+              <span class="text-xs text-emerald-800 font-medium">
+                {{ orderQty() | numberDot }} {{ p.unit }} × {{ currentUnitPrice() | price }}
+              </span>
+            </div>
+            <strong class="text-xl font-extrabold text-[#0d623b]">
+              {{ totalEstimatedAmount() | price }}
+            </strong>
+          </div>
+
+          <!-- Action Buttons (Fix BUY-01: Add to cart vs Buy now) -->
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <!-- Add to Cart (Stays on page, updates header count) -->
+            <button
+              type="button"
+              (click)="addToCart()"
+              class="py-3.5 px-4 rounded-xl border-2 border-[#0d623b] text-[#0d623b] hover:bg-emerald-50 font-bold text-sm text-center transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+              <span>Thêm vào giỏ</span>
+            </button>
+
+            <!-- Buy Now (Direct to Checkout) -->
+            <button
+              type="button"
+              (click)="buyNow()"
+              class="py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white font-bold text-sm text-center transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md hover:shadow-lg"
+            >
+              <span>Mua ngay</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Quality Specs Table -->
+        <div class="bg-white rounded-2xl border border-[#dce9e0] p-5 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-950">
+            Quy cách & Tiêu chuẩn chất lượng
+          </h3>
+          <div class="divide-y divide-[#edf1ea] text-xs">
+            @for (spec of p.qualitySpecs; track spec.key) {
+              <div class="py-2.5 flex items-center justify-between">
+                <span class="text-stone-500 font-medium">{{ spec.key }}</span>
+                <strong class="text-stone-800 text-right">{{ spec.value }}</strong>
+              </div>
+            }
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  } @else {
+    <div class="py-20 text-center space-y-3">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 text-[#0d623b] flex items-center justify-center">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+      </div>
+      <h3 class="text-lg font-bold text-[#08492d]">Không tìm thấy thông tin sản phẩm</h3>
+      <a routerLink="/buyer/catalog" class="text-xs font-bold text-[#0d623b] underline">
+        Quay lại Sàn Nông Sản
+      </a>
+    </div>
+  }
+
+</div>
+

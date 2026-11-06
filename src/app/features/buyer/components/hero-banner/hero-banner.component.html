@@ -1,0 +1,103 @@
+<div class="hero-wrapper">
+  <!-- Main Hero Card -->
+  <section class="hero-container" aria-labelledby="hero-title">
+    <div class="hero-inner">
+      <!-- Left Content -->
+      <div class="hero-content">
+        <h1 id="hero-title" class="hero-heading">
+          Chọn nông sản tốt.<br>
+          Sống xanh mỗi ngày.
+        </h1>
+        
+        <p class="hero-desc">
+          Nông sản từ những trang trại địa phương, cho bữa ăn tươi lành và sự kết nối bền lâu.
+        </p>
+
+        <!-- 3 Pillars Icons -->
+        <div class="hero-icons">
+          <div class="hero-icon-item">
+            <div class="hero-icon-circle">
+              <svg class="w-5 h-5 text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22v-9m0 0a5 5 0 015-5h2a7 7 0 01-7 7m0-2a5 5 0 00-5-5H5a7 7 0 007 7" /></svg>
+            </div>
+            <span class="hero-icon-label">Tươi từ<br>vùng trồng</span>
+          </div>
+
+          <div class="hero-icon-item">
+            <div class="hero-icon-circle">
+              <svg class="w-5 h-5 text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            </div>
+            <span class="hero-icon-label">Trân trọng<br>mùa vụ</span>
+          </div>
+
+          <div class="hero-icon-item">
+            <div class="hero-icon-circle">
+              <svg class="w-5 h-5 text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+            </div>
+            <span class="hero-icon-label">Tốt cho bạn,<br>tốt cho đất</span>
+          </div>
+        </div>
+
+        <!-- CTA Button -->
+        <div class="hero-actions">
+          <button (click)="onExplore()" type="button" class="hero-cta-btn">
+            Khám phá nông sản
+            <span class="arrow-icon">→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Image -->
+      <div class="hero-media">
+        <img 
+          src="/img/home-hero-v2.png" 
+          alt="Nông sản sạch từ trang trại địa phương"
+          class="hero-image"
+        >
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Bottom Benefits Bar -->
+  <div class="benefits-bar" aria-label="Giá trị Kaggri-Trade">
+    <div class="benefit-item">
+      <div class="benefit-icon">
+        <svg class="w-6 h-6 text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22v-9m0 0a5 5 0 015-5h2a7 7 0 01-7 7m0-2a5 5 0 00-5-5H5a7 7 0 007 7" /></svg>
+      </div>
+      <div class="benefit-text">
+        <strong class="benefit-title">Nông sản theo mùa</strong>
+        <span class="benefit-subtitle">Tươi từ vùng trồng</span>
+      </div>
+    </div>
+
+    <div class="benefit-item">
+      <div class="benefit-icon">
+        <svg class="w-6 h-6 text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+      </div>
+      <div class="benefit-text">
+        <strong class="benefit-title">Từ trang trại</strong>
+        <span class="benefit-subtitle">Hiểu nơi sản phẩm bắt đầu</span>
+      </div>
+    </div>
+
+    <div class="benefit-item">
+      <div class="benefit-icon">
+        <svg class="w-6 h-6 text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+      </div>
+      <div class="benefit-text">
+        <strong class="benefit-title">Kết nối trực tiếp</strong>
+        <span class="benefit-subtitle">Người mua và người trồng</span>
+      </div>
+    </div>
+
+    <div class="benefit-item">
+      <div class="benefit-icon">
+        <svg class="w-6 h-6 text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+      </div>
+      <div class="benefit-text">
+        <strong class="benefit-title">Lựa chọn có trách nhiệm</strong>
+        <span class="benefit-subtitle">Trân trọng mỗi vụ mùa</span>
+      </div>
+    </div>
+  </div>
+</div>
+

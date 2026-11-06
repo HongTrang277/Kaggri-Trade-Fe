@@ -1,0 +1,560 @@
+<div class="space-y-6">
+
+  <!-- ============================================================== -->
+  <!-- VIEW 1: DANH SÁCH TÀI KHOẢN NGƯỜI BÁN                          -->
+  <!-- ============================================================== -->
+  @if (!selectedVendor()) {
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
+            Quản Lý Tài Khoản Người Bán (Vendor)
+          </h1>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-[#08492d] border border-emerald-200">
+            {{ filteredVendors().length }} Nhà vườn / HTX
+          </span>
+        </div>
+        <p class="text-xs text-stone-500 mt-1">
+          Giám sát trạng thái hoạt động, hồ sơ giấy tờ pháp lý và lịch sử giao dịch nông sản của đối tác bên bán.
+        </p>
+      </div>
+
+      @if (!canSuspend()) {
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 text-xs font-bold border border-stone-200">
+          <svg class="w-3.5 h-3.5 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+          <span>Chế độ chỉ xem (Vai trò: {{ auth.currentAdmin().roleLabel.split(' ')[0] }})</span>
+        </span>
+      }
+    </div>
+
+    <!-- Filters & Search Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="relative flex-1 max-w-md">
+        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+        </div>
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          placeholder="Tìm tên nhà vườn, mã VND, vùng trồng..."
+          class="w-full pl-10 pr-4 py-2 rounded-xl border border-[#bbd2c2] bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder:text-stone-400"
+        />
+      </div>
+
+      <!-- Status Filters Tabs -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+        <button
+          type="button"
+          (click)="statusFilter.set('ALL')"
+          class="px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer whitespace-nowrap"
+          [ngClass]="statusFilter() === 'ALL' ? 'bg-[#0d623b] text-white' : 'bg-white border border-[#bbd2c2] text-stone-600 hover:border-emerald-500'"
+        >
+          Tất cả
+        </button>
+
+        <button
+          type="button"
+          (click)="statusFilter.set('active')"
+          class="px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer whitespace-nowrap"
+          [ngClass]="statusFilter() === 'active' ? 'bg-[#0d623b] text-white' : 'bg-white border border-[#bbd2c2] text-stone-600 hover:border-emerald-500'"
+        >
+          Đang hoạt động
+        </button>
+
+        <button
+          type="button"
+          (click)="statusFilter.set('suspended')"
+          class="px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer whitespace-nowrap"
+          [ngClass]="statusFilter() === 'suspended' ? 'bg-[#0d623b] text-white' : 'bg-white border border-[#bbd2c2] text-stone-600 hover:border-emerald-500'"
+        >
+          Đang tạm khóa
+        </button>
+
+        <button
+          type="button"
+          (click)="statusFilter.set('terminated')"
+          class="px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer whitespace-nowrap"
+          [ngClass]="statusFilter() === 'terminated' ? 'bg-[#0d623b] text-white' : 'bg-white border border-[#bbd2c2] text-stone-600 hover:border-emerald-500'"
+        >
+          Đã chấm dứt
+        </button>
+      </div>
+    </div>
+
+    <!-- Vendors Table -->
+    <div class="bg-white rounded-3xl border border-[#dce9e0] shadow-xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#fbfaf6] border-b border-[#edf1ea] text-stone-500 font-extrabold uppercase tracking-wider text-[11px]">
+            <tr>
+              <th class="py-3.5 px-4">Mã</th>
+              <th class="py-3.5 px-4">Tên cơ sở / HTX</th>
+              <th class="py-3.5 px-4">Điểm uy tín</th>
+              <th class="py-3.5 px-4">Đơn đang chạy</th>
+              <th class="py-3.5 px-4">Trạng thái</th>
+              <th class="py-3.5 px-4 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#edf1ea]">
+            @for (v of filteredVendors(); track v.id) {
+              <tr class="hover:bg-[#fcfdfa] transition-colors">
+                <td class="py-3.5 px-4 font-mono font-bold text-[#08492d]">
+                  {{ v.id }}
+                </td>
+
+                <td class="py-3.5 px-4">
+                  <strong class="font-bold text-stone-900 block">{{ v.company }}</strong>
+                </td>
+
+                <td class="py-3.5 px-4">
+                  @if (v.score) {
+                    <div class="flex items-center gap-1 font-bold text-amber-600">
+                      <svg class="w-3.5 h-3.5 fill-amber-400 text-amber-500" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
+                      <span class="text-stone-900 font-extrabold">{{ v.score }}</span>
+                      <span class="text-stone-400 text-[10px]">/ 5.0</span>
+                    </div>
+                  } @else {
+                    <span class="text-stone-400 italic">Chưa có</span>
+                  }
+                </td>
+
+                <td class="py-3.5 px-4">
+                  @if (v.pendingOrdersCount > 0) {
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                      {{ v.pendingOrdersCount }} đơn đang xử lý
+                    </span>
+                  } @else {
+                    <span class="text-stone-400 text-[11px]">0 đơn</span>
+                  }
+                </td>
+
+                <td class="py-3.5 px-4">
+                  <span
+                    class="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                    [ngClass]="{
+                      'bg-emerald-100 text-emerald-900': v.status === 'active',
+                      'bg-amber-100 text-amber-900': v.status === 'suspended',
+                      'bg-rose-100 text-rose-900': v.status === 'terminated',
+                      'bg-sky-100 text-sky-900': v.status === 'pending_kyc'
+                    }"
+                  >
+                    {{ v.status === 'active' ? 'Đang hoạt động' : v.status === 'suspended' ? 'Đang tạm khóa' : v.status === 'terminated' ? 'Đã chấm dứt' : 'Chờ duyệt KYC' }}
+                  </span>
+                </td>
+
+                <td class="py-3.5 px-4 text-right">
+                  <div class="flex items-center justify-end">
+                    <!-- Nút Xem chi tiết -->
+                    <button
+                      type="button"
+                      (click)="viewVendorDetail(v)"
+                      title="Xem chi tiết hồ sơ & giấy tờ"
+                      class="w-8 h-8 rounded-xl border border-emerald-300 hover:bg-emerald-50 text-[#0d623b] flex items-center justify-center transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- ============================================================== -->
+  <!-- VIEW 2: TRANG CHI TIẾT HỒ SƠ & GIẤY TỜ PHÁP LÝ NGƯỜI BÁN       -->
+  <!-- ============================================================== -->
+  @if (selectedVendor(); as v) {
+    <div class="space-y-6 animate-fadeIn">
+      
+      <!-- Back Navigation & Actions Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            (click)="backToList()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#dce9e0] bg-white hover:bg-[#fafbf9] text-xs font-bold text-[#08492d] transition-all cursor-pointer shadow-2xs"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Quay lại danh sách</span>
+          </button>
+          
+          <div class="flex items-center gap-1.5 text-xs text-stone-400">
+            <span>Quản lý Người bán</span>
+            <span>/</span>
+            <span class="font-bold text-[#08492d]">{{ v.company }}</span>
+          </div>
+        </div>
+
+        <!-- Management Actions -->
+        <div class="flex items-center gap-2">
+          @if (canSuspend()) {
+            @if (v.status === 'active') {
+              <button
+                type="button"
+                (click)="openSuspendModal(v)"
+                class="px-4 py-2 rounded-xl border border-amber-300 hover:bg-amber-50 text-amber-800 text-xs font-bold transition-all cursor-pointer shadow-2xs"
+              >
+                Tạm khóa tài khoản
+              </button>
+            } @else if (v.status === 'suspended') {
+              <button
+                type="button"
+                (click)="openReactivateModal(v)"
+                class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+              >
+                Kích hoạt lại tài khoản
+              </button>
+            }
+          }
+
+          @if (canTerminate() && v.status !== 'terminated') {
+            <button
+              type="button"
+              (click)="openTerminateModal(v)"
+              class="px-4 py-2 rounded-xl border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-bold transition-all cursor-pointer shadow-2xs"
+            >
+              Chấm dứt hợp tác
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Header Card Profile Summary -->
+      <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-[#08492d] tracking-tight">
+              {{ v.company }}
+            </h2>
+            <span
+              class="px-2.5 py-1 rounded-full text-[11px] font-bold"
+              [ngClass]="{
+                'bg-emerald-100 text-emerald-900 border border-emerald-200': v.status === 'active',
+                'bg-amber-100 text-amber-900 border border-amber-200': v.status === 'suspended',
+                'bg-rose-100 text-rose-900 border border-rose-200': v.status === 'terminated',
+                'bg-sky-100 text-sky-900 border border-sky-200': v.status === 'pending_kyc'
+              }"
+            >
+              {{ v.status === 'active' ? 'Đang hoạt động' : v.status === 'suspended' ? 'Đang tạm khóa' : v.status === 'terminated' ? 'Đã chấm dứt' : 'Chờ duyệt KYC' }}
+            </span>
+          </div>
+
+          <p class="text-xs text-stone-500">
+            Mã định danh: <span class="font-mono font-bold text-[#08492d]">{{ v.id }}</span>
+            • Ngày đăng ký: <span class="font-medium text-stone-700">{{ v.createdAt }}</span>
+            • Hoạt động gần nhất: <span class="font-medium text-stone-700">{{ v.lastActive }}</span>
+          </p>
+
+          @if (v.suspendReason) {
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs mt-2">
+              <strong>Lý do tạm khóa:</strong> {{ v.suspendReason }}
+            </div>
+          }
+          @if (v.terminatedReason) {
+            <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs mt-2">
+              <strong>Lý do chấm dứt:</strong> {{ v.terminatedReason }}
+            </div>
+          }
+        </div>
+
+        <!-- Quick Badges -->
+        <div class="flex items-center gap-3">
+          <div class="p-3 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] text-center min-w-[100px]">
+            <span class="text-[10px] uppercase font-bold text-stone-400 block">Hạng đối tác</span>
+            <span class="text-sm font-extrabold text-[#08492d] mt-0.5 block">{{ v.tier }}</span>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] text-center min-w-[100px]">
+            <span class="text-[10px] uppercase font-bold text-stone-400 block">Điểm uy tín</span>
+            <span class="text-sm font-extrabold text-amber-600 mt-0.5 block">★ {{ v.score || '—' }}</span>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] text-center min-w-[100px]">
+            <span class="text-[10px] uppercase font-bold text-stone-400 block">Đơn đang chạy</span>
+            <span class="text-sm font-extrabold text-[#0d623b] mt-0.5 block">{{ v.pendingOrdersCount }} đơn</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Grid Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Legal Documents (8 cols) -->
+        <div class="lg:col-span-8 space-y-6">
+          <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-5">
+            <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
+              <div>
+                <h3 class="text-base font-bold text-[#19392d]">
+                  Hồ sơ pháp lý & Giấy tờ thẩm định hợp lệ
+                </h3>
+                <p class="text-xs text-stone-500 mt-0.5">
+                  Tất cả các tài liệu chứng minh tư cách pháp nhân và chứng nhận tiêu chuẩn chất lượng nông sản.
+                </p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-[#0d623b] border border-emerald-200">
+                {{ v.documents?.length || 0 }} chứng từ lưu trữ
+              </span>
+            </div>
+
+            <!-- Documents List Cards -->
+            <div class="space-y-4">
+              @for (doc of v.documents; track doc.id) {
+                <div class="p-4 rounded-2xl border border-[#dce9e0] bg-[#fafbf9] hover:bg-white hover:border-emerald-300 transition-all space-y-3">
+                  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                      <!-- Doc Icon -->
+                      <div class="w-10 h-10 rounded-xl bg-emerald-100/80 text-[#08492d] flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                      </div>
+
+                      <div>
+                        <h4 class="text-sm font-bold text-stone-900 leading-snug">
+                          {{ doc.name }}
+                        </h4>
+                        <div class="flex flex-wrap items-center gap-2 text-xs text-stone-500 mt-1">
+                          <span>Số văn bản: <strong class="font-mono text-stone-800">{{ doc.docNumber }}</strong></span>
+                          <span>•</span>
+                          <span>Cơ quan cấp: <strong>{{ doc.issuedBy }}</strong></span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Status Pill -->
+                    <span
+                      class="px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1 w-fit flex-shrink-0"
+                      [ngClass]="{
+                        'bg-emerald-50 text-[#0d623b] border-emerald-200': doc.status === 'valid',
+                        'bg-amber-50 text-amber-800 border-amber-200': doc.status === 'pending',
+                        'bg-rose-50 text-rose-800 border-rose-200': doc.status === 'expired'
+                      }"
+                    >
+                      <span class="w-1.5 h-1.5 rounded-full" [ngClass]="doc.status === 'valid' ? 'bg-emerald-600' : doc.status === 'pending' ? 'bg-amber-600' : 'bg-rose-600'"></span>
+                      <span>{{ doc.statusLabel }}</span>
+                    </span>
+                  </div>
+
+                  <!-- Date Row & Attachment Card -->
+                  <div class="pt-2 border-t border-[#edf1ea] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-3 text-stone-500 text-[11px]">
+                      <span>Ngày cấp: <strong>{{ doc.issuedDate }}</strong></span>
+                      @if (doc.expiryDate) {
+                        <span>•</span>
+                        <span>Hết hạn: <strong class="text-stone-800">{{ doc.expiryDate }}</strong></span>
+                      }
+                      @if (doc.verifiedAt) {
+                        <span>•</span>
+                        <span>Xác thực: <strong>{{ doc.verifiedAt }}</strong></span>
+                      }
+                    </div>
+
+                    <!-- File action -->
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] font-mono text-stone-400">{{ doc.fileName }} ({{ doc.fileSize }})</span>
+                      <button
+                        type="button"
+                        (click)="previewDoc(doc)"
+                        class="px-3 py-1 rounded-lg border border-emerald-300 hover:bg-emerald-50 text-[#0d623b] font-bold text-xs transition-colors cursor-pointer"
+                      >
+                        Xem chứng từ
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              } @empty {
+                <div class="p-8 text-center text-xs text-stone-400 bg-[#fafbf9] rounded-2xl border border-dashed border-[#dce9e0]">
+                  Chưa có hồ sơ giấy tờ nào được số hóa cho đối tác này.
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Business, Representative & Banking Details (4 cols) -->
+        <div class="lg:col-span-4 space-y-6">
+
+          <!-- Card 1: Enterprise Profile -->
+          <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-stone-800 pb-2 border-b border-[#edf1ea]">
+              Thông tin pháp nhân
+            </h3>
+
+            <div class="space-y-3 text-xs">
+              <div>
+                <span class="text-stone-400 block font-medium">Mã số thuế / MST</span>
+                <span class="font-mono font-bold text-[#08492d] text-sm mt-0.5 block">{{ v.taxCode || 'Chưa cập nhật' }}</span>
+              </div>
+
+              <div>
+                <span class="text-stone-400 block font-medium">Loại hình tổ chức</span>
+                <span class="font-bold text-stone-800 mt-0.5 block">{{ v.businessType || 'Hợp tác xã nông nghiệp' }}</span>
+              </div>
+
+              <div>
+                <span class="text-stone-400 block font-medium">Địa chỉ trụ sở / Vùng trồng</span>
+                <span class="text-stone-700 leading-relaxed mt-0.5 block">{{ v.address || v.region }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Legal Representative -->
+          <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-stone-800 pb-2 border-b border-[#edf1ea]">
+              Người đại diện theo pháp luật
+            </h3>
+
+            <div class="space-y-3 text-xs">
+              <div>
+                <span class="text-stone-400 block font-medium">Họ và tên</span>
+                <span class="font-bold text-stone-900 text-sm mt-0.5 block">{{ v.representative || 'Chưa cập nhật' }}</span>
+                <span class="text-stone-500 text-[11px]">{{ v.representativeRole || 'Đại diện theo pháp luật' }}</span>
+              </div>
+
+              <div>
+                <span class="text-stone-400 block font-medium">Số điện thoại liên hệ</span>
+                <span class="font-mono font-bold text-[#0d623b] mt-0.5 block">{{ v.phone || 'Chưa cập nhật' }}</span>
+              </div>
+
+              <div>
+                <span class="text-stone-400 block font-medium">Email trao đổi nghiệp vụ</span>
+                <span class="text-stone-700 mt-0.5 block">{{ v.email || 'Chưa cập nhật' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Banking & Escrow Settlement Account -->
+          <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-stone-800 pb-2 border-b border-[#edf1ea]">
+              Tài khoản giải ngân Escrow
+            </h3>
+
+            @if (v.bankAccount) {
+              <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-2 text-xs">
+                <div>
+                  <span class="text-stone-400 text-[11px] block">Ngân hàng</span>
+                  <strong class="text-stone-800 block">{{ v.bankAccount.bankName }}</strong>
+                </div>
+                <div>
+                  <span class="text-stone-400 text-[11px] block">Số tài khoản</span>
+                  <strong class="font-mono text-[#08492d] text-sm block">{{ v.bankAccount.accountNumber }}</strong>
+                </div>
+                <div>
+                  <span class="text-stone-400 text-[11px] block">Tên chủ tài khoản</span>
+                  <strong class="text-stone-800 uppercase block">{{ v.bankAccount.accountHolder }}</strong>
+                </div>
+              </div>
+            } @else {
+              <p class="text-xs text-stone-400 italic">Chưa liên kết tài khoản ngân hàng chính thức.</p>
+            }
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  }
+
+  <!-- ============================================================== -->
+  <!-- MODAL: XEM CHỨNG TỪ GỐC (SIMULATED DOCUMENT VIEWER)            -->
+  <!-- ============================================================== -->
+  @if (activeDocPreview(); as doc) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+      <div class="bg-white rounded-3xl border border-[#dce9e0] shadow-2xl max-w-2xl w-full p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-start justify-between pb-3 border-b border-[#edf1ea]">
+          <div class="space-y-0.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+              Văn bản thẩm định
+            </span>
+            <h3 class="text-base font-bold text-stone-900 mt-1">
+              {{ doc.name }}
+            </h3>
+            <p class="text-xs text-stone-500 font-mono">Số: {{ doc.docNumber }} • Cơ quan cấp: {{ doc.issuedBy }}</p>
+          </div>
+          <button
+            type="button"
+            (click)="closeDocPreview()"
+            class="p-2 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <!-- Document Viewer Frame Mock -->
+        <div class="p-8 rounded-2xl bg-[#fafbf9] border border-[#dce9e0] text-center space-y-4">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-[#08492d] flex items-center justify-center mx-auto">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+
+          <div>
+            <h4 class="text-sm font-bold text-stone-900">{{ doc.fileName }}</h4>
+            <p class="text-xs text-stone-500 mt-1">Dung lượng: {{ doc.fileSize }} • Tình trạng: {{ doc.statusLabel }}</p>
+          </div>
+
+          <div class="max-w-md mx-auto p-4 rounded-xl bg-white border border-[#edf1ea] text-left text-xs space-y-1.5 text-stone-600">
+            <div class="flex justify-between">
+              <span class="text-stone-400">Số quyết định / cấp:</span>
+              <span class="font-bold text-stone-900 font-mono">{{ doc.docNumber }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-stone-400">Đơn vị cấp phép:</span>
+              <span class="font-semibold text-stone-800">{{ doc.issuedBy }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-stone-400">Ngày cấp hiệu lực:</span>
+              <span class="font-semibold text-stone-800">{{ doc.issuedDate }}</span>
+            </div>
+            @if (doc.expiryDate) {
+              <div class="flex justify-between">
+                <span class="text-stone-400">Thời hạn giá trị:</span>
+                <span class="font-semibold text-stone-800">{{ doc.expiryDate }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button
+            type="button"
+            (click)="closeDocPreview()"
+            class="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 font-bold text-xs cursor-pointer"
+          >
+            Đóng
+          </button>
+          <a
+            href="javascript:void(0)"
+            class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold text-xs transition-colors shadow-2xs"
+          >
+            Tải bản sao số PDF
+          </a>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Reason Modal for Suspend/Terminate/Reactivate (Fix ADM-R08, ADM-29) -->
+  @if (modalAction(); as action) {
+    <app-admin-reason-modal
+      [title]="action === 'TERMINATE' ? 'Chấm dứt hợp tác Người bán' : action === 'SUSPEND' ? 'Tạm khóa tài khoản Người bán' : 'Kích hoạt lại Người bán'"
+      [subtitle]="selectedVendor()?.company"
+      [confirmText]="action === 'TERMINATE' ? 'Xác nhận chấm dứt vĩnh viễn' : action === 'SUSPEND' ? 'Xác nhận tạm khóa' : 'Kích hoạt lại'"
+      [confirmButtonClass]="action === 'TERMINATE' ? 'bg-rose-700 hover:bg-rose-800 text-white' : action === 'SUSPEND' ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-[#0d623b] hover:bg-[#08492d] text-white'"
+      [placeholder]="action === 'TERMINATE' ? 'Nêu rõ vi phạm nghiêm trọng buộc chấm dứt tư cách...' : 'Nhập lý do tạm khóa đối soát...'"
+      [warningText]="getWarningText()"
+      [minLength]="10"
+      (confirm)="onModalConfirm($event)"
+      (cancel)="closeModal()"
+    />
+  }
+
+</div>

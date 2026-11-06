@@ -1,0 +1,19 @@
+:host {
+  display: block;
+}
+
+.role-grid {
+  width: 100%;
+  max-width: 324px;
+}
+
+.role-btn {
+  width: 100%;
+  aspect-ratio: 1 / 1 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+
