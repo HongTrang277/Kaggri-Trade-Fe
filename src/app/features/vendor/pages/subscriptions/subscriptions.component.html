@@ -3,7 +3,7 @@
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
     <div>
       <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-        Đơn Hàng Giao Định Kỳ (Subscription B2B)
+        Đơn hàng giao định kỳ (Subscription B2B)
       </h1>
       <p class="text-xs text-stone-500 mt-1">
         Tiếp nhận và phản hồi các đề xuất cam kết cung ứng nông sản dài hạn từ chuỗi siêu thị, nhà hàng.
@@ -56,7 +56,7 @@
           </div>
 
           <div class="flex justify-between">
-            <span class="text-stone-500">Đơn giá Người mua đề xuất:</span>
+            <span class="text-stone-500">Đơn giá người mua đề xuất:</span>
             <strong class="text-[#0d623b] font-bold text-sm">{{ sub.unitPrice | price }} / {{ sub.unit }}</strong>
           </div>
 
@@ -142,7 +142,7 @@
         </div>
 
         <div>
-          <label class="block font-bold text-stone-700 mb-1">Lý do điều chỉnh (gửi cho Người mua)</label>
+          <label class="block font-bold text-stone-700 mb-1">Lý do điều chỉnh (gửi cho người mua)</label>
           <textarea 
             [(ngModel)]="proposedNotes" 
             rows="3" 

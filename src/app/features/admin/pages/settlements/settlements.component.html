@@ -5,7 +5,7 @@
     <div>
       <div class="flex items-center gap-2">
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Đối Soát & Thanh Toán Doanh Số (Settlement)
+          Đối soát & Thanh toán doanh số (Settlement)
         </h1>
       </div>
       <p class="text-xs text-stone-500 mt-1">
@@ -84,7 +84,7 @@
       <div>
         <span class="text-xs font-mono font-bold text-[#0d623b]">Kỳ: {{ period.id }}</span>
         <h2 class="text-lg font-extrabold text-[#08492d]">
-          Bảng Đối Chiếu Doanh Số: {{ period.period }}
+          Bảng đối chiếu doanh số: {{ period.period }}
         </h2>
         <p class="text-xs text-stone-400 mt-0.5">Công thức chuẩn: Net Payout = GMV − Hoàn tiền − 5% Hoa hồng − 5% Dự trữ
           Escrow + Điều chỉnh</p>
@@ -177,7 +177,7 @@
         <tfoot class="bg-[#f0f7f2] border-t-2 border-[#bbd2c2] font-extrabold text-stone-900">
           <tr>
             <td class="py-3.5 px-4 text-xs uppercase tracking-wider text-[#08492d]">
-              Tổng Cộng Đối Soát Toàn Sàn:
+              Tổng cộng đối soát toàn sàn:
             </td>
             <td class="py-3.5 px-4 text-right font-mono text-xs">{{ totals.gross | price }}</td>
             <td class="py-3.5 px-4 text-right font-mono text-xs text-amber-700">{{ totals.refunds | price }}</td>
@@ -202,7 +202,7 @@
     @if (period.adjustments && period.adjustments.length > 0) {
     <div class="space-y-2 pt-2">
       <h4 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">
-        Các Bản Ghi Điều Chỉnh Phát Sinh ({{ period.adjustments.length }})
+        Các bản ghi điều chỉnh phát sinh ({{ period.adjustments.length }})
       </h4>
       <div class="space-y-2">
         @for (adj of period.adjustments; track adj.id) {

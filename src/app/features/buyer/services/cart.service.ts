@@ -6,7 +6,7 @@ import { ToastService } from '../../../shared/components/toast/toast.service';
 import { StorageService } from '../../../core/services/storage.service';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class CartService {
   private readonly buyerData = inject(BuyerDataService);
@@ -46,7 +46,7 @@ export class CartService {
           items: [],
           subtotal: 0,
           shippingFee: 250000, // Tiêu chuẩn xe tải giao tận kho B2B
-          total: 0
+          total: 0,
         });
       }
 
@@ -77,100 +77,32 @@ export class CartService {
 
   private loadInitialCart(): CartItem[] {
     const saved = this.storage.getItem<CartItem[]>(this.STORAGE_KEY);
-    if (saved && saved.length > 0) return saved;
-
-    // Default sample cart items so Buyer has realistic items to inspect
-    return [
-      {
-        product: {
-          id: 'p1',
-          vendorId: 'v1',
-          name: 'Bắp cải sạch Đà Lạt VietGAP',
-          sku: 'SKU-DALAT-CAB-001',
-          category: 'Rau ăn lá',
-          unit: 'kg',
-          availableQty: 1850,
-          minOrderQty: 100,
-          basePrice: 18500,
-          priceTiers: [
-            { minQty: 100, maxQty: 299, unitPrice: 18500 },
-            { minQty: 300, maxQty: 999, unitPrice: 16800 },
-            { minQty: 1000, maxQty: null, unitPrice: 15200 }
-          ],
-          featuredImage: 'https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?auto=format&fit=crop&w=800&q=80',
-          images: [],
-          qualitySpecs: [],
-          origin: 'Lạc Dương, Lâm Đồng',
-          vendor: {
-            id: 'v1',
-            name: 'Hợp tác xã Nông nghiệp Công nghệ cao Lạc Dương',
-            shortName: 'HTX Lạc Dương',
-            location: 'Lạc Dương, Lâm Đồng',
-            certification: 'VietGAP',
-            status: 'verified',
-            avatarCode: 'LD'
-          }
-        },
-        quantity: 350,
-        selectedTierPrice: 16800,
-        totalPrice: 350 * 16800,
-        note: 'Ưu tiên bắp cuộn chặt, đóng bao lưới 25kg'
-      },
-      {
-        product: {
-          id: 'p3',
-          vendorId: 'v2',
-          name: 'Xà lách Lô Lô xanh thủy canh',
-          sku: 'SKU-DOND-LET-003',
-          category: 'Rau ăn lá',
-          unit: 'kg',
-          availableQty: 280,
-          minOrderQty: 50,
-          basePrice: 48000,
-          priceTiers: [
-            { minQty: 50, maxQty: 99, unitPrice: 48000 },
-            { minQty: 100, maxQty: 199, unitPrice: 45000 },
-            { minQty: 200, maxQty: null, unitPrice: 42000 }
-          ],
-          featuredImage: 'https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=800&q=80',
-          images: [],
-          qualitySpecs: [],
-          origin: 'Đơn Dương, Lâm Đồng',
-          vendor: {
-            id: 'v2',
-            name: 'Hợp tác xã Rau sạch Hữu cơ Đơn Dương',
-            shortName: 'HTX Đơn Dương',
-            location: 'Đơn Dương, Lâm Đồng',
-            certification: 'Chứng nhận Hữu cơ PGS',
-            status: 'verified',
-            avatarCode: 'DD'
-          }
-        },
-        quantity: 180,
-        selectedTierPrice: 45000,
-        totalPrice: 180 * 45000,
-        note: 'Giữ nguyên gốc xốp, vận chuyển xe lạnh'
-      }
-    ];
+    return Array.isArray(saved) ? saved : [];
   }
 
   // Fix BUY-01: Add to cart and stay on current page with toast notification
-  addToCart(product: Product, quantity: number, note?: string, isPreorder = false, preorderDate?: string): void {
+  addToCart(
+    product: Product,
+    quantity: number,
+    note?: string,
+    isPreorder = false,
+    preorderDate?: string,
+  ): void {
     const tierPrice = this.buyerData.calculateTierPrice(product, quantity);
-    const existingIndex = this.items().findIndex(i => i.product.id === product.id);
+    const existingIndex = this.items().findIndex((i) => i.product.id === product.id);
 
     if (existingIndex > -1) {
       // Update quantity
       const updated = [...this.items()];
       const newQty = updated[existingIndex].quantity + quantity;
       const newTierPrice = this.buyerData.calculateTierPrice(product, newQty);
-      
+
       updated[existingIndex] = {
         ...updated[existingIndex],
         quantity: newQty,
         selectedTierPrice: newTierPrice,
         totalPrice: newQty * newTierPrice,
-        note: note || updated[existingIndex].note
+        note: note || updated[existingIndex].note,
       };
       this.items.set(updated);
     } else {
@@ -181,7 +113,7 @@ export class CartService {
         totalPrice: quantity * tierPrice,
         note,
         isPreorder,
-        preorderDeliveryDate: preorderDate
+        preorderDeliveryDate: preorderDate,
       };
       this.items.set([...this.items(), newItem]);
     }
@@ -189,25 +121,25 @@ export class CartService {
     this.persist();
     this.notification.success(
       `Đã thêm ${quantity} ${product.unit} "${product.name}" vào giỏ hàng.`,
-      'Thêm vào giỏ thành công'
+      'Thêm vào giỏ thành công',
     );
   }
 
   updateQuantity(productId: string, quantity: number): void {
-    const item = this.items().find(i => i.product.id === productId);
+    const item = this.items().find((i) => i.product.id === productId);
     if (!item) return;
 
     const validation = this.buyerData.validateQuantity(item.product, quantity);
     const targetQty = validation.adjustedQty;
     const tierPrice = this.buyerData.calculateTierPrice(item.product, targetQty);
 
-    const updated = this.items().map(i => {
+    const updated = this.items().map((i) => {
       if (i.product.id === productId) {
         return {
           ...i,
           quantity: targetQty,
           selectedTierPrice: tierPrice,
-          totalPrice: targetQty * tierPrice
+          totalPrice: targetQty * tierPrice,
         };
       }
       return i;
@@ -223,7 +155,7 @@ export class CartService {
 
   // Fix BUY-19: Inline note update (no window.prompt)
   updateNote(productId: string, note: string): void {
-    const updated = this.items().map(i => {
+    const updated = this.items().map((i) => {
       if (i.product.id === productId) {
         return { ...i, note: note.trim() };
       }
@@ -235,7 +167,7 @@ export class CartService {
   }
 
   removeItem(productId: string): void {
-    const filtered = this.items().filter(i => i.product.id !== productId);
+    const filtered = this.items().filter((i) => i.product.id !== productId);
     this.items.set(filtered);
     this.persist();
     this.notification.info('Đã xóa mặt hàng khỏi giỏ.', 'Cập nhật giỏ hàng');
@@ -250,4 +182,3 @@ export class CartService {
     this.storage.setItem(this.STORAGE_KEY, this.items());
   }
 }
-

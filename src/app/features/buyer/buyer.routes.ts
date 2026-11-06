@@ -17,42 +17,42 @@ export const BUYER_ROUTES: Routes = [
       {
         path: 'catalog',
         component: CatalogComponent,
-        title: 'Sàn Nông Sản · Kaggri-Trade'
+        title: 'Sàn nông sản · Kaggri-Trade'
       },
       {
         path: 'product/:id',
         component: ProductDetailComponent,
-        title: 'Chi Tiết Nông Sản · Kaggri-Trade'
+        title: 'Chi tiết nông sản · Kaggri-Trade'
       },
       {
         path: 'cart',
         component: CartComponent,
-        title: 'Giỏ Hàng Người Mua · Kaggri-Trade'
+        title: 'Giỏ hàng người mua · Kaggri-Trade'
       },
       {
         path: 'checkout',
         component: CheckoutComponent,
-        title: 'Thanh Toán & Đặt Hàng · Kaggri-Trade'
+        title: 'Thanh toán & đặt hàng · Kaggri-Trade'
       },
       {
         path: 'orders',
         component: OrdersComponent,
-        title: 'Đơn Mua Của Tôi · Kaggri-Trade'
+        title: 'Đơn mua của tôi · Kaggri-Trade'
       },
       {
         path: 'dispute',
         component: DisputeComponent,
-        title: 'Khiếu Nại & Tranh Chấp · Kaggri-Trade'
+        title: 'Khiếu nại & Tranh chấp · Kaggri-Trade'
       },
       {
         path: 'subscriptions',
         component: SubscriptionsComponent,
-        title: 'Đơn Giao Định Kỳ · Kaggri-Trade'
+        title: 'Đơn giao định kỳ · Kaggri-Trade'
       },
       {
         path: 'profile',
         component: ProfileComponent,
-        title: 'Hồ Sơ Doanh Nghiệp · Kaggri-Trade'
+        title: 'Hồ sơ doanh nghiệp · Kaggri-Trade'
       },
       {
         path: '',

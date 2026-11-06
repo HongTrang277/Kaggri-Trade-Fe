@@ -6,8 +6,16 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Server
   },
   {
-    path: 'vendor/products/edit/:id',
-    renderMode: RenderMode.Server
+    path: 'vendor/**',
+    renderMode: RenderMode.Client
+  },
+  {
+    path: 'admin/**',
+    renderMode: RenderMode.Client
+  },
+  {
+    path: 'buyer/profile',
+    renderMode: RenderMode.Client
   },
   {
     path: '**',

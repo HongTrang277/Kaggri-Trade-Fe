@@ -5,7 +5,7 @@
     <nav class="flex items-center gap-2 text-xs font-semibold text-stone-500" aria-label="Breadcrumb">
       <a routerLink="/" class="hover:text-emerald-800 transition-colors">Trang chủ</a>
       <span>/</span>
-      <a routerLink="/buyer/catalog" class="hover:text-emerald-800 transition-colors">Sàn Nông Sản</a>
+      <a routerLink="/buyer/catalog" class="hover:text-emerald-800 transition-colors">Sàn nông sản</a>
       <span>/</span>
       <a [routerLink]="['/buyer/catalog']" [queryParams]="{ category: p.category }" class="hover:text-emerald-800 transition-colors">
         {{ p.category }}
@@ -324,7 +324,7 @@
       </div>
       <h3 class="text-lg font-bold text-[#08492d]">Không tìm thấy thông tin sản phẩm</h3>
       <a routerLink="/buyer/catalog" class="text-xs font-bold text-[#0d623b] underline">
-        Quay lại Sàn Nông Sản
+        Quay lại Sàn nông sản
       </a>
     </div>
   }
