@@ -179,8 +179,17 @@
                     }
                   </span>
                   <strong class="text-xs font-bold text-emerald-950">{{ method.title }}</strong>
+                  @if (method.badge) {
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">{{ method.badge }}</span>
+                  }
                 </div>
                 <p class="text-xs text-stone-500 mt-1">{{ method.description }}</p>
+                @if (selectedMethod() === method.id && (method.id === 'vietqr' || method.id === 'escrow_bank_transfer')) {
+                  <div class="mt-2.5 p-2.5 bg-emerald-50 rounded-xl border border-emerald-200/80 text-[11px] text-[#0d623b] flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Mã VietQR động SePay (VietinBank 0934853814) tự động điền tiền & nội dung sẽ xuất hiện ngay khi bạn bấm <strong>Xác nhận</strong>.</span>
+                  </div>
+                }
               </div>
             </label>
             }

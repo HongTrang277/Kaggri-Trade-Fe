@@ -15,12 +15,21 @@ export class BuyerDataService {
 
   private readonly paymentMethods: PaymentMethod[] = [
     {
+      id: 'vietqr',
+      title: 'Thanh toán trực tuyến VietQR (SePay)',
+      name: 'Thanh toán trực tuyến VietQR (SePay)',
+      description: 'Quét mã VietQR chuyển khoản nhanh 24/7 từ mọi ngân hàng. Hệ thống tự động xác nhận sau 3 giây.',
+      type: 'escrow',
+      isDefault: true,
+      badge: 'Khuyên dùng · Tự động duyệt'
+    },
+    {
       id: 'escrow_bank_transfer',
       title: 'Chuyển khoản ký quỹ sàn Kaggri-Trade',
       name: 'Chuyển khoản ký quỹ sàn Kaggri-Trade',
       description: 'Tiền được phong tỏa an toàn qua hệ thống Escrow và chỉ giải ngân sau khi nhận hàng',
       type: 'escrow',
-      isDefault: true,
+      isDefault: false,
       badge: 'Bảo vệ kép 100%'
     },
     {

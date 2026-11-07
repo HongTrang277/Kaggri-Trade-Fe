@@ -437,7 +437,7 @@ export class OrderService {
       createdAt: `${dateStr} ${timeStr}`,
       totalAmount: grandTotal,
       paymentMethod,
-      paymentStatus: paymentMethod === 'cod' ? 'pending' : 'paid',
+      paymentStatus: ['vietqr', 'va', 'escrow_bank_transfer', 'cod'].includes(paymentMethod) ? 'pending' : 'paid',
       deliveryAddress,
       invoiceRequested,
       invoiceProfile: invoiceRequested ? invoiceProfile : undefined,

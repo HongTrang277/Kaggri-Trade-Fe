@@ -97,7 +97,8 @@ export class CheckoutComponent implements OnDestroy {
       this.createdOrder.set(order);
       this.cartService.clearCart();
 
-      if (this.selectedMethod() === 'vietqr' || this.selectedMethod() === 'va') {
+      const isOnlinePayment = ['vietqr', 'va', 'escrow_bank_transfer'].includes(this.selectedMethod());
+      if (isOnlinePayment) {
         // Setup SePay VietQR credentials
         const refCode = this.paymentService.generateTransferCode(order.id);
         this.paymentReference.set(refCode);
