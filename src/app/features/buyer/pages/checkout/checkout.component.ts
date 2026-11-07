@@ -5,6 +5,7 @@ import { Router, RouterModule } from '@angular/router';
 import { CartService } from '../../services/cart.service';
 import { BuyerDataService } from '../../services/buyer-data.service';
 import { OrderService } from '../../services/order.service';
+import { PaymentService } from '../../../../core/services/payment.service';
 import { PaymentMethod, PaymentMethodId, BuyerOrder } from '../../../../shared/models/order.model';
 import { PricePipe, NumberDotPipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
@@ -20,6 +21,7 @@ export class CheckoutComponent implements OnDestroy {
   readonly cartService = inject(CartService);
   private readonly buyerData = inject(BuyerDataService);
   private readonly orderService = inject(OrderService);
+  readonly paymentService = inject(PaymentService);
   private readonly router = inject(Router);
   private readonly notification = inject(ToastService);
 
@@ -51,9 +53,19 @@ export class CheckoutComponent implements OnDestroy {
   // Created Order snapshot
   createdOrder = signal<BuyerOrder | null>(null);
 
-  // Fix BUY-23: Countdown timer (30 minutes)
+  // SePay VietQR States
+  paymentReference = signal<string>('');
+  sepayQrUrl = signal<string>('');
+  bankName = signal<string>('VietinBank');
+  accountNumber = signal<string>('0934853814');
+  accountName = signal<string>('VO HOANG VU');
+  copiedField = signal<string | null>(null);
+  isCheckingPayment = signal<boolean>(false);
+
+  // Countdown timer (30 minutes)
   timeLeftSeconds = signal<number>(30 * 60);
   private timerInterval: any = null;
+  private pollInterval: any = null;
 
   constructor() {
     this.buyerData.getPaymentMethods().subscribe(methods => {
@@ -86,8 +98,28 @@ export class CheckoutComponent implements OnDestroy {
       this.cartService.clearCart();
 
       if (this.selectedMethod() === 'vietqr' || this.selectedMethod() === 'va') {
+        // Setup SePay VietQR credentials
+        const refCode = this.paymentService.generateTransferCode(order.id);
+        this.paymentReference.set(refCode);
+        this.bankName.set(this.paymentService.sepayConfig.bankName);
+        this.accountNumber.set(this.paymentService.sepayConfig.accountNumber);
+        this.accountName.set(this.paymentService.sepayConfig.accountName);
+        this.sepayQrUrl.set(this.paymentService.generateSepayQrUrl(order.totalAmount, refCode));
+
+        // Connect with BE payment initiate if available
+        this.paymentService.initiatePayment(order.id).subscribe(res => {
+          if (res) {
+            if (res.qrCodeUrl) this.sepayQrUrl.set(res.qrCodeUrl);
+            if (res.paymentReference) this.paymentReference.set(res.paymentReference);
+            if (res.bankName) this.bankName.set(res.bankName);
+            if (res.accountNumber) this.accountNumber.set(res.accountNumber);
+            if (res.accountName) this.accountName.set(res.accountName);
+          }
+        });
+
         this.currentStep.set('payment_processing');
         this.startTimer();
+        this.startPaymentPolling(order.id);
       } else {
         this.currentStep.set('success');
       }
@@ -114,26 +146,82 @@ export class CheckoutComponent implements OnDestroy {
     }
   }
 
-  // Fix BUY-22: Cancel payment and go back
+  startPaymentPolling(orderId: string): void {
+    this.clearPolling();
+    this.pollInterval = setInterval(() => {
+      this.paymentService.getOrderPaymentStatus(orderId).subscribe(res => {
+        if (res && res.status === 'PAID') {
+          this.confirmPaymentReceived(true);
+        }
+      });
+    }, 3000);
+  }
+
+  clearPolling(): void {
+    if (this.pollInterval) {
+      clearInterval(this.pollInterval);
+      this.pollInterval = null;
+    }
+  }
+
+  copyToClipboard(text: string, fieldName: string): void {
+    if (!navigator.clipboard) {
+      this.notification.info(`Sao chép: ${text}`, 'Thông báo');
+      return;
+    }
+    navigator.clipboard.writeText(text).then(() => {
+      this.copiedField.set(fieldName);
+      this.notification.success(`Đã sao chép ${fieldName}!`, 'Sao chép');
+      setTimeout(() => this.copiedField.set(null), 2500);
+    }).catch(() => {
+      this.notification.info(`Sao chép: ${text}`, 'Thông báo');
+    });
+  }
+
+  checkPaymentNow(): void {
+    const order = this.createdOrder();
+    if (!order) return;
+    this.isCheckingPayment.set(true);
+
+    this.paymentService.getOrderPaymentStatus(order.id).subscribe(res => {
+      this.isCheckingPayment.set(false);
+      if (res && res.status === 'PAID') {
+        this.confirmPaymentReceived(true);
+      } else {
+        this.notification.info(
+          'Đang chờ giao dịch từ SePay... Nếu bạn vừa chuyển khoản, vui lòng đợi 5-10 giây để hệ thống nhận diện.',
+          'Đang kiểm tra'
+        );
+      }
+    });
+  }
+
+  // Cancel payment and go back
   cancelPayment(): void {
     this.clearTimer();
+    this.clearPolling();
     this.currentStep.set('form');
     this.notification.info('Đã hủy phiên thanh toán. Bạn có thể chọn phương thức khác.', 'Đã hủy');
   }
 
-  // Simulate payment completion
-  confirmPaymentReceived(): void {
+  // Payment completion
+  confirmPaymentReceived(fromWebhook = false): void {
     this.clearTimer();
+    this.clearPolling();
     const order = this.createdOrder();
     if (order) {
       order.paymentStatus = 'paid';
     }
     this.currentStep.set('success');
-    this.notification.success('Thanh toán đơn hàng thành công qua VietQR!', 'Giao dịch thành công');
+    if (fromWebhook) {
+      this.notification.success('SePay đã xác nhận thanh toán thành công!', 'Giao dịch hoàn tất');
+    } else {
+      this.notification.success('Thanh toán đơn hàng thành công qua VietQR!', 'Giao dịch thành công');
+    }
   }
 
   ngOnDestroy(): void {
     this.clearTimer();
+    this.clearPolling();
   }
 }
-

@@ -1,8 +1,9 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { OrderService } from '../../services/order.service';
+import { PaymentService } from '../../../../core/services/payment.service';
 import { BuyerOrder, SubOrder } from '../../../../shared/models/order.model';
 import { PricePipe, NumberDotPipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
@@ -17,8 +18,9 @@ export type OrderFilter = 'all' | 'pending' | 'confirmed' | 'preparing' | 'shipp
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss'
 })
-export class OrdersComponent {
+export class OrdersComponent implements OnDestroy {
   private readonly orderService = inject(OrderService);
+  readonly paymentService = inject(PaymentService);
   private readonly notification = inject(ToastService);
 
   readonly orders = this.orderService.orders;
@@ -32,6 +34,14 @@ export class OrdersComponent {
 
   // Detail view active tab
   activeDetailTab = signal<'overview' | 'vendors' | 'payment' | 'invoice'>('overview');
+
+  // SePay VietQR Modal states
+  activePayModalOrder = signal<BuyerOrder | null>(null);
+  payQrUrl = signal<string>('');
+  payReference = signal<string>('');
+  copiedField = signal<string | null>(null);
+  isChecking = signal<boolean>(false);
+  private pollInterval: any = null;
 
   // Filtered orders list
   filteredOrders = computed(() => {
@@ -103,7 +113,7 @@ export class OrdersComponent {
     switch (step) {
       case 1:
       case 2:
-        return { label: 'Chờ xác nhận', class: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' };
+        return { label: 'Chờ thanh toán', class: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' };
       case 3:
         return { label: 'Đã xác nhận', class: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' };
       case 4:
@@ -154,5 +164,96 @@ export class OrdersComponent {
       `Đã xác nhận nhận hàng từ ${subOrder.vendorShortName}. Vui lòng kiểm tra chất lượng trong 24h.`,
       'Đã nhận hàng'
     );
+  }
+
+  // Open SePay VietQR Payment Modal
+  openPayModal(order: BuyerOrder): void {
+    const ref = this.paymentService.generateTransferCode(order.id);
+    this.payReference.set(ref);
+    this.payQrUrl.set(this.paymentService.generateSepayQrUrl(order.totalAmount, ref));
+    this.activePayModalOrder.set(order);
+
+    // Call initiate on BE if available
+    this.paymentService.initiatePayment(order.id).subscribe(res => {
+      if (res) {
+        if (res.qrCodeUrl) this.payQrUrl.set(res.qrCodeUrl);
+        if (res.paymentReference) this.payReference.set(res.paymentReference);
+      }
+    });
+
+    // Start auto polling
+    this.clearPolling();
+    this.pollInterval = setInterval(() => {
+      this.paymentService.getOrderPaymentStatus(order.id).subscribe(status => {
+        if (status && status.status === 'PAID') {
+          this.markOrderAsPaid(order, true);
+        }
+      });
+    }, 3000);
+  }
+
+  closePayModal(): void {
+    this.clearPolling();
+    this.activePayModalOrder.set(null);
+  }
+
+  copyToClipboard(text: string, fieldName: string): void {
+    if (!navigator.clipboard) {
+      this.notification.info(`Sao chép: ${text}`, 'Thông báo');
+      return;
+    }
+    navigator.clipboard.writeText(text).then(() => {
+      this.copiedField.set(fieldName);
+      this.notification.success(`Đã sao chép ${fieldName}!`, 'Sao chép');
+      setTimeout(() => this.copiedField.set(null), 2500);
+    }).catch(() => {
+      this.notification.info(`Sao chép: ${text}`, 'Thông báo');
+    });
+  }
+
+  checkPaymentNow(): void {
+    const order = this.activePayModalOrder();
+    if (!order) return;
+    this.isChecking.set(true);
+
+    this.paymentService.getOrderPaymentStatus(order.id).subscribe(status => {
+      this.isChecking.set(false);
+      if (status && status.status === 'PAID') {
+        this.markOrderAsPaid(order, true);
+      } else {
+        this.notification.info(
+          'Đang chờ giao dịch từ SePay... Nếu bạn đã chuyển khoản, vui lòng đợi 5-10 giây để hệ thống nhận diện.',
+          'Đang kiểm tra'
+        );
+      }
+    });
+  }
+
+  markOrderAsPaid(order: BuyerOrder, fromWebhook = false): void {
+    this.clearPolling();
+    order.paymentStatus = 'paid';
+    const all = this.orderService.orders();
+    const target = all.find(o => o.id === order.id);
+    if (target) {
+      target.paymentStatus = 'paid';
+      this.orderService.orders.set([...all]);
+    }
+    this.activePayModalOrder.set(null);
+    if (fromWebhook) {
+      this.notification.success(`Đơn #${order.id} đã được SePay xác nhận thanh toán thành công!`, 'Giao dịch hoàn tất');
+    } else {
+      this.notification.success(`Đơn #${order.id} đã được xác nhận thanh toán!`, 'Giao dịch thành công');
+    }
+  }
+
+  private clearPolling(): void {
+    if (this.pollInterval) {
+      clearInterval(this.pollInterval);
+      this.pollInterval = null;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.clearPolling();
   }
 }
