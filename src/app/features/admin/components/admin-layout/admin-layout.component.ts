@@ -79,9 +79,12 @@ export class AdminLayoutComponent {
 
     const groups: MenuGroup[] = [
       {
-        title: 'Tổng Quan',
+        title: 'Tổng quan',
         visible: () => true,
         items: [
+          {
+            id: 'orders', label: 'Đơn hàng', route: '/admin/orders', visible: () => true
+          },
           {
             id: 'dashboard',
             label: 'Tổng quan nền tảng',
@@ -97,7 +100,7 @@ export class AdminLayoutComponent {
         ]
       },
       {
-        title: 'Vận Hành',
+        title: 'Vận hành',
         visible: () => role !== 'FIN_ADMIN', // Hide if Finance has zero actionable items
         items: [
           {
@@ -110,13 +113,13 @@ export class AdminLayoutComponent {
           },
           {
             id: 'accounts-vendor',
-            label: 'Quản lý Người bán',
+            label: 'Quản lý người bán',
             route: '/admin/accounts-vendor',
             visible: () => true
           },
           {
             id: 'accounts-buyer',
-            label: 'Quản lý Người mua',
+            label: 'Quản lý người mua',
             route: '/admin/accounts-buyer',
             visible: () => true
           },
@@ -137,7 +140,7 @@ export class AdminLayoutComponent {
         ]
       },
       {
-        title: 'Tài Chính',
+        title: 'Tài chính',
         visible: () => true,
         items: [
           {
@@ -163,12 +166,12 @@ export class AdminLayoutComponent {
         ]
       },
       {
-        title: 'Nội Dung & Cấu Hình',
+        title: 'Nội dung & Cấu hình',
         visible: () => true,
         items: [
           {
             id: 'categories',
-            label: 'Danh mục & Đơn vị tính',
+            label: 'Danh mục & đơn vị tính',
             route: '/admin/categories',
             visible: () => true
           },
@@ -181,7 +184,7 @@ export class AdminLayoutComponent {
         ]
       },
       {
-        title: 'Bảo Mật & Tuân Thủ',
+        title: 'Bảo mật & Tuân thủ',
         visible: () => role === 'SUPER_ADMIN' || role === 'COMP_ADMIN', // Section 0.2: Ops and Finance hidden
         items: [
           {

@@ -57,7 +57,7 @@ export class OrderProgressStepperComponent implements OnChanges {
       index: 3,
       label: 'NCC xác nhận',
       shortDesc: 'Cam kết nguồn hàng',
-      fullDesc: 'Các Người bán / Hợp tác xã thành viên đã tiếp nhận thông tin đơn hàng và xác nhận cam kết đủ số lượng, quy cách VietGAP.',
+      fullDesc: 'Các người bán / Hợp tác xã thành viên đã tiếp nhận thông tin đơn hàng và xác nhận cam kết đủ số lượng, quy cách VietGAP.',
       role: 'Nhà cung cấp (NCC)'
     },
     {
@@ -79,7 +79,7 @@ export class OrderProgressStepperComponent implements OnChanges {
       label: 'Hoàn tất',
       shortDesc: 'Nghiệm thu & bàn giao',
       fullDesc: 'Kho nhận hàng đã kiểm tra số lượng, ngoại quan và độ tươi đạt chuẩn VietGAP. Tiền ký quỹ được tự động giải ngân cho Người bán.',
-      role: 'Kho Người mua & Escrow'
+      role: 'Kho người mua & Escrow'
     }
   ];
 

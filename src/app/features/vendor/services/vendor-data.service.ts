@@ -577,7 +577,7 @@ export class VendorDataService {
           'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=400&q=80'
         ], // Fix VND-17: Ảnh thật xem được
         status: 'pending_vendor',
-        statusLabel: 'Chờ Người bán phản hồi',
+        statusLabel: 'Chờ người bán phản hồi',
         createdAt: '30/10/2026 09:00'
       }
     ];
@@ -585,7 +585,7 @@ export class VendorDataService {
 
   private loadInitialSettlement(): SettlementPeriod {
     return {
-      periodId: 'Kỳ Đối Soát Tháng 10/2026 (16/10 - 31/10)',
+      periodId: 'Kỳ đối soát tháng 10/2026 (16/10 - 31/10)',
       periodType: 'bi-weekly',
       totalGrossSales: 25600000,
       platformFeeRate: 0.05, // 5% chuẩn hóa (Fix VND-18)

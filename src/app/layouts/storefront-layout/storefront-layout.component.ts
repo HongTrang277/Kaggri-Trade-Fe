@@ -1,8 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule, Router, ActivatedRoute } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
+import { PurchaseService } from '../../features/trade/purchase.service';
 import { CartService } from '../../features/buyer/services/cart.service';
 
 @Component({
@@ -10,43 +12,35 @@ import { CartService } from '../../features/buyer/services/cart.service';
   standalone: true,
   imports: [CommonModule, RouterModule, FormsModule],
   templateUrl: './storefront-layout.component.html',
-  styleUrl: './storefront-layout.component.scss'
+  styleUrl: './storefront-layout.component.scss',
 })
 export class StorefrontLayoutComponent {
   readonly authService = inject(AuthService);
   readonly cartService = inject(CartService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
-  isMobileMenuOpen = signal(false);
   isUserDropdownOpen = signal(false);
-  isNotificationsOpen = signal(false);
   searchKeyword = signal('');
 
-  // Sample unread notifications count for Buyer
-  unreadNotificationCount = signal(3);
-
-  toggleMobileMenu(): void {
-    this.isMobileMenuOpen.update(v => !v);
-  }
-
-  closeMobileMenu(): void {
-    this.isMobileMenuOpen.set(false);
+  constructor() {
+    void inject(PurchaseService).resume();
+    this.route.queryParams.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.searchKeyword.set(params['q'] || '');
+    });
   }
 
   toggleUserDropdown(): void {
-    this.isUserDropdownOpen.update(v => !v);
+    this.isUserDropdownOpen.update((v) => !v);
   }
 
-  toggleNotifications(): void {
-    this.isNotificationsOpen.update(v => !v);
+  get isPreviewPage(): boolean {
+    return /\/buyer\/(subscriptions|dispute)/.test(this.router.url);
   }
 
   onSearch(): void {
     const q = this.searchKeyword().trim();
-    if (q) {
-      this.router.navigate(['/buyer/catalog'], { queryParams: { q } });
-      this.isMobileMenuOpen.set(false);
-    }
+    this.router.navigate(['/buyer/catalog'], { queryParams: q ? { q } : {} });
   }
 
   onLogout(): void {

@@ -208,7 +208,7 @@ export class OrderService {
             vendorShortName: 'HTX Đắk Lắk',
             vendorAvatarCode: 'DL',
             status: 'pending_confirmation',
-            statusLabel: 'Chờ Người bán xác nhận đơn',
+            statusLabel: 'Chờ người bán xác nhận đơn',
             statusBadgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
             items: [
               {
@@ -413,7 +413,7 @@ export class OrderService {
         vendorShortName: vendor?.shortName || 'Người bán',
         vendorAvatarCode: vendor?.avatarCode || 'NB',
         status: 'pending_confirmation',
-        statusLabel: 'Chờ Người bán xác nhận',
+        statusLabel: 'Chờ người bán xác nhận',
         statusBadgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
         items: vItems.map(i => ({
           productName: i.product.name,
@@ -460,7 +460,7 @@ export class OrderService {
       id,
       createdAt,
       status: 'pending',
-      statusLabel: 'Chờ Người bán & Admin xử lý',
+      statusLabel: 'Chờ người bán & Admin xử lý',
       statusBadgeClass: 'bg-amber-100 text-amber-800 border-amber-200'
     };
 

@@ -73,7 +73,7 @@ export const MOCK_ACCOUNTS: MockAccount[] = [
   {
     role: 'buyer',
     name: 'Trần Minh Đức',
-    org: 'HTX Bách Hóa Xanh (Bên Mua)',
+    org: 'HTX Bách Hóa Xanh (Bên mua)',
     email: 'buyer@bachhoaxanh.vn',
     password: 'password123',
     badge: 'Người mua B2B',
@@ -82,7 +82,7 @@ export const MOCK_ACCOUNTS: MockAccount[] = [
   {
     role: 'vendor',
     name: 'Nguyễn Văn Nông',
-    org: 'Trang Trại HTX Lạc Dương (Bên Bán)',
+    org: 'Trang Trại HTX Lạc Dương (Bên bán)',
     email: 'vendor@lacduongfarm.vn',
     password: 'password123',
     badge: 'Người bán / Nhà vườn',
@@ -91,7 +91,7 @@ export const MOCK_ACCOUNTS: MockAccount[] = [
   {
     role: 'admin',
     name: 'Võ Thành Admin',
-    org: 'Ban Quản Trị Hệ Thống Kaggri-Trade',
+    org: 'Ban quản trị hệ thống Kaggri-Trade',
     email: 'admin@kaggritrade.vn',
     password: 'password123',
     badge: 'Quản trị viên',

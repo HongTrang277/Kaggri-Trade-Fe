@@ -20,7 +20,7 @@
               Kaggri-Trade
             </span>
             <span class="text-[10px] font-bold text-[#789285] uppercase tracking-widest">
-              Kênh Người Bán
+              Kênh người bán
             </span>
           </div>
         }
@@ -46,7 +46,7 @@
       <div class="space-y-1">
         @if (!isSidebarCollapsed()) {
           <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-            Tổng quan & Bán hàng
+            Tổng quan & bán hàng
           </span>
         }
 
@@ -127,7 +127,7 @@
       <div class="space-y-1">
         @if (!isSidebarCollapsed()) {
           <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-            Nông sản & Kho hàng
+            Nông sản & kho hàng
           </span>
         }
 
@@ -170,7 +170,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
           </svg>
           @if (!isSidebarCollapsed()) {
-            <span>Tồn kho & Lịch sử nhập</span>
+            <span>Tồn kho & lịch sử nhập</span>
           }
         </a>
 
@@ -193,7 +193,7 @@
       <div class="space-y-1">
         @if (!isSidebarCollapsed()) {
           <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-            Tài chính & Hồ sơ
+            Tài chính & hồ sơ
           </span>
         }
 
@@ -201,13 +201,13 @@
           routerLink="/vendor/settlement"
           routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
-          [title]="isSidebarCollapsed() ? 'Đối soát & Doanh thu' : ''"
+          [title]="isSidebarCollapsed() ? 'Đối soát & doanh thu' : ''"
         >
           <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
           </svg>
           @if (!isSidebarCollapsed()) {
-            <span>Doanh thu & Đối soát</span>
+            <span>Doanh thu & đối soát</span>
           }
         </a>
 
@@ -239,7 +239,7 @@
           <svg class="w-4 h-4 flex-shrink-0 text-emerald-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
           </svg>
-          <span>Xem sàn Người mua</span>
+          <span>Xem sàn người mua</span>
         </a>
       </div>
     }
@@ -256,7 +256,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22v-9m0 0a5 5 0 015-5h2a7 7 0 01-7 7m0-2a5 5 0 00-5-5H5a7 7 0 007 7" />
               </svg>
             </div>
-            <span class="font-extrabold text-[#08492d]">Kaggri-Trade Người Bán</span>
+            <span class="font-extrabold text-[#08492d]">Kaggri-Trade người bán</span>
           </div>
           <button (click)="closeMobileSidebar()" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -304,7 +304,7 @@
           </a>
           <a routerLink="/vendor/inventory" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
             <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
-            <span>Tồn kho & Nhập hàng</span>
+            <span>Tồn kho & nhập hàng</span>
           </a>
           <a routerLink="/vendor/supply-plan" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
             <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 22v-9m0 0a5 5 0 015-5h2a7 7 0 01-7 7m0-2a5 5 0 00-5-5H5a7 7 0 007 7" /></svg>
@@ -312,7 +312,7 @@
           </a>
           <a routerLink="/vendor/settlement" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
             <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-            <span>Đối soát & Doanh thu</span>
+            <span>Đối soát & doanh thu</span>
           </a>
           <a routerLink="/vendor/onboarding" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
             <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
@@ -399,12 +399,12 @@
 
               <a routerLink="/vendor/onboarding" (click)="isUserDropdownOpen.set(false)" class="flex items-center gap-2 p-2 rounded-lg hover:bg-stone-50 text-stone-700 font-medium">
                 <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                <span>Thông tin pháp lý & Thuế</span>
+                <span>Thông tin pháp lý & thuế</span>
               </a>
 
               <a routerLink="/buyer/catalog" (click)="isUserDropdownOpen.set(false)" class="flex items-center gap-2 p-2 rounded-lg hover:bg-stone-50 text-stone-700 font-medium">
                 <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
-                <span>Cổng Người mua Kaggri</span>
+                <span>Cổng người mua Kaggri</span>
               </a>
 
               <div class="border-t border-[#edf1ea] my-1"></div>
@@ -415,7 +415,7 @@
                 class="w-full flex items-center gap-2 p-2 rounded-lg text-rose-600 hover:bg-rose-50 font-bold text-left cursor-pointer"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                <span>Đăng xuất Người bán</span>
+                <span>Đăng xuất người bán</span>
               </button>
             </div>
           }
