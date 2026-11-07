@@ -1,184 +1,110 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
-import { Product } from '../../../shared/models/product.model';
-import { CartItem, VendorCartGroup } from '../../../shared/models/order.model';
-import { BuyerDataService } from './buyer-data.service';
-import { ToastService } from '../../../shared/components/toast/toast.service';
-import { StorageService } from '../../../core/services/storage.service';
-
-@Injectable({
-  providedIn: 'root',
-})
+import {
+  Injectable,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  PLATFORM_ID,
+} from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { firstValueFrom, Observable } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
+import { CartApi } from '../../trade/trade-api.service';
+import { Cart, errorMessage } from '../../trade/trade.models';
+@Injectable({ providedIn: 'root' })
 export class CartService {
-  private readonly buyerData = inject(BuyerDataService);
-  private readonly notification = inject(ToastService);
-  private readonly storage = inject(StorageService);
-
-  private readonly STORAGE_KEY = 'kaggri_buyer_cart';
-
-  // Signals
-  readonly items = signal<CartItem[]>(this.loadInitialCart());
-
-  // Total quantity of items in cart (for Header Badge - Fix BUY-03)
-  readonly totalItemsCount = computed(() => {
-    return this.items().reduce((sum, item) => sum + item.quantity, 0);
-  });
-
-  // Distinct products count in cart
-  readonly uniqueProductsCount = computed(() => this.items().length);
-
-  // Group by Vendor (Người bán) - Fix BUY-31 (Unique vendor count)
-  readonly vendorGroups = computed<VendorCartGroup[]>(() => {
-    const map = new Map<string, VendorCartGroup>();
-
-    for (const item of this.items()) {
-      const vId = item.product.vendorId || 'v1';
-      const vendor = item.product.vendor;
-      const vName = vendor?.name || 'Hợp tác xã Nông sản';
-      const vShort = vendor?.shortName || 'Người bán';
-      const vAvatar = vendor?.avatarCode || 'NB';
-
-      if (!map.has(vId)) {
-        map.set(vId, {
-          vendorId: vId,
-          vendorName: vName,
-          vendorShortName: vShort,
-          vendorAvatarCode: vAvatar,
-          items: [],
-          subtotal: 0,
-          shippingFee: 250000, // Tiêu chuẩn xe tải giao tận kho B2B
-          total: 0,
-        });
-      }
-
-      const group = map.get(vId)!;
-      group.items.push(item);
-      group.subtotal += item.totalPrice;
-      group.total = group.subtotal + group.shippingFee;
-    }
-
-    return Array.from(map.values());
-  });
-
-  // Distinct vendors count
-  readonly uniqueVendorsCount = computed(() => this.vendorGroups().length);
-
-  // Total amount
-  readonly subtotal = computed(() => {
-    return this.items().reduce((sum, item) => sum + item.totalPrice, 0);
-  });
-
-  readonly totalShippingFee = computed(() => {
-    return this.vendorGroups().reduce((sum, g) => sum + g.shippingFee, 0);
-  });
-
-  readonly grandTotal = computed(() => {
-    return this.subtotal() + this.totalShippingFee();
-  });
-
-  private loadInitialCart(): CartItem[] {
-    const saved = this.storage.getItem<CartItem[]>(this.STORAGE_KEY);
-    return Array.isArray(saved) ? saved : [];
-  }
-
-  // Fix BUY-01: Add to cart and stay on current page with toast notification
-  addToCart(
-    product: Product,
-    quantity: number,
-    note?: string,
-    isPreorder = false,
-    preorderDate?: string,
-  ): void {
-    const tierPrice = this.buyerData.calculateTierPrice(product, quantity);
-    const existingIndex = this.items().findIndex((i) => i.product.id === product.id);
-
-    if (existingIndex > -1) {
-      // Update quantity
-      const updated = [...this.items()];
-      const newQty = updated[existingIndex].quantity + quantity;
-      const newTierPrice = this.buyerData.calculateTierPrice(product, newQty);
-
-      updated[existingIndex] = {
-        ...updated[existingIndex],
-        quantity: newQty,
-        selectedTierPrice: newTierPrice,
-        totalPrice: newQty * newTierPrice,
-        note: note || updated[existingIndex].note,
-      };
-      this.items.set(updated);
-    } else {
-      const newItem: CartItem = {
-        product,
-        quantity,
-        selectedTierPrice: tierPrice,
-        totalPrice: quantity * tierPrice,
-        note,
-        isPreorder,
-        preorderDeliveryDate: preorderDate,
-      };
-      this.items.set([...this.items(), newItem]);
-    }
-
-    this.persist();
-    this.notification.success(
-      `Đã thêm ${quantity} ${product.unit} "${product.name}" vào giỏ hàng.`,
-      'Thêm vào giỏ thành công',
-    );
-  }
-
-  updateQuantity(productId: string, quantity: number): void {
-    const item = this.items().find((i) => i.product.id === productId);
-    if (!item) return;
-
-    const validation = this.buyerData.validateQuantity(item.product, quantity);
-    const targetQty = validation.adjustedQty;
-    const tierPrice = this.buyerData.calculateTierPrice(item.product, targetQty);
-
-    const updated = this.items().map((i) => {
-      if (i.product.id === productId) {
-        return {
-          ...i,
-          quantity: targetQty,
-          selectedTierPrice: tierPrice,
-          totalPrice: targetQty * tierPrice,
-        };
-      }
-      return i;
+  private api = inject(CartApi);
+  private auth = inject(AuthService);
+  private browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private owner = '';
+  private revision = 0;
+  readonly data = signal<Cart | null>(null);
+  readonly loading = signal(false);
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly items = computed(() => this.data()?.items || []);
+  readonly uniqueProductsCount = computed(() => this.data()?.totalItems || 0);
+  constructor() {
+    effect(() => {
+      const u = this.auth.currentUser();
+      const id = u?.role.toLowerCase() === 'buyer' ? u.id : '';
+      if (id === this.owner) return;
+      this.selectOwner(id);
+      if (id && this.browser) untracked(() => void this.refresh());
     });
-
-    this.items.set(updated);
-    this.persist();
-
-    if (validation.message) {
-      this.notification.warning(validation.message, 'Điều chỉnh số lượng');
+  }
+  private selectOwner(id: string) {
+    if (this.owner === id) return;
+    this.owner = id;
+    this.revision++;
+    this.data.set(null);
+    this.error.set('');
+    this.busy.set(false);
+    this.loading.set(false);
+  }
+  async refresh(): Promise<void> {
+    if (!this.isBuyer()) return;
+    const owner = this.auth.currentUser()!.id;
+    this.selectOwner(owner);
+    if (this.busy()) return;
+    const revision = ++this.revision;
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const data = await firstValueFrom(this.api.get());
+      if (this.current(owner, revision)) this.data.set(data);
+    } catch (e) {
+      if (this.current(owner, revision)) this.error.set(errorMessage(e));
+    } finally {
+      if (this.current(owner, revision)) this.loading.set(false);
     }
   }
-
-  // Fix BUY-19: Inline note update (no window.prompt)
-  updateNote(productId: string, note: string): void {
-    const updated = this.items().map((i) => {
-      if (i.product.id === productId) {
-        return { ...i, note: note.trim() };
+  private isBuyer() {
+    return this.browser && this.auth.currentUser()?.role.toLowerCase() === 'buyer';
+  }
+  private current(owner: string, revision: number) {
+    return this.auth.currentUser()?.id === owner && this.revision === revision;
+  }
+  private async mutate(request: Observable<Cart>): Promise<Cart | null> {
+    if (!this.isBuyer()) return null;
+    const owner = this.auth.currentUser()!.id;
+    this.selectOwner(owner);
+    if (this.busy()) return null;
+    const revision = ++this.revision;
+    this.busy.set(true);
+    this.loading.set(false);
+    this.error.set('');
+    try {
+      const data = await firstValueFrom(request);
+      if (this.current(owner, revision)) {
+        this.data.set(data);
+        return data;
       }
-      return i;
-    });
-    this.items.set(updated);
-    this.persist();
-    this.notification.info('Đã lưu ghi chú cho sản phẩm', 'Ghi chú đơn hàng');
+      return null;
+    } catch (e) {
+      if (this.current(owner, revision))
+        this.error.set(
+          errorMessage(e) +
+            ((e as { status?: number }).status === 0
+              ? ' Hãy cập nhật giỏ để kiểm tra trước khi thêm lại sản phẩm.'
+              : ''),
+        );
+      return null;
+    } finally {
+      if (this.current(owner, revision)) this.busy.set(false);
+    }
   }
-
-  removeItem(productId: string): void {
-    const filtered = this.items().filter((i) => i.product.id !== productId);
-    this.items.set(filtered);
-    this.persist();
-    this.notification.info('Đã xóa mặt hàng khỏi giỏ.', 'Cập nhật giỏ hàng');
+  add(productId: string, quantity: number) {
+    return this.mutate(this.api.add(productId, quantity));
   }
-
-  clearCart(): void {
-    this.items.set([]);
-    this.persist();
+  updateQuantity(itemId: string, quantity: number) {
+    return this.mutate(this.api.update(itemId, quantity));
   }
-
-  private persist(): void {
-    this.storage.setItem(this.STORAGE_KEY, this.items());
+  removeItem(itemId: string) {
+    return this.mutate(this.api.remove(itemId));
+  }
+  clearCart() {
+    return this.mutate(this.api.clear());
   }
 }

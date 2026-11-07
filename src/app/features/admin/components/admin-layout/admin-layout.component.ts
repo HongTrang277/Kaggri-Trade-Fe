@@ -83,6 +83,9 @@ export class AdminLayoutComponent {
         visible: () => true,
         items: [
           {
+            id: 'orders', label: 'Đơn hàng', route: '/admin/orders', visible: () => true
+          },
+          {
             id: 'dashboard',
             label: 'Tổng quan nền tảng',
             route: '/admin/dashboard',

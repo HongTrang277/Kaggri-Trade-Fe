@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { BuyerDataService } from '../../services/buyer-data.service';
-import { CartService } from '../../services/cart.service';
+import { PurchaseService } from '../../../trade/purchase.service';
 import { Product, ProductImage } from '../../../../shared/models/product.model';
 import { PricePipe, NumberDotPipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
@@ -13,13 +13,13 @@ import { ToastService } from '../../../../shared/components/toast/toast.service'
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, PricePipe, NumberDotPipe],
   templateUrl: './product-detail.component.html',
-  styleUrl: './product-detail.component.scss'
+  styleUrl: './product-detail.component.scss',
 })
 export class ProductDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly buyerData = inject(BuyerDataService);
-  private readonly cartService = inject(CartService);
+  readonly purchase = inject(PurchaseService);
   private readonly notification = inject(ToastService);
 
   product = signal<Product | undefined>(undefined);
@@ -42,7 +42,7 @@ export class ProductDetailComponent {
   });
 
   constructor() {
-    this.route.paramMap.subscribe(params => {
+    this.route.paramMap.subscribe((params) => {
       const id = params.get('id') || 'p1';
       this.loadProduct(id);
     });
@@ -50,7 +50,7 @@ export class ProductDetailComponent {
 
   private loadProduct(id: string): void {
     this.isLoading.set(true);
-    this.buyerData.getProductById(id).subscribe(p => {
+    this.buyerData.getProductById(id).subscribe((p) => {
       if (p) {
         this.product.set(p);
         this.selectedImage.set(p.featuredImage);
@@ -93,18 +93,10 @@ export class ProductDetailComponent {
   // Fix BUY-01: Add to cart stays on page and alerts
   addToCart(): void {
     const p = this.product();
-    if (!p) return;
-
-    this.cartService.addToCart(p, this.orderQty(), this.orderNote());
+    if (p) void this.purchase.buy(p, this.orderQty());
   }
-
-  // Buy Now: Add to cart and immediately proceed to Checkout
   buyNow(): void {
     const p = this.product();
-    if (!p) return;
-
-    this.cartService.addToCart(p, this.orderQty(), this.orderNote());
-    this.router.navigate(['/buyer/checkout']);
+    if (p) void this.purchase.buy(p, this.orderQty(), true);
   }
 }
-

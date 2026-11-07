@@ -4,6 +4,7 @@ import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
+import { PurchaseService } from '../../features/trade/purchase.service';
 import { CartService } from '../../features/buyer/services/cart.service';
 
 @Component({
@@ -23,6 +24,7 @@ export class StorefrontLayoutComponent {
   searchKeyword = signal('');
 
   constructor() {
+    void inject(PurchaseService).resume();
     this.route.queryParams.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.searchKeyword.set(params['q'] || '');
     });
@@ -33,7 +35,7 @@ export class StorefrontLayoutComponent {
   }
 
   get isPreviewPage(): boolean {
-    return /\/buyer\/(checkout|orders|subscriptions|dispute)/.test(this.router.url);
+    return /\/buyer\/(subscriptions|dispute)/.test(this.router.url);
   }
 
   onSearch(): void {

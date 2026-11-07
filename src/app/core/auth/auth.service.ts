@@ -32,7 +32,7 @@ export interface AuthSession {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -82,18 +82,17 @@ export class AuthService {
    * Đăng nhập hệ thống
    */
   login(credentials: LoginCredentials): Observable<AuthSession> {
-    return this.http.post<ApiResponse<any>>(
-      `${environment.apiUrl}/auth/login`,
-      {
+    return this.http
+      .post<ApiResponse<any>>(`${environment.apiUrl}/auth/login`, {
         email: credentials.email,
-        password: credentials.password
-      }
-    ).pipe(
-      map(res => this.mapAuthResponse(res)),
-      tap(session => {
-        this.saveSession(session);
+        password: credentials.password,
       })
-    );
+      .pipe(
+        map((res) => this.mapAuthResponse(res)),
+        tap((session) => {
+          this.saveSession(session);
+        }),
+      );
   }
 
   /**
@@ -105,7 +104,7 @@ export class AuthService {
       role: roleUpper,
       email: payload.email,
       password: payload.password,
-      fullName: payload.fullName || payload.name || 'Người dùng'
+      fullName: payload.fullName || payload.name || 'Người dùng',
     };
 
     if (payload.phone && payload.phone.trim()) {
@@ -116,12 +115,9 @@ export class AuthService {
       body['buyerType'] = payload.buyerType || 'INDIVIDUAL';
     }
 
-    return this.http.post<ApiResponse<any>>(
-      `${environment.apiUrl}/auth/register`,
-      body
-    ).pipe(
-      map(res => res.data || res)
-    );
+    return this.http
+      .post<ApiResponse<any>>(`${environment.apiUrl}/auth/register`, body)
+      .pipe(map((res) => res.data || res));
   }
 
   /**
@@ -133,17 +129,16 @@ export class AuthService {
       return throwError(() => new Error('Không có refresh token khả dụng'));
     }
 
-    return this.http.post<ApiResponse<any>>(
-      `${environment.apiUrl}/auth/refresh`,
-      { refreshToken }
-    ).pipe(
-      map(res => res.data || res),
-      tap(res => {
-        if (res?.accessToken) {
-          this.saveAccessToken(res.accessToken, res.refreshToken);
-        }
-      })
-    );
+    return this.http
+      .post<ApiResponse<any>>(`${environment.apiUrl}/auth/refresh`, { refreshToken })
+      .pipe(
+        map((res) => res.data || res),
+        tap((res) => {
+          if (res?.accessToken) {
+            this.saveAccessToken(res.accessToken, res.refreshToken);
+          }
+        }),
+      );
   }
 
   /**
@@ -151,7 +146,7 @@ export class AuthService {
    */
   getMe(): Observable<User> {
     return this.http.get<ApiResponse<any>>(`${environment.apiUrl}/auth/me`).pipe(
-      map(res => {
+      map((res) => {
         const raw = res.data || res;
         const user = this.mapUser(raw);
         this.currentUser.set(user);
@@ -159,7 +154,7 @@ export class AuthService {
           sessionStorage.setItem(this.USER_KEY, JSON.stringify(user));
         }
         return user;
-      })
+      }),
     );
   }
 
@@ -168,7 +163,7 @@ export class AuthService {
    */
   getMyProfile(): Observable<User> {
     return this.http.get<ApiResponse<any>>(`${environment.apiUrl}/users/me`).pipe(
-      map(res => {
+      map((res) => {
         const raw = res.data || res;
         const user = this.mapUser(raw);
         this.currentUser.set(user);
@@ -176,7 +171,7 @@ export class AuthService {
           sessionStorage.setItem(this.USER_KEY, JSON.stringify(user));
         }
         return user;
-      })
+      }),
     );
   }
 
@@ -190,7 +185,7 @@ export class AuthService {
     vendorProfile?: { displayName?: string | null };
   }): Observable<User> {
     return this.http.patch<ApiResponse<any>>(`${environment.apiUrl}/users/me`, dto).pipe(
-      map(res => {
+      map((res) => {
         const raw = res.data || res;
         const user = this.mapUser(raw);
         this.currentUser.set(user);
@@ -198,24 +193,28 @@ export class AuthService {
           sessionStorage.setItem(this.USER_KEY, JSON.stringify(user));
         }
         return user;
-      })
+      }),
     );
   }
 
   /**
    * Đăng xuất: gọi Backend thu hồi token và xoá Session Storage
    */
-  logout(): void {
+  clearSession(): void {
     if (this.isBrowser) {
-      this.http.post(`${environment.apiUrl}/auth/logout`, {}).pipe(
-        catchError(() => of(null))
-      ).subscribe();
-
       sessionStorage.removeItem(this.TOKEN_KEY);
       sessionStorage.removeItem(this.REFRESH_TOKEN_KEY);
       sessionStorage.removeItem(this.USER_KEY);
     }
     this.currentUser.set(null);
+  }
+  logout(): void {
+    if (this.isBrowser && this.getToken())
+      this.http
+        .post(environment.apiUrl + '/auth/logout', {})
+        .pipe(catchError(() => of(null)))
+        .subscribe();
+    this.clearSession();
   }
 
   /**
@@ -263,8 +262,9 @@ export class AuthService {
         rawUser.businessName ||
         rawUser.organizationName ||
         'Doanh nghiệp đối tác',
-      isVerified: rawUser.accountStatus === 'ACTIVE' || rawUser.vendorProfile?.approvalStatus === 'APPROVED',
-      avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=0d623b&color=ffffff&bold=true`
+      isVerified:
+        rawUser.accountStatus === 'ACTIVE' || rawUser.vendorProfile?.approvalStatus === 'APPROVED',
+      avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=0d623b&color=ffffff&bold=true`,
     };
   }
 
@@ -279,7 +279,7 @@ export class AuthService {
     return {
       token: payload.accessToken,
       refreshToken: payload.refreshToken,
-      user
+      user,
     };
   }
 

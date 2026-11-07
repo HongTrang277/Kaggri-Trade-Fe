@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { Product } from '../../../../shared/models/product.model';
 import { PricePipe, NumberDotPipe } from '../../../../shared/pipes/price.pipe';
-import { CartService } from '../../services/cart.service';
+import { PurchaseService } from '../../../trade/purchase.service';
 
 @Component({
   selector: 'app-product-card',
@@ -16,26 +16,13 @@ export class ProductCardComponent {
   readonly product = input.required<Product>();
   readonly priority = input(false);
   readonly imageFailed = signal(false);
-  private readonly cartService = inject(CartService);
+  readonly purchase = inject(PurchaseService);
   private readonly router = inject(Router);
   readonly canBuy = computed(
     () =>
       this.product().availableQty >= this.product().minOrderQty || !!this.product().preorderEnabled,
   );
 
-  buyNow(): void {
-    if (!this.canBuy()) return;
-    const p = this.product();
-    this.cartService.addToCart(p, p.minOrderQty, undefined, p.availableQty < p.minOrderQty);
-    this.router.navigate(['/buyer/checkout']);
-  }
-
-  // Fix BUY-01: Add to cart without redirecting to checkout
-  onQuickAddToCart(event: Event): void {
-    if (!this.canBuy()) return;
-    event.stopPropagation();
-    event.preventDefault();
-    const p = this.product();
-    this.cartService.addToCart(p, p.minOrderQty, undefined, p.availableQty < p.minOrderQty);
-  }
+  buyNow(): void { if(this.canBuy())void this.purchase.buy(this.product(),this.product().minOrderQty,true); }
+  onQuickAddToCart(event:Event):void {event.preventDefault();event.stopPropagation();if(this.canBuy())void this.purchase.buy(this.product(),this.product().minOrderQty);}
 }

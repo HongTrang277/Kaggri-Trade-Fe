@@ -34,13 +34,13 @@
       }
     </p>
     <div class="card-actions">
-      <button class="buy-button" type="button" (click)="buyNow()" [disabled]="!canBuy()">
+      <button class="buy-button" type="button" (click)="buyNow()" [disabled]="!canBuy() || purchase.busy()">
         Mua ngay <span aria-hidden="true">↗</span></button
       ><button
         class="add-button"
         type="button"
         (click)="onQuickAddToCart($event)"
-        [disabled]="!canBuy()"
+        [disabled]="!canBuy() || purchase.busy()"
         [attr.aria-label]="'Thêm ' + product().name + ' vào giỏ'"
         title="Thêm vào giỏ"
       >
