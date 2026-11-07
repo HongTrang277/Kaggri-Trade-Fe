@@ -91,6 +91,20 @@ export class PaymentsPage {
     () => `${Math.floor(this.remaining() / 60)}:${String(this.remaining() % 60).padStart(2, '0')}`,
   );
 
+  readonly bankName = 'VietinBank';
+  readonly accountNumber = '0934853814';
+  readonly accountName = 'VO HOANG VU';
+
+  qrCodeUrl = computed(() => {
+    const att = this.activeAttempt();
+    if (!att) return '';
+    const p = this.payment();
+    const amount = att.amountVnd || p?.amountVnd || 0;
+    const des = att.paymentReference;
+    const name = encodeURIComponent(this.accountName);
+    return `https://qr.sepay.vn/img?bank=${this.bankName}&acc=${this.accountNumber}&template=compact&amount=${amount}&des=${encodeURIComponent(des)}&accountName=${name}`;
+  });
+
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.id = params.get(this.admin ? 'paymentId' : 'orderId') || '';
@@ -121,7 +135,7 @@ export class PaymentsPage {
     const timer = setInterval(() => {
       this.now.set(Date.now());
       if (document.visibilityState !== 'visible' || !this.id || this.busy()) return;
-      if (++this.ticks % 30 === 0) refresh();
+      if (this.activeAttempt() ? ++this.ticks % 3 === 0 : ++this.ticks % 30 === 0) refresh();
       const o = this.order();
       if (
         o?.paymentExpiresAt &&
@@ -259,7 +273,7 @@ export class PaymentsPage {
         // Keep the same key through network ambiguity; only discard after a known terminal attempt.
         this.notice.set(
           response.status === 'PENDING'
-            ? 'Lần thanh toán đã sẵn sàng. Chọn kết quả trong phần thử nghiệm bên dưới.'
+            ? 'Mã VietQR thanh toán đã sẵn sàng. Vui lòng quét mã bên dưới để chuyển khoản.'
             : 'Đã tải lại kết quả lần thanh toán.',
         );
       }
