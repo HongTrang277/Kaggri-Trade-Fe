@@ -82,6 +82,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   accountName = signal<string>('VO HOANG VU');
   copiedField = signal<string | null>(null);
   isCheckingPayment = signal<boolean>(false);
+  currentPaymentId = signal<string>('');
+  currentAttemptId = signal<string>('');
 
   // Order created (if bridged)
   createdOrder = signal<ParentOrder | BuyerOrder | null>(null);
@@ -201,11 +203,16 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
         this.currentStep.set('payment_processing');
 
-        // Khởi tạo thanh toán phía backend
+        // Khởi tạo thanh toán phía backend (Module 6)
         this.paymentService.initiatePayment(order.id).subscribe(res => {
           if (res) {
+            this.currentPaymentId.set(res.paymentId);
+            this.currentAttemptId.set(res.attemptId);
             if (res.qrCodeUrl) this.sepayQrUrl.set(res.qrCodeUrl);
             if (res.paymentReference) this.paymentReference.set(res.paymentReference);
+            if (res.bankName) this.bankName.set(res.bankName);
+            if (res.accountNumber) this.accountNumber.set(res.accountNumber);
+            if (res.accountName) this.accountName.set(res.accountName);
           }
         });
 
@@ -236,10 +243,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
   }
 
-  startPaymentPolling(quoteId: string): void {
+  startPaymentPolling(orderId: string): void {
     this.clearPolling();
     this.pollInterval = setInterval(() => {
-      this.paymentService.getOrderPaymentStatus(quoteId).subscribe(res => {
+      this.paymentService.getOrderPaymentStatus(orderId).subscribe(res => {
         if (res && res.status === 'PAID') {
           this.confirmPaymentReceived(true);
         }
@@ -269,11 +276,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   checkPaymentNow(): void {
-    const quote = this.activeQuote();
-    if (!quote) return;
+    const orderId = this.createdOrder()?.id;
+    if (!orderId) return;
     this.isCheckingPayment.set(true);
 
-    this.paymentService.getOrderPaymentStatus(quote.id).subscribe(res => {
+    this.paymentService.getOrderPaymentStatus(orderId).subscribe(res => {
       this.isCheckingPayment.set(false);
       if (res && res.status === 'PAID') {
         this.confirmPaymentReceived(true);
@@ -282,6 +289,23 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           'Đang chờ giao dịch từ SePay... Nếu bạn vừa chuyển khoản, vui lòng đợi 5-10 giây để hệ thống nhận diện.',
           'Đang kiểm tra'
         );
+      }
+    });
+  }
+
+  simulateDevPayment(): void {
+    const attemptId = this.currentAttemptId();
+    if (!attemptId) {
+      this.notification.info('Đang chờ khởi tạo lần thử thanh toán từ hệ thống...', 'Thông báo');
+      return;
+    }
+    this.paymentService.resolveMockPayment(attemptId, 'SUCCESS').subscribe(res => {
+      if (res && (res.outcome === 'CAPTURED' || res.orderPaymentStatus === 'PAID')) {
+        this.notification.success('Mô phỏng thanh toán thành công (Module 6)!', 'Thành công');
+        this.confirmPaymentReceived(true);
+      } else {
+        this.notification.info('Đã gửi tín hiệu mô phỏng thanh toán thành công.', 'Thông báo');
+        this.checkPaymentNow();
       }
     });
   }

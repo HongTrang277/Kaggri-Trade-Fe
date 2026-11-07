@@ -577,6 +577,14 @@
             <span>Kiểm tra giao dịch</span>
           </button>
 
+          <!-- Module 6 Dev Simulator Button -->
+          <button type="button" (click)="simulateDevPayment()"
+            class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl border border-blue-400 bg-blue-50/80 hover:bg-blue-100 text-blue-900 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+            title="Mô phỏng xác nhận thanh toán thành công qua cổng thanh toán (Module 6 Dev Mock Provider)">
+            <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Mô phỏng trả tiền (Dev)</span>
+          </button>
+
           <button type="button" (click)="confirmPaymentReceived()"
             class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
             <span>✓ Xác nhận đã chuyển khoản</span>

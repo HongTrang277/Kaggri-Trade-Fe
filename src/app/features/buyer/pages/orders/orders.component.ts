@@ -42,6 +42,8 @@ export class OrdersComponent implements OnInit, OnDestroy {
   activePayModalOrder = signal<ParentOrder | null>(null);
   payQrUrl = signal<string>('');
   payReference = signal<string>('');
+  payAttemptId = signal<string>('');
+  payPaymentId = signal<string>('');
   copiedField = signal<string | null>(null);
   isChecking = signal<boolean>(false);
   private pollInterval: any = null;
@@ -177,7 +179,7 @@ export class OrdersComponent implements OnInit, OnDestroy {
     return ['PENDING_PAYMENT', 'AWAITING_VENDOR_CONFIRMATION', 'READY_FOR_PAYMENT'].includes(order.status);
   }
 
-  // Open SePay VietQR Payment Modal
+  // Open SePay VietQR Payment Modal (Module 6)
   openPayModal(order: ParentOrder): void {
     const ref = this.paymentService.generateTransferCode(order.id);
     this.payReference.set(ref);
@@ -189,6 +191,8 @@ export class OrdersComponent implements OnInit, OnDestroy {
       if (res) {
         if (res.qrCodeUrl) this.payQrUrl.set(res.qrCodeUrl);
         if (res.paymentReference) this.payReference.set(res.paymentReference);
+        this.payAttemptId.set(res.attemptId);
+        this.payPaymentId.set(res.paymentId);
       }
     });
 
@@ -201,6 +205,24 @@ export class OrdersComponent implements OnInit, OnDestroy {
         }
       });
     }, 3000);
+  }
+
+  simulateDevPaymentModal(): void {
+    const attemptId = this.payAttemptId();
+    const order = this.activePayModalOrder();
+    if (!attemptId || !order) {
+      this.notification.info('Đang chờ khởi tạo lần thử thanh toán từ hệ thống...', 'Thông báo');
+      return;
+    }
+    this.paymentService.resolveMockPayment(attemptId, 'SUCCESS').subscribe(res => {
+      if (res && (res.outcome === 'CAPTURED' || res.orderPaymentStatus === 'PAID')) {
+        this.notification.success('Mô phỏng thanh toán thành công (Module 6)!', 'Thành công');
+        this.markOrderAsPaid(order, true);
+      } else {
+        this.notification.info('Đã gửi tín hiệu mô phỏng thanh toán.', 'Thông báo');
+        this.checkPaymentNow();
+      }
+    });
   }
 
   closePayModal(): void {

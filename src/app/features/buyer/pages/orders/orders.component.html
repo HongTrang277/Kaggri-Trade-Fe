@@ -752,7 +752,7 @@
         </div>
 
         <!-- Modal Actions -->
-        <div class="flex items-center justify-between gap-3 pt-3 border-t border-[#edf1ea]">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#edf1ea]">
           <button
             type="button"
             (click)="checkPaymentNow()"
@@ -760,6 +760,17 @@
             class="px-3.5 py-2 rounded-xl border border-emerald-600 text-[#0d623b] hover:bg-emerald-50 text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
           >
             <span>Kiểm tra giao dịch</span>
+          </button>
+
+          <!-- Module 6 Dev Simulator Button -->
+          <button
+            type="button"
+            (click)="simulateDevPaymentModal()"
+            class="px-3 py-2 rounded-xl border border-blue-400 bg-blue-50/80 hover:bg-blue-100 text-blue-900 text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+            title="Mô phỏng thanh toán thành công theo chuẩn Module 6 (Dev mock-payments)"
+          >
+            <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Mô phỏng trả tiền (Dev)</span>
           </button>
 
           <button

@@ -5,236 +5,633 @@
     <div>
       <div class="flex items-center gap-2">
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Giám Sát Giao Dịch & Dòng Tiền Escrow
+          Quản Lý Thanh Toán & Đối Soát Dòng Tiền (Module 6)
         </h1>
       </div>
       <p class="text-xs text-stone-500 mt-1">
-        Theo dõi trạng thái nạp tiền ký quỹ, giải ngân nhà vườn, hoàn tiền bồi thường và đối soát tín hiệu Webhook từ
-        các ngân hàng/cổng thanh toán.
+        Giám sát 100% trả trước, nghĩa vụ thanh toán Escrow, đối soát tự động SePay, xử lý ngoại lệ và giải ngân hoàn tiền bồi hoàn.
       </p>
     </div>
 
-    @if (!canManageGateway()) {
-    <span
-      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 text-xs font-bold border border-stone-200">
-      <svg class="w-3.5 h-3.5 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-      </svg>
-      <span>Chế độ chỉ xem (Vai trò: {{ auth.currentAdmin().roleLabel.split(' ')[0] }})</span>
-    </span>
-    }
-  </div>
+    <div class="flex items-center gap-2">
+      <!-- Toggle Views -->
+      <div class="p-1 bg-[#fbfaf6] rounded-2xl border border-[#bbd2c2] flex items-center text-xs">
+        <button
+          type="button"
+          (click)="activeView.set('module6_payments')"
+          class="px-3 py-1.5 rounded-xl font-bold transition cursor-pointer"
+          [class.bg-[#0d623b]]="activeView() === 'module6_payments'"
+          [class.text-white]="activeView() === 'module6_payments'"
+          [class.text-stone-600]="activeView() !== 'module6_payments'"
+        >
+          Thanh toán Module 6 (BE)
+        </button>
+        <button
+          type="button"
+          (click)="activeView.set('legacy_records')"
+          class="px-3 py-1.5 rounded-xl font-bold transition cursor-pointer"
+          [class.bg-[#0d623b]]="activeView() === 'legacy_records'"
+          [class.text-white]="activeView() === 'legacy_records'"
+          [class.text-stone-600]="activeView() !== 'legacy_records'"
+        >
+          Sổ cái mô phỏng
+        </button>
+      </div>
 
-  <!-- Filters & Search Controls (Fix ADM-10: Dropdown and click handling) -->
-  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
-    <div class="sm:col-span-5 relative">
-      <input type="text" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"
-        placeholder="Tìm mã giao dịch, đơn hàng, Người mua, Người bán..."
-        class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-[#bbd2c2] bg-white focus:outline-none focus:border-[#0d623b] text-xs" />
-      <svg class="w-4 h-4 text-stone-400 absolute left-3 top-3 pointer-events-none" fill="none" stroke="currentColor"
-        viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-      </svg>
-    </div>
-
-    <div class="sm:col-span-4 flex items-center gap-2">
-      <label class="text-stone-500 font-bold whitespace-nowrap">Cổng:</label>
-      <select [ngModel]="providerFilter()" (ngModelChange)="providerFilter.set($event)"
-        class="flex-1 px-3 py-2.5 rounded-xl border border-[#bbd2c2] bg-white focus:outline-none focus:border-[#0d623b] text-xs font-semibold cursor-pointer">
-        <option value="ALL">Tất cả cổng thanh toán</option>
-        <option value="VietQR">VietQR (Ngân hàng)</option>
-        <option value="VNPay">VNPay B2B</option>
-        <option value="MoMo">Ví MoMo</option>
-        <option value="Napas">Napas 247</option>
-        <option value="Stripe">Thẻ quốc tế (Stripe)</option>
-      </select>
-    </div>
-
-    <div class="sm:col-span-3 flex items-center gap-2">
-      <label class="text-stone-500 font-bold whitespace-nowrap">Trạng thái:</label>
-      <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)"
-        class="flex-1 px-3 py-2.5 rounded-xl border border-[#bbd2c2] bg-white focus:outline-none focus:border-[#0d623b] text-xs font-semibold cursor-pointer">
-        <option value="ALL">Tất cả trạng thái</option>
-        <option value="success">Thành công</option>
-        <option value="processing">Đang xử lý</option>
-        <option value="failed">Thất bại</option>
-        <option value="flagged">Nghi vấn</option>
-      </select>
+      <button
+        type="button"
+        (click)="loadBackendPayments()"
+        [disabled]="isLoadingPayments()"
+        class="p-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 transition cursor-pointer"
+        title="Tải lại dữ liệu"
+      >
+        <svg class="w-4 h-4" [class.animate-spin]="isLoadingPayments()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+      </button>
     </div>
   </div>
 
-  <!-- Transactions Table -->
-  <div class="bg-white rounded-3xl border border-[#dce9e0] shadow-xs overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-xs">
-        <thead
-          class="bg-[#fbfaf6] border-b border-[#edf1ea] text-stone-500 font-extrabold uppercase tracking-wider text-[11px]">
-          <tr>
-            <th class="py-3.5 px-4">Mã giao dịch</th>
-            <th class="py-3.5 px-4">Bên mua & Bên bán</th>
-            <th class="py-3.5 px-4">Loại giao dịch</th>
-            <th class="py-3.5 px-4">Số tiền</th>
-            <th class="py-3.5 px-4">Cổng thanh toán</th>
-            <th class="py-3.5 px-4">Thời gian</th>
-            <th class="py-3.5 px-4">Trạng thái</th>
-            <th class="py-3.5 px-4 text-right">Chi tiết</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#edf1ea]">
-          @for (t of filteredTransactions(); track t.id) {
-          <tr class="hover:bg-[#fcfdfa] transition-colors">
-            <td class="py-3.5 px-4 font-mono font-bold text-[#08492d]">
-              {{ t.id }}
-              @if (t.orderId) {
-              <span class="block text-[10px] text-stone-400 font-mono">{{ t.orderId }}</span>
-              }
-            </td>
+  <!-- ============================================================== -->
+  <!-- VIEW 1: MODULE 6 REAL BACKEND PAYMENTS & RECONCILIATION       -->
+  <!-- ============================================================== -->
+  @if (activeView() === 'module6_payments') {
+    <!-- Filters & Search Controls -->
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
+      <div class="sm:col-span-5 relative">
+        <input
+          type="text"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+          placeholder="Tìm theo Mã thanh toán, Mã đơn hàng, Buyer ID..."
+          class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-[#bbd2c2] bg-white focus:outline-none focus:border-[#0d623b] text-xs"
+        />
+        <svg class="w-4 h-4 text-stone-400 absolute left-3 top-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
 
-            <td class="py-3.5 px-4 space-y-0.5">
-              <strong class="font-bold text-stone-900 block truncate max-w-[200px]">{{ t.buyer }}</strong>
-              <span class="text-stone-500 text-[11px] block truncate max-w-[200px]">→ {{ t.vendor }}</span>
-            </td>
+      <div class="sm:col-span-4 flex items-center gap-2">
+        <label class="text-stone-500 font-bold whitespace-nowrap">Trạng thái:</label>
+        <select
+          [ngModel]="backendStatusFilter()"
+          (ngModelChange)="backendStatusFilter.set($event); loadBackendPayments()"
+          class="flex-1 px-3 py-2.5 rounded-xl border border-[#bbd2c2] bg-white focus:outline-none focus:border-[#0d623b] text-xs font-semibold cursor-pointer"
+        >
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="PAID">PAID - Đã thanh toán 100%</option>
+          <option value="PENDING">PENDING - Đang chờ chuyển khoản</option>
+          <option value="REFUND_REQUIRED">REFUND_REQUIRED - Cần hoàn tiền</option>
+          <option value="REFUNDED">REFUNDED - Đã hoàn tiền</option>
+          <option value="PARTIALLY_REFUNDED">PARTIALLY_REFUNDED - Hoàn 1 phần</option>
+          <option value="CLOSED">CLOSED - Đã đóng / Hết hạn</option>
+          <option value="UNPAID">UNPAID - Chưa khởi tạo</option>
+        </select>
+      </div>
 
-            <td class="py-3.5 px-4">
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-stone-100 text-stone-700">
-                {{ t.typeLabel }}
-              </span>
-            </td>
+      <div class="sm:col-span-3 flex items-center">
+        <label class="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded-xl border border-[#bbd2c2] w-full text-xs font-bold text-stone-700">
+          <input
+            type="checkbox"
+            [checked]="reconciliationOnly()"
+            (change)="reconciliationOnly.set(!reconciliationOnly()); loadBackendPayments()"
+            class="rounded border-stone-300 text-emerald-700 focus:ring-0"
+          />
+          <span class="text-rose-700">Chỉ xem đơn Cần Đối Soát</span>
+        </label>
+      </div>
+    </div>
 
-            <td class="py-3.5 px-4 font-mono font-extrabold text-sm"
-              [ngClass]="t.type === 'REFUND_PARTIAL' || t.type === 'REFUND_FULL' ? 'text-amber-700' : 'text-[#0d623b]'">
-              {{ t.amount | price }}
-            </td>
+    <!-- Payments Table -->
+    <div class="bg-white rounded-3xl border border-[#dce9e0] shadow-xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#fbfaf6] border-b border-[#edf1ea] text-stone-500 font-extrabold uppercase tracking-wider text-[11px]">
+            <tr>
+              <th class="py-3.5 px-4">Mã đơn & Thanh toán</th>
+              <th class="py-3.5 px-4">Người mua (Buyer)</th>
+              <th class="py-3.5 px-4">Số tiền thu</th>
+              <th class="py-3.5 px-4">Trạng thái thanh toán</th>
+              <th class="py-3.5 px-4">Cờ đối soát (Module 6)</th>
+              <th class="py-3.5 px-4">Thời gian</th>
+              <th class="py-3.5 px-4 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#edf1ea]">
+            @for (p of filteredBackendPayments(); track p.id) {
+              <tr class="hover:bg-[#fcfdfa] transition-colors">
+                <td class="py-3.5 px-4 font-mono">
+                  <strong class="text-[#08492d] font-bold block text-sm">{{ p.orderNumber }}</strong>
+                  <span class="text-[10px] text-stone-400 block mt-0.5">ID: {{ p.id }}</span>
+                </td>
 
-            <td class="py-3.5 px-4">
-              <strong class="font-semibold text-stone-800">{{ t.provider }}</strong>
-              @if (t.webhookStatus === 'failed') {
-              <span class="block text-[10px] text-rose-600 font-bold">● Lỗi Webhook</span>
-              }
-            </td>
+                <td class="py-3.5 px-4">
+                  <span class="font-mono text-stone-700 text-[11px] block truncate max-w-[150px]">{{ p.buyerId }}</span>
+                  <span class="text-[10px] text-stone-400">Đơn: {{ p.orderStatus }}</span>
+                </td>
 
-            <td class="py-3.5 px-4 text-stone-500">
-              {{ t.createdAt }}
-            </td>
+                <td class="py-3.5 px-4 font-mono font-extrabold text-sm text-[#0d623b]">
+                  {{ p.amountVnd | price }}
+                </td>
 
-            <td class="py-3.5 px-4">
-              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" [ngClass]="{
+                <td class="py-3.5 px-4">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border" [ngClass]="getStatusBadgeClass(p.status)">
+                    {{ getStatusLabel(p.status) }}
+                  </span>
+                </td>
+
+                <td class="py-3.5 px-4">
+                  @if (p.requiresReconciliation) {
+                    <div class="space-y-0.5">
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse">
+                        <svg class="w-3 h-3 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        <span>CẦN ĐỐI SOÁT</span>
+                      </span>
+                      @if (p.reconciliationReason) {
+                        <p class="text-[10px] text-rose-700 italic font-mono">{{ p.reconciliationReason }}</p>
+                      }
+                    </div>
+                  } @else {
+                    <span class="text-stone-400 text-[11px]">Bình thường</span>
+                  }
+                </td>
+
+                <td class="py-3.5 px-4 text-stone-500 font-mono text-[11px]">
+                  <div>Tạo: {{ p.createdAt | date: 'dd/MM/yyyy HH:mm' }}</div>
+                  @if (p.paidAt) {
+                    <div class="text-emerald-700 font-semibold">Thu: {{ p.paidAt | date: 'dd/MM/yyyy HH:mm' }}</div>
+                  }
+                </td>
+
+                <td class="py-3.5 px-4 text-right">
+                  <div class="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      (click)="viewPaymentDetail(p)"
+                      class="px-2.5 py-1 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700 font-bold transition-all cursor-pointer text-xs"
+                    >
+                      Chi tiết
+                    </button>
+
+                    @if (p.requiresReconciliation) {
+                      <button
+                        type="button"
+                        (click)="openReconcileModal(p)"
+                        class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition-all cursor-pointer text-xs shadow-2xs"
+                        title="Ghi nhận quyết định đối soát ngoại lệ"
+                      >
+                        Đối soát
+                      </button>
+                    }
+
+                    @if (p.status === 'REFUND_REQUIRED') {
+                      <button
+                        type="button"
+                        (click)="openRefundModal(p)"
+                        class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition-all cursor-pointer text-xs shadow-2xs"
+                        title="Thực thi hoàn tiền nghĩa vụ cho Người mua"
+                      >
+                        Hoàn tiền
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="py-12 text-center text-stone-400">
+                  @if (isLoadingPayments()) {
+                    <div class="flex items-center justify-center gap-2">
+                      <svg class="w-4 h-4 animate-spin text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                      <span>Đang nạp dữ liệu thanh toán từ máy chủ...</span>
+                    </div>
+                  } @else {
+                    <p class="text-sm font-medium">Chưa có giao dịch thanh toán nào phù hợp với bộ lọc.</p>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- ============================================================== -->
+  <!-- VIEW 2: LEGACY RECORD VIEW                                      -->
+  <!-- ============================================================== -->
+  @if (activeView() === 'legacy_records') {
+    <!-- Filters & Search Controls -->
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
+      <div class="sm:col-span-5 relative">
+        <input type="text" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"
+          placeholder="Tìm mã giao dịch, đơn hàng, Người mua, Người bán..."
+          class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-[#bbd2c2] bg-white focus:outline-none focus:border-[#0d623b] text-xs" />
+        <svg class="w-4 h-4 text-stone-400 absolute left-3 top-3 pointer-events-none" fill="none" stroke="currentColor"
+          viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
+
+      <div class="sm:col-span-4 flex items-center gap-2">
+        <label class="text-stone-500 font-bold whitespace-nowrap">Cổng:</label>
+        <select [ngModel]="providerFilter()" (ngModelChange)="providerFilter.set($event)"
+          class="flex-1 px-3 py-2.5 rounded-xl border border-[#bbd2c2] bg-white focus:outline-none focus:border-[#0d623b] text-xs font-semibold cursor-pointer">
+          <option value="ALL">Tất cả cổng thanh toán</option>
+          <option value="VietQR">VietQR (Ngân hàng)</option>
+          <option value="VNPay">VNPay B2B</option>
+          <option value="MoMo">Ví MoMo</option>
+          <option value="Napas">Napas 247</option>
+          <option value="Stripe">Thẻ quốc tế (Stripe)</option>
+        </select>
+      </div>
+
+      <div class="sm:col-span-3 flex items-center gap-2">
+        <label class="text-stone-500 font-bold whitespace-nowrap">Trạng thái:</label>
+        <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)"
+          class="flex-1 px-3 py-2.5 rounded-xl border border-[#bbd2c2] bg-white focus:outline-none focus:border-[#0d623b] text-xs font-semibold cursor-pointer">
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="success">Thành công</option>
+          <option value="processing">Đang xử lý</option>
+          <option value="failed">Thất bại</option>
+          <option value="flagged">Nghi vấn</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Legacy Transactions Table -->
+    <div class="bg-white rounded-3xl border border-[#dce9e0] shadow-xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#fbfaf6] border-b border-[#edf1ea] text-stone-500 font-extrabold uppercase tracking-wider text-[11px]">
+            <tr>
+              <th class="py-3.5 px-4">Mã giao dịch</th>
+              <th class="py-3.5 px-4">Bên mua & Bên bán</th>
+              <th class="py-3.5 px-4">Loại giao dịch</th>
+              <th class="py-3.5 px-4">Số tiền</th>
+              <th class="py-3.5 px-4">Cổng thanh toán</th>
+              <th class="py-3.5 px-4">Thời gian</th>
+              <th class="py-3.5 px-4">Trạng thái</th>
+              <th class="py-3.5 px-4 text-right">Chi tiết</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#edf1ea]">
+            @for (t of filteredTransactions(); track t.id) {
+              <tr class="hover:bg-[#fcfdfa] transition-colors">
+                <td class="py-3.5 px-4 font-mono font-bold text-[#08492d]">
+                  {{ t.id }}
+                  @if (t.orderId) {
+                    <span class="block text-[10px] text-stone-400 font-mono">{{ t.orderId }}</span>
+                  }
+                </td>
+
+                <td class="py-3.5 px-4 space-y-0.5">
+                  <strong class="font-bold text-stone-900 block truncate max-w-[200px]">{{ t.buyer }}</strong>
+                  <span class="text-stone-500 text-[11px] block truncate max-w-[200px]">→ {{ t.vendor }}</span>
+                </td>
+
+                <td class="py-3.5 px-4">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-stone-100 text-stone-700">
+                    {{ t.typeLabel }}
+                  </span>
+                </td>
+
+                <td class="py-3.5 px-4 font-mono font-extrabold text-sm"
+                  [ngClass]="t.type === 'REFUND_PARTIAL' || t.type === 'REFUND_FULL' ? 'text-amber-700' : 'text-[#0d623b]'">
+                  {{ t.amount | price }}
+                </td>
+
+                <td class="py-3.5 px-4">
+                  <strong class="font-semibold text-stone-800">{{ t.provider }}</strong>
+                  @if (t.webhookStatus === 'failed') {
+                    <span class="block text-[10px] text-rose-600 font-bold">● Lỗi Webhook</span>
+                  }
+                </td>
+
+                <td class="py-3.5 px-4 text-stone-500">
+                  {{ t.createdAt }}
+                </td>
+
+                <td class="py-3.5 px-4">
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" [ngClass]="{
                     'bg-emerald-100 text-emerald-900': t.status === 'success',
                     'bg-amber-100 text-amber-900': t.status === 'processing',
                     'bg-rose-100 text-rose-900': t.status === 'failed',
                     'bg-purple-100 text-purple-900': t.status === 'flagged'
                   }">
-                {{ t.statusLabel }}
-              </span>
-            </td>
+                    {{ t.statusLabel }}
+                  </span>
+                </td>
 
-            <td class="py-3.5 px-4 text-right">
-              <button type="button" (click)="selectTxn(t)"
-                class="px-3 py-1 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700 font-bold transition-all cursor-pointer">
-                Xem
-              </button>
-            </td>
-          </tr>
-          } @empty {
-          <tr>
-            <td colspan="8" class="py-10 text-center text-stone-400">
-              Không tìm thấy giao dịch nào phù hợp điều kiện lọc.
-            </td>
-          </tr>
-          }
-        </tbody>
-      </table>
+                <td class="py-3.5 px-4 text-right">
+                  <button type="button" (click)="selectTxn(t)"
+                    class="px-3 py-1 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700 font-bold transition-all cursor-pointer">
+                    Xem
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
+  }
 
-  <!-- Transaction Detail Modal (Fix ADM-R16, ADM-07, ADM-21) -->
-  @if (selectedTxn(); as txn) {
-  <div (click)="closeDetail()"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 backdrop-blur-xs p-4 animate-fadeIn">
-    <div (click)="$event.stopPropagation()"
-      class="bg-white rounded-3xl border border-[#dce9e0] shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-6">
-      <div class="flex items-start justify-between pb-3 border-b border-[#edf1ea]">
-        <div>
-          <span class="text-xs font-mono text-[#0d623b] font-bold">Mã GD: {{ txn.id }}</span>
-          <h3 class="text-lg font-extrabold text-[#08492d] mt-0.5">
-            {{ txn.typeLabel }}
-          </h3>
-          <p class="text-xs text-stone-500">Khởi tạo: {{ txn.createdAt }} • Cổng: {{ txn.provider }}</p>
+  <!-- ============================================================== -->
+  <!-- MODAL: CHI TIẾT THANH TOÁN TOÀN DIỆN (MODULE 6 BACKEND DETAIL)  -->
+  <!-- ============================================================== -->
+  @if (selectedPaymentDetail(); as det) {
+    <div (click)="closePaymentDetail()" class="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 backdrop-blur-xs p-4 animate-fadeIn">
+      <div (click)="$event.stopPropagation()" class="bg-white rounded-3xl border border-[#dce9e0] shadow-2xl max-w-3xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
+        
+        <!-- Header -->
+        <div class="flex items-start justify-between pb-3 border-b border-[#edf1ea]">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs text-[#0d623b] font-bold">Đơn hàng #{{ det.orderNumber }}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="getStatusBadgeClass(det.status)">
+                {{ getStatusLabel(det.status) }}
+              </span>
+              @if (det.requiresReconciliation) {
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                  Cần đối soát
+                </span>
+              }
+            </div>
+            <h3 class="text-xl font-extrabold text-[#08492d] mt-1">
+              Chi Tiết Thanh Toán & Phân Bổ Escrow
+            </h3>
+            <p class="text-xs text-stone-500 font-mono">Payment ID: {{ det.id }} • Buyer: {{ det.buyerId }}</p>
+          </div>
+
+          <button type="button" (click)="closePaymentDetail()" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
         </div>
 
-        <button type="button" (click)="closeDetail()"
-          class="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
+        <!-- Financial Summary Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200">
+            <span class="text-stone-500 block text-[11px]">Đã thu (Captured):</span>
+            <strong class="text-[#0d623b] font-mono text-base font-extrabold">{{ det.financialSummary.capturedVnd | price }}</strong>
+          </div>
+          <div class="p-3 bg-blue-50 rounded-2xl border border-blue-200">
+            <span class="text-stone-500 block text-[11px]">Giữ thực hiện đơn:</span>
+            <strong class="text-blue-900 font-mono text-base font-extrabold">{{ det.financialSummary.heldForFulfillmentVnd | price }}</strong>
+          </div>
+          <div class="p-3 bg-amber-50 rounded-2xl border border-amber-200">
+            <span class="text-stone-500 block text-[11px]">Đã hoàn (Refunded):</span>
+            <strong class="text-amber-900 font-mono text-base font-extrabold">{{ det.financialSummary.refundedVnd | price }}</strong>
+          </div>
+          <div class="p-3 bg-rose-50 rounded-2xl border border-rose-200">
+            <span class="text-stone-500 block text-[11px]">Còn có thể hoàn:</span>
+            <strong class="text-rose-900 font-mono text-base font-extrabold">{{ det.financialSummary.remainingRefundableVnd | price }}</strong>
+          </div>
+        </div>
 
-      <!-- Details Card -->
-      <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] text-xs space-y-2.5">
-        <div class="flex justify-between">
-          <span class="text-stone-500">Doanh nghiệp đặt mua:</span>
-          <strong class="text-stone-900">{{ txn.buyer }}</strong>
+        <!-- Section 1: Attempts -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-xs uppercase tracking-wider text-stone-700">Lần thử thanh toán (Attempts)</h4>
+          <div class="rounded-xl border border-stone-200 overflow-hidden text-xs">
+            <table class="w-full text-left">
+              <thead class="bg-[#fbfaf6] text-stone-400 font-bold border-b border-stone-200 text-[10px]">
+                <tr>
+                  <th class="py-2 px-3">Cổng</th>
+                  <th class="py-2 px-3">Mã tham chiếu SePay</th>
+                  <th class="py-2 px-3">Số tiền</th>
+                  <th class="py-2 px-3">Trạng thái</th>
+                  <th class="py-2 px-3">Thời hạn</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                @for (att of det.attempts; track att.id) {
+                  <tr>
+                    <td class="py-2.5 px-3 font-bold text-stone-800">{{ att.provider }}</td>
+                    <td class="py-2.5 px-3 font-mono text-emerald-800 font-bold">{{ att.paymentReference }}</td>
+                    <td class="py-2.5 px-3 font-mono font-bold">{{ att.amountVnd | price }}</td>
+                    <td class="py-2.5 px-3">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-bold" [ngClass]="{
+                        'bg-emerald-100 text-emerald-800': att.status === 'SUCCEEDED',
+                        'bg-amber-100 text-amber-800': att.status === 'PENDING',
+                        'bg-rose-100 text-rose-800': att.status === 'FAILED',
+                        'bg-stone-100 text-stone-700': att.status === 'EXPIRED'
+                      }">
+                        {{ att.status }}
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-3 text-stone-500 font-mono text-[11px]">{{ att.expiresAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div class="flex justify-between">
-          <span class="text-stone-500">Nhà cung cấp nông sản:</span>
-          <strong class="text-stone-900">{{ txn.vendor }}</strong>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-stone-500">Mã đơn đặt hàng liên kết:</span>
-          <strong class="font-mono text-emerald-800">{{ txn.orderId || 'Chưa liên kết' }}</strong>
-        </div>
-        <div class="flex justify-between pt-2 border-t border-[#edf1ea]">
-          <span class="font-bold text-stone-800">Số tiền giao dịch:</span>
-          <strong class="font-mono text-base font-extrabold text-[#0d623b]">{{ txn.amount | price }}</strong>
-        </div>
-      </div>
 
-      <!-- Webhook Status Callout -->
-      <div class="p-3.5 rounded-xl border text-xs space-y-1"
-        [ngClass]="txn.webhookStatus === 'failed' ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'">
-        <div class="flex items-center justify-between font-bold">
-          <span>Tín hiệu phản hồi Webhook:</span>
-          <span>{{ txn.webhookStatus === 'failed' ? 'Lỗi kết nối (Mã 502)' : 'Đã đối soát ghi sổ bất biến' }}</span>
+        <!-- Section 2: Allocations across Vendor Orders -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-xs uppercase tracking-wider text-stone-700">Phân bổ tiền theo Đơn con của từng Nhà vườn (Allocations)</h4>
+          <div class="rounded-xl border border-stone-200 overflow-hidden text-xs">
+            <table class="w-full text-left">
+              <thead class="bg-[#fbfaf6] text-stone-400 font-bold border-b border-stone-200 text-[10px]">
+                <tr>
+                  <th class="py-2 px-3">Mã đơn con (VendorOrder)</th>
+                  <th class="py-2 px-3 text-right">Tiền hàng</th>
+                  <th class="py-2 px-3 text-right">Phí vận chuyển</th>
+                  <th class="py-2 px-3 text-right">Tổng phân bổ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                @for (alc of det.allocations; track alc.id) {
+                  <tr>
+                    <td class="py-2.5 px-3 font-mono font-bold text-[#08492d]">{{ alc.vendorOrderNumber }}</td>
+                    <td class="py-2.5 px-3 text-right font-mono">{{ alc.merchandiseAmountVnd | price }}</td>
+                    <td class="py-2.5 px-3 text-right font-mono">{{ alc.shippingAmountVnd | price }}</td>
+                    <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-900">{{ alc.totalAllocatedVnd | price }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
-        @if (txn.reason) {
-        <p class="text-[11px] opacity-90">Ghi chú lỗi: {{ txn.reason }}</p>
+
+        <!-- Section 3: Refunds if any -->
+        @if (det.refunds.length > 0) {
+          <div class="space-y-2">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-stone-700">Lịch sử hoàn tiền (Refunds)</h4>
+            <div class="rounded-xl border border-stone-200 overflow-hidden text-xs">
+              <table class="w-full text-left">
+                <thead class="bg-[#fbfaf6] text-stone-400 font-bold border-b border-stone-200 text-[10px]">
+                  <tr>
+                    <th class="py-2 px-3">Mã lệnh hoàn</th>
+                    <th class="py-2 px-3">Lý do</th>
+                    <th class="py-2 px-3 text-right">Số tiền</th>
+                    <th class="py-2 px-3">Trạng thái</th>
+                    <th class="py-2 px-3 text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100">
+                  @for (rf of det.refunds; track rf.id) {
+                    <tr>
+                      <td class="py-2.5 px-3 font-mono font-bold text-stone-800">{{ rf.refundReference }}</td>
+                      <td class="py-2.5 px-3 text-stone-600">{{ rf.reason }}</td>
+                      <td class="py-2.5 px-3 text-right font-mono font-bold text-rose-700">{{ rf.amountVnd | price }}</td>
+                      <td class="py-2.5 px-3">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold" [ngClass]="{
+                          'bg-emerald-100 text-emerald-800': rf.status === 'SUCCEEDED',
+                          'bg-amber-100 text-amber-800': rf.status === 'PENDING',
+                          'bg-rose-100 text-rose-800': rf.status === 'FAILED'
+                        }">
+                          {{ rf.status }}
+                        </span>
+                      </td>
+                      <td class="py-2.5 px-3 text-right">
+                        @if (rf.status === 'FAILED') {
+                          <button type="button" (click)="retryRefund(rf.id)" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] cursor-pointer">
+                            Thử lại
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
         }
-      </div>
 
-      <!-- Action Bar: Gateway Check & Webhook Retry (Fix ADM-R16) -->
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#edf1ea]">
-        <span class="text-[11px] text-stone-400">
-          Hệ thống không cho phép sửa tay trạng thái để bảo vệ tính toàn vẹn sổ cái.
-        </span>
+        <!-- Section 4: Audit Trail -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-xs uppercase tracking-wider text-stone-700">Nhật ký kiểm toán thanh toán (Audit Trail)</h4>
+          <div class="max-h-48 overflow-y-auto rounded-xl border border-stone-200 p-3 space-y-2 bg-[#fbfaf6] text-xs">
+            @for (aud of det.auditTrail; track aud.id) {
+              <div class="flex items-start justify-between gap-2 border-b border-stone-200/60 pb-1.5 last:border-none">
+                <div>
+                  <strong class="font-bold text-[#08492d] block">{{ aud.action }}</strong>
+                  <span class="text-[10px] text-stone-500">Tác nhân: {{ aud.actorType }} ({{ aud.actorUserId || 'SYSTEM' }})</span>
+                  @if (aud.previousStatus || aud.nextStatus) {
+                    <span class="text-[10px] text-stone-600 block">{{ aud.previousStatus }} → {{ aud.nextStatus }}</span>
+                  }
+                </div>
+                <span class="font-mono text-[10px] text-stone-400 whitespace-nowrap">{{ aud.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }}</span>
+              </div>
+            }
+          </div>
+        </div>
 
-        <div class="flex items-center gap-2">
-          @if (canManageGateway()) {
-          <button type="button" (click)="checkGatewayStatus(txn)"
-            class="px-3.5 py-2 rounded-xl border border-stone-300 hover:bg-stone-50 text-stone-700 text-xs font-bold transition-all cursor-pointer">
-            Kiểm tra lại cổng
-          </button>
-
-          @if (txn.status === 'failed' || txn.webhookStatus === 'failed') {
-          <button type="button" (click)="retryWebhook(txn)"
-            class="px-3.5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold transition-all shadow-xs cursor-pointer">
-            Xử lý lại webhook
-          </button>
+        <!-- Footer Actions -->
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#edf1ea] text-xs">
+          @if (det.requiresReconciliation) {
+            <button type="button" (click)="openReconcileModal(det)" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-xs cursor-pointer">
+              Ghi nhận đối soát
+            </button>
           }
-          } @else {
-          <button type="button" (click)="closeDetail()"
-            class="px-4 py-2 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold cursor-pointer">
+          @if (det.status === 'REFUND_REQUIRED') {
+            <button type="button" (click)="openRefundModal(det)" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-xs cursor-pointer">
+              Thực hiện hoàn tiền
+            </button>
+          }
+          <button type="button" (click)="closePaymentDetail()" class="px-4 py-2 rounded-xl border border-stone-300 text-stone-700 font-bold hover:bg-stone-50 cursor-pointer">
             Đóng
           </button>
-          }
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- ============================================================== -->
+  <!-- MODAL: GHI NHẬN ĐỐI SOÁT NGOẠI LỆ (RECONCILE MODAL)             -->
+  <!-- ============================================================== -->
+  @if (reconcileModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fadeIn">
+      <div class="bg-white rounded-3xl border border-[#dce9e0] max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-[#edf1ea]">
+          <h4 class="text-sm font-extrabold text-amber-800">Ghi nhận quyết định đối soát ngoại lệ</h4>
+          <button (click)="closeReconcileModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-950 space-y-1">
+          <strong class="font-bold block">Nguyên tắc Module 6:</strong>
+          <p class="text-[11px] leading-relaxed">
+            Thao tác này chỉ gỡ cờ cảnh báo đối soát và ghi nhận lý do kiểm toán, tuyệt đối không tự ý đánh dấu đơn hàng đã thanh toán nếu điều kiện đơn không hợp lệ.
+          </p>
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Lý do và kết luận đối soát *</label>
+          <textarea
+            [(ngModel)]="reconcileReason"
+            rows="3"
+            placeholder="Nhập lý do đối soát chi tiết..."
+            class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-white text-xs focus:outline-none focus:border-amber-600"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="closeReconcileModal()" class="px-4 py-2 rounded-xl border border-[#bbd2c2] text-stone-700 font-semibold cursor-pointer">
+            Hủy
+          </button>
+          <button
+            type="button"
+            (click)="submitReconcile()"
+            [disabled]="isSubmittingReconcile() || !reconcileReason().trim()"
+            class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-xs cursor-pointer disabled:opacity-50"
+          >
+            Xác nhận đối soát
+          </button>
         </div>
       </div>
-
     </div>
-  </div>
+  }
+
+  <!-- ============================================================== -->
+  <!-- MODAL: THỰC THI HOÀN TIỀN (REFUND MODAL)                         -->
+  <!-- ============================================================== -->
+  @if (refundModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fadeIn">
+      <div class="bg-white rounded-3xl border border-[#dce9e0] max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-[#edf1ea]">
+          <h4 class="text-sm font-extrabold text-rose-700">Thực hiện hoàn tiền toàn bộ nghĩa vụ</h4>
+          <button (click)="closeRefundModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div class="p-3 bg-rose-50 rounded-xl border border-rose-200 text-rose-950 space-y-1">
+          <strong class="font-bold block">Hoàn tiền nghĩa vụ (REFUND_REQUIRED):</strong>
+          <p class="text-[11px] leading-relaxed">
+            Áp dụng khi đơn hàng đã thanh toán bị hủy hoặc tiền về sau khi đơn đã hết hạn. Hệ thống tự động tính số tiền cần hoàn và gửi kèm Idempotency-Key chống trùng lặp.
+          </p>
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Lý do hoàn tiền (Audit Trail) *</label>
+          <textarea
+            [(ngModel)]="refundReason"
+            rows="3"
+            placeholder="Nhập lý do hoàn tiền..."
+            class="w-full p-2.5 rounded-xl border border-rose-300 bg-rose-50/30 text-xs focus:outline-none focus:border-rose-600"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="closeRefundModal()" class="px-4 py-2 rounded-xl border border-[#bbd2c2] text-stone-700 font-semibold cursor-pointer">
+            Hủy
+          </button>
+          <button
+            type="button"
+            (click)="submitRefund()"
+            [disabled]="isSubmittingRefund() || !refundReason().trim()"
+            class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-xs cursor-pointer disabled:opacity-50"
+          >
+            Thực hiện hoàn tiền
+          </button>
+        </div>
+      </div>
+    </div>
   }
 
 </div>

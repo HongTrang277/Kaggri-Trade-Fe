@@ -1,52 +1,26 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
-import { environment } from '../../../environments/environment';
-import { ApiResponse } from '../models/api-response.model';
+import { catchError } from 'rxjs/operators';
+import { PaymentApiService } from './payment-api.service';
+import {
+  PaymentInitiationResponse,
+  OrderPaymentResponse,
+  PaymentAttemptResponse,
+  PaymentTransactionResponse,
+  ProviderResultSummary,
+  MockExpiredOrderResponse,
+  SepayConfig
+} from '../../shared/models/payment.model';
 
-export interface SepayConfig {
-  bankName: string;
-  accountNumber: string;
-  accountName: string;
-}
-
-export interface PaymentInitiation {
-  paymentId: string;
-  attemptId: string;
-  orderId: string;
-  provider: string;
-  paymentReference: string;
-  amountVnd: number;
-  currency: string;
-  status: string;
-  expiresAt: string;
-  qrCodeUrl?: string;
-  bankName?: string;
-  accountNumber?: string;
-  accountName?: string;
-}
-
-export interface OrderPaymentStatus {
-  orderId: string;
-  orderNumber: string;
-  paymentId: string | null;
-  status: string;
-  amountVnd: number;
-  currency: string;
-  provider: string | null;
-  paymentReference: string | null;
-  paidAt: string | null;
-  paymentExpiresAt: string | null;
-  remainingSeconds: number;
-}
+export type PaymentInitiation = PaymentInitiationResponse;
+export type OrderPaymentStatus = OrderPaymentResponse;
+export type { SepayConfig };
 
 @Injectable({
   providedIn: 'root'
 })
 export class PaymentService {
-  private readonly http = inject(HttpClient);
-  private readonly baseUrl = environment.apiUrl;
+  private readonly paymentApi = inject(PaymentApiService);
 
   readonly sepayConfig: SepayConfig = {
     bankName: 'VietinBank',
@@ -77,14 +51,10 @@ export class PaymentService {
 
   /**
    * Khởi tạo thanh toán với Backend (POST /payments/orders/:orderId/initiate)
+   * Header Idempotency-Key bắt buộc
    */
-  initiatePayment(orderId: string, idempotencyKey?: string): Observable<PaymentInitiation | null> {
-    const headers: Record<string, string> = {};
-    if (idempotencyKey) {
-      headers['idempotency-key'] = idempotencyKey;
-    }
-    return this.http.post<ApiResponse<PaymentInitiation>>(`${this.baseUrl}/payments/orders/${orderId}/initiate`, {}, { headers }).pipe(
-      map(res => res.data),
+  initiatePayment(orderId: string, idempotencyKey?: string): Observable<PaymentInitiationResponse | null> {
+    return this.paymentApi.initiatePayment(orderId, idempotencyKey).pipe(
       catchError(err => {
         console.warn('Backend payment initiate skipped or failed:', err);
         return of(null);
@@ -95,10 +65,51 @@ export class PaymentService {
   /**
    * Kiểm tra tình trạng thanh toán của đơn hàng (GET /payments/orders/:orderId)
    */
-  getOrderPaymentStatus(orderId: string): Observable<OrderPaymentStatus | null> {
-    return this.http.get<ApiResponse<OrderPaymentStatus>>(`${this.baseUrl}/payments/orders/${orderId}`).pipe(
-      map(res => res.data),
+  getOrderPaymentStatus(orderId: string): Observable<OrderPaymentResponse | null> {
+    return this.paymentApi.getOrderPayment(orderId).pipe(
       catchError(() => of(null))
+    );
+  }
+
+  /**
+   * Danh sách lần thử thanh toán
+   */
+  listAttempts(paymentId: string): Observable<PaymentAttemptResponse[]> {
+    return this.paymentApi.listAttempts(paymentId).pipe(
+      catchError(() => of([]))
+    );
+  }
+
+  /**
+   * Lịch sử giao dịch thu và hoàn
+   */
+  listTransactions(paymentId: string): Observable<PaymentTransactionResponse[]> {
+    return this.paymentApi.listTransactions(paymentId).pipe(
+      catchError(() => of([]))
+    );
+  }
+
+  /**
+   * [DEV/TEST] Mô phỏng kết quả thanh toán từ cổng (SUCCESS, FAILURE, PENDING, EXPIRED)
+   */
+  resolveMockPayment(attemptId: string, result: 'SUCCESS' | 'FAILURE' | 'PENDING' | 'EXPIRED' = 'SUCCESS'): Observable<ProviderResultSummary | null> {
+    return this.paymentApi.resolveMockPayment(attemptId, { result }).pipe(
+      catchError(err => {
+        console.warn('Mock payment resolve error:', err);
+        return of(null);
+      })
+    );
+  }
+
+  /**
+   * [DEV/TEST] Đưa đơn về hết hạn ngay để test (Module 6 test flow)
+   */
+  expireOrderNow(orderId: string): Observable<MockExpiredOrderResponse | null> {
+    return this.paymentApi.expireOrderNow(orderId).pipe(
+      catchError(err => {
+        console.warn('Expire order now error:', err);
+        return of(null);
+      })
     );
   }
 }
