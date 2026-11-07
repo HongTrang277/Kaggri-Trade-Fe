@@ -1,11 +1,13 @@
-import { Component, inject, signal, OnDestroy } from '@angular/core';
+import { Component, inject, signal, computed, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { CartService } from '../../services/cart.service';
 import { BuyerDataService } from '../../services/buyer-data.service';
-import { OrderService } from '../../services/order.service';
+import { CheckoutApiService } from '../../../../core/services/checkout-api.service';
 import { PaymentService } from '../../../../core/services/payment.service';
+import { OrderService } from '../../services/order.service';
+import { CheckoutQuote, DeliveryAddress } from '../../../../shared/models/checkout.model';
 import { PaymentMethod, PaymentMethodId, BuyerOrder } from '../../../../shared/models/order.model';
 import { PricePipe, NumberDotPipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
@@ -17,21 +19,35 @@ import { ToastService } from '../../../../shared/components/toast/toast.service'
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss'
 })
-export class CheckoutComponent implements OnDestroy {
+export class CheckoutComponent implements OnInit, OnDestroy {
   readonly cartService = inject(CartService);
   private readonly buyerData = inject(BuyerDataService);
-  private readonly orderService = inject(OrderService);
+  private readonly checkoutApi = inject(CheckoutApiService);
   readonly paymentService = inject(PaymentService);
+  private readonly orderService = inject(OrderService);
   private readonly router = inject(Router);
   private readonly notification = inject(ToastService);
 
   paymentMethods = signal<PaymentMethod[]>([]);
   selectedMethod = signal<PaymentMethodId>('vietqr');
   
-  // Step state: 'form' | 'payment_processing' | 'success'
-  currentStep = signal<'form' | 'payment_processing' | 'success'>('form');
+  // Step state: 'form' | 'quote_review' | 'payment_processing' | 'success'
+  currentStep = signal<'form' | 'quote_review' | 'payment_processing' | 'success'>('form');
 
-  // Fix BUY-20: VAT Invoice Options
+  // Delivery Address adhering to Module 4 DeliveryAddressDto
+  deliveryAddress: DeliveryAddress = {
+    recipientName: 'Nguyễn Minh Anh',
+    recipientPhone: '0901234567',
+    province: 'Hồ Chí Minh',
+    district: 'Quận Bình Tân',
+    ward: 'Phường Bình Trị Đông B',
+    addressLine: '128 Đường số 7',
+    deliveryNote: 'Giao trước 06:00 sáng tại cửa kho lạnh số 2.'
+  };
+
+  companyName = 'HTX Bách Hóa Xanh';
+
+  // VAT Invoice Options
   invoiceRequested = signal<boolean>(true);
   invoiceProfile = {
     companyName: 'HTX Bách Hóa Xanh',
@@ -40,18 +56,22 @@ export class CheckoutComponent implements OnDestroy {
     invoiceEmail: 'hoadon@bachhoaxanh.example'
   };
 
-  // Delivery Address
-  deliveryInfo = {
-    companyName: 'HTX Bách Hóa Xanh',
-    recipientName: 'Nguyễn Minh Anh',
-    phone: '090 123 4567',
-    address: '128 Đường số 7, Phường Bình Trị Đông B, Quận Bình Tân, TP. Hồ Chí Minh',
-    receivingWindow: '03:30 - 08:00 hàng ngày',
-    deliveryNote: 'Giao trước 06:00 sáng tại cửa kho lạnh số 2.'
-  };
+  // Module 4 Checkout Quotes (supports automatic mixed IN_STOCK and PREORDER split)
+  quotes = signal<CheckoutQuote[]>([]);
+  selectedQuoteIndex = signal<number>(0);
+  isLoadingQuotes = signal<boolean>(false);
 
-  // Created Order snapshot
-  createdOrder = signal<BuyerOrder | null>(null);
+  // Total amount across all quotes generated
+  readonly totalQuotesAmount = computed<number>(() => {
+    return this.quotes().reduce((sum, q) => sum + q.totalVnd, 0);
+  });
+
+  // Current active quote being reviewed or paid
+  readonly activeQuote = computed<CheckoutQuote | null>(() => {
+    const list = this.quotes();
+    const idx = this.selectedQuoteIndex();
+    return list[idx] || list[0] || null;
+  });
 
   // SePay VietQR States
   paymentReference = signal<string>('');
@@ -62,15 +82,23 @@ export class CheckoutComponent implements OnDestroy {
   copiedField = signal<string | null>(null);
   isCheckingPayment = signal<boolean>(false);
 
-  // Countdown timer (30 minutes)
-  timeLeftSeconds = signal<number>(30 * 60);
+  // Order created (if bridged)
+  createdOrder = signal<BuyerOrder | null>(null);
+
+  // TTL Countdown timer for Quote (15 minutes as configured in BE)
+  timeLeftSeconds = signal<number>(15 * 60);
   private timerInterval: any = null;
   private pollInterval: any = null;
 
-  constructor() {
+  ngOnInit(): void {
     this.buyerData.getPaymentMethods().subscribe(methods => {
       this.paymentMethods.set(methods);
     });
+
+    // If cart is empty, notify
+    if (this.cartService.items().length === 0) {
+      this.cartService.loadCart();
+    }
   }
 
   // Format countdown mm:ss
@@ -80,62 +108,100 @@ export class CheckoutComponent implements OnDestroy {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   }
 
-  onSubmitOrder(): void {
-    if (this.cartService.items().length === 0) {
-      this.notification.warning('Giỏ hàng trống!', 'Thông báo');
+  /**
+   * Tạo báo giá thanh toán xem trước (POST /api/v1/checkout/preview)
+   */
+  onCreatePreview(): void {
+    if (!this.deliveryAddress.recipientName.trim() || !this.deliveryAddress.recipientPhone.trim() || !this.deliveryAddress.addressLine.trim()) {
+      this.notification.warning('Vui lòng điền đầy đủ họ tên, số điện thoại và địa chỉ giao hàng.', 'Thiếu thông tin');
       return;
     }
 
-    // Create Order
-    this.orderService.createOrder(
-      this.cartService.items(),
-      this.deliveryInfo,
-      this.selectedMethod(),
-      this.invoiceRequested(),
-      this.invoiceRequested() ? this.invoiceProfile : undefined
-    ).subscribe(order => {
-      this.createdOrder.set(order);
-      this.cartService.clearCart();
+    const selectedIds = this.cartService.getSelectedCartItemIds();
+    const cartItemIds = selectedIds.length > 0 ? selectedIds : undefined;
 
-      const isOnlinePayment = ['vietqr', 'va', 'escrow_bank_transfer'].includes(this.selectedMethod());
-      if (isOnlinePayment) {
-        // Setup SePay VietQR credentials
-        const refCode = this.paymentService.generateTransferCode(order.id);
-        this.paymentReference.set(refCode);
-        this.bankName.set(this.paymentService.sepayConfig.bankName);
-        this.accountNumber.set(this.paymentService.sepayConfig.accountNumber);
-        this.accountName.set(this.paymentService.sepayConfig.accountName);
-        this.sepayQrUrl.set(this.paymentService.generateSepayQrUrl(order.totalAmount, refCode));
+    this.isLoadingQuotes.set(true);
+    this.checkoutApi.createPreview({
+      deliveryAddress: this.deliveryAddress,
+      cartItemIds
+    }).subscribe({
+      next: (res) => {
+        this.isLoadingQuotes.set(false);
+        this.quotes.set(res.quotes);
+        this.selectedQuoteIndex.set(0);
 
-        // Connect with BE payment initiate if available
-        this.paymentService.initiatePayment(order.id).subscribe(res => {
-          if (res) {
-            if (res.qrCodeUrl) this.sepayQrUrl.set(res.qrCodeUrl);
-            if (res.paymentReference) this.paymentReference.set(res.paymentReference);
-            if (res.bankName) this.bankName.set(res.bankName);
-            if (res.accountNumber) this.accountNumber.set(res.accountNumber);
-            if (res.accountName) this.accountName.set(res.accountName);
+        if (res.quotes.length > 0) {
+          // Initialize countdown based on first quote's expiresAt
+          const firstExp = new Date(res.quotes[0].expiresAt).getTime();
+          const remainingSecs = Math.max(0, Math.floor((firstExp - Date.now()) / 1000));
+          this.timeLeftSeconds.set(remainingSecs > 0 ? remainingSecs : 15 * 60);
+          this.startTimer();
+          this.currentStep.set('quote_review');
+
+          if (res.quotes.length > 1) {
+            this.notification.info(
+              'Đơn hàng chứa cả sản phẩm có sẵn (IN_STOCK) và đặt trước (PREORDER). Hệ thống đã tự động tách thành 2 báo giá độc lập.',
+              'Tách báo giá hỗn hợp'
+            );
+          } else {
+            this.notification.success('Báo giá xem trước thanh toán đã được tạo thành công từ server.', 'Đã tạo báo giá');
           }
-        });
-
-        this.currentStep.set('payment_processing');
-        this.startTimer();
-        this.startPaymentPolling(order.id);
-      } else {
-        this.currentStep.set('success');
+        } else {
+          this.notification.error('Không tạo được báo giá thanh toán từ sản phẩm đã chọn.', 'Lỗi');
+        }
+      },
+      error: (err) => {
+        this.isLoadingQuotes.set(false);
+        const msg = err.error?.error?.message || err.message || 'Không thể tạo báo giá xem trước';
+        this.notification.error(msg, 'Lỗi báo giá');
       }
     });
   }
 
+  /**
+   * Tiến hành thanh toán VietQR cho báo giá đã xem trước
+   */
+  onProceedToPayment(): void {
+    const quote = this.activeQuote();
+    if (!quote) {
+      this.notification.warning('Chưa có báo giá thanh toán hợp lệ.', 'Thông báo');
+      return;
+    }
+
+    if (quote.isExpired) {
+      this.notification.error('Báo giá thanh toán này đã hết hạn hiệu lực 15 phút. Vui lòng tạo lại báo giá mới.', 'Hết hạn báo giá');
+      return;
+    }
+
+    // Set SePay credentials
+    const refCode = this.paymentService.generateTransferCode(quote.id);
+    this.paymentReference.set(refCode);
+    this.bankName.set(this.paymentService.sepayConfig.bankName);
+    this.accountNumber.set(this.paymentService.sepayConfig.accountNumber);
+    this.accountName.set(this.paymentService.sepayConfig.accountName);
+    this.sepayQrUrl.set(this.paymentService.generateSepayQrUrl(quote.totalVnd, refCode));
+
+    this.currentStep.set('payment_processing');
+
+    // Also initiate payment with BE if order service is connected
+    this.paymentService.initiatePayment(quote.id).subscribe(res => {
+      if (res) {
+        if (res.qrCodeUrl) this.sepayQrUrl.set(res.qrCodeUrl);
+        if (res.paymentReference) this.paymentReference.set(res.paymentReference);
+      }
+    });
+
+    this.startPaymentPolling(quote.id);
+  }
+
   startTimer(): void {
     this.clearTimer();
-    this.timeLeftSeconds.set(30 * 60);
     this.timerInterval = setInterval(() => {
       if (this.timeLeftSeconds() > 0) {
         this.timeLeftSeconds.update(t => t - 1);
       } else {
         this.clearTimer();
-        this.notification.error('Phiên giữ hàng đã hết thời gian hiệu lực.', 'Hết hạn phiên');
+        this.notification.error('Báo giá thanh toán đã hết hạn hiệu lực 15 phút.', 'Hết hạn');
       }
     }, 1000);
   }
@@ -147,10 +213,10 @@ export class CheckoutComponent implements OnDestroy {
     }
   }
 
-  startPaymentPolling(orderId: string): void {
+  startPaymentPolling(quoteId: string): void {
     this.clearPolling();
     this.pollInterval = setInterval(() => {
-      this.paymentService.getOrderPaymentStatus(orderId).subscribe(res => {
+      this.paymentService.getOrderPaymentStatus(quoteId).subscribe(res => {
         if (res && res.status === 'PAID') {
           this.confirmPaymentReceived(true);
         }
@@ -180,11 +246,11 @@ export class CheckoutComponent implements OnDestroy {
   }
 
   checkPaymentNow(): void {
-    const order = this.createdOrder();
-    if (!order) return;
+    const quote = this.activeQuote();
+    if (!quote) return;
     this.isCheckingPayment.set(true);
 
-    this.paymentService.getOrderPaymentStatus(order.id).subscribe(res => {
+    this.paymentService.getOrderPaymentStatus(quote.id).subscribe(res => {
       this.isCheckingPayment.set(false);
       if (res && res.status === 'PAID') {
         this.confirmPaymentReceived(true);
@@ -197,27 +263,24 @@ export class CheckoutComponent implements OnDestroy {
     });
   }
 
-  // Cancel payment and go back
   cancelPayment(): void {
-    this.clearTimer();
     this.clearPolling();
-    this.currentStep.set('form');
-    this.notification.info('Đã hủy phiên thanh toán. Bạn có thể chọn phương thức khác.', 'Đã hủy');
+    this.currentStep.set('quote_review');
+    this.notification.info('Đã quay lại xem xét báo giá thanh toán.', 'Thông báo');
   }
 
-  // Payment completion
+  backToForm(): void {
+    this.currentStep.set('form');
+  }
+
   confirmPaymentReceived(fromWebhook = false): void {
     this.clearTimer();
     this.clearPolling();
-    const order = this.createdOrder();
-    if (order) {
-      order.paymentStatus = 'paid';
-    }
     this.currentStep.set('success');
     if (fromWebhook) {
-      this.notification.success('SePay đã xác nhận thanh toán thành công!', 'Giao dịch hoàn tất');
+      this.notification.success('SePay đã xác nhận thanh toán báo giá thành công!', 'Giao dịch hoàn tất');
     } else {
-      this.notification.success('Thanh toán đơn hàng thành công qua VietQR!', 'Giao dịch thành công');
+      this.notification.success('Thanh toán báo giá thành công qua VietQR!', 'Giao dịch thành công');
     }
   }
 

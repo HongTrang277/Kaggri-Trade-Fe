@@ -1,253 +1,217 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
-import { Product } from '../../../shared/models/product.model';
-import { CartItem, VendorCartGroup } from '../../../shared/models/order.model';
-import { BuyerDataService } from './buyer-data.service';
+import { Router } from '@angular/router';
+import { CartApiService } from '../../../core/services/cart-api.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../shared/components/toast/toast.service';
-import { StorageService } from '../../../core/services/storage.service';
+import { Cart, CartItem, CartVendorGroup } from '../../../shared/models/cart.model';
+import { Product } from '../../../shared/models/product.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CartService {
-  private readonly buyerData = inject(BuyerDataService);
+  private readonly cartApi = inject(CartApiService);
+  private readonly auth = inject(AuthService);
   private readonly notification = inject(ToastService);
-  private readonly storage = inject(StorageService);
+  private readonly router = inject(Router);
 
-  private readonly STORAGE_KEY = 'kaggri_buyer_cart';
+  // Core State
+  readonly cart = signal<Cart | null>(null);
+  readonly isLoading = signal<boolean>(false);
+  readonly selectedItemIds = signal<Set<string>>(new Set());
 
-  // Signals
-  readonly items = signal<CartItem[]>(this.loadInitialCart());
-
-  // Total quantity of items in cart (for Header Badge - Fix BUY-03)
-  readonly totalItemsCount = computed(() => {
+  // Derived signals matching BE Module 4
+  readonly items = computed<CartItem[]>(() => this.cart()?.items || []);
+  readonly totalItemsCount = computed<number>(() => {
     return this.items().reduce((sum, item) => sum + item.quantity, 0);
   });
+  readonly uniqueProductsCount = computed<number>(() => this.items().length);
 
-  // Distinct products count in cart
-  readonly uniqueProductsCount = computed(() => this.items().length);
-
-  // Group by Vendor (Người bán) - Fix BUY-31 (Unique vendor count)
-  readonly vendorGroups = computed<VendorCartGroup[]>(() => {
-    const map = new Map<string, VendorCartGroup>();
-
+  // Group by Vendor (Nhà cung cấp)
+  readonly vendorGroups = computed<CartVendorGroup[]>(() => {
+    const map = new Map<string, CartVendorGroup>();
     for (const item of this.items()) {
-      const vId = item.product.vendorId || 'v1';
-      const vendor = item.product.vendor;
-      const vName = vendor?.name || 'Hợp tác xã Nông sản';
-      const vShort = vendor?.shortName || 'Người bán';
-      const vAvatar = vendor?.avatarCode || 'NB';
-
+      const vId = item.vendor?.id || 'unknown';
+      const vName = item.vendor?.displayName || 'Nhà cung cấp';
       if (!map.has(vId)) {
         map.set(vId, {
           vendorId: vId,
-          vendorName: vName,
-          vendorShortName: vShort,
-          vendorAvatarCode: vAvatar,
+          vendorDisplayName: vName,
           items: [],
-          subtotal: 0,
-          shippingFee: 250000, // Tiêu chuẩn xe tải giao tận kho B2B
-          total: 0
+          subtotalVnd: 0,
+          hasInvalidItems: false
         });
       }
-
-      const group = map.get(vId)!;
-      group.items.push(item);
-      group.subtotal += item.totalPrice;
-      group.total = group.subtotal + group.shippingFee;
+      const g = map.get(vId)!;
+      g.items.push(item);
+      g.subtotalVnd += item.lineSubtotalVnd;
+      if (!item.isValidForCheckout) {
+        g.hasInvalidItems = true;
+      }
     }
-
     return Array.from(map.values());
   });
 
-  // Distinct vendors count
-  readonly uniqueVendorsCount = computed(() => this.vendorGroups().length);
+  readonly uniqueVendorsCount = computed<number>(() => this.vendorGroups().length);
 
-  // Total amount
-  readonly subtotal = computed(() => {
-    return this.items().reduce((sum, item) => sum + item.totalPrice, 0);
+  // Financials
+  readonly subtotal = computed<number>(() => {
+    return this.items().reduce((sum, item) => sum + item.lineSubtotalVnd, 0);
   });
 
-  readonly totalShippingFee = computed(() => {
-    return this.vendorGroups().reduce((sum, g) => sum + g.shippingFee, 0);
+  // Phí ship ước tính theo Module 4: 30,000 VND / nhóm nhà cung cấp
+  readonly totalShippingFee = computed<number>(() => {
+    return this.uniqueVendorsCount() * 30000;
   });
 
-  readonly grandTotal = computed(() => {
+  readonly grandTotal = computed<number>(() => {
     return this.subtotal() + this.totalShippingFee();
   });
 
-  private loadInitialCart(): CartItem[] {
-    const saved = this.storage.getItem<CartItem[]>(this.STORAGE_KEY);
-    if (saved && saved.length > 0) return saved;
+  // Validation status
+  readonly hasInvalidItems = computed<boolean>(() => {
+    return this.items().some(i => !i.isValidForCheckout);
+  });
 
-    // Default sample cart items so Buyer has realistic items to inspect
-    return [
-      {
-        product: {
-          id: 'p1',
-          vendorId: 'v1',
-          name: 'Bắp cải sạch Đà Lạt VietGAP',
-          sku: 'SKU-DALAT-CAB-001',
-          category: 'Rau ăn lá',
-          unit: 'kg',
-          availableQty: 1850,
-          minOrderQty: 100,
-          basePrice: 18500,
-          priceTiers: [
-            { minQty: 100, maxQty: 299, unitPrice: 18500 },
-            { minQty: 300, maxQty: 999, unitPrice: 16800 },
-            { minQty: 1000, maxQty: null, unitPrice: 15200 }
-          ],
-          featuredImage: 'https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?auto=format&fit=crop&w=800&q=80',
-          images: [],
-          qualitySpecs: [],
-          origin: 'Lạc Dương, Lâm Đồng',
-          vendor: {
-            id: 'v1',
-            name: 'Hợp tác xã Nông nghiệp Công nghệ cao Lạc Dương',
-            shortName: 'HTX Lạc Dương',
-            location: 'Lạc Dương, Lâm Đồng',
-            certification: 'VietGAP',
-            status: 'verified',
-            avatarCode: 'LD'
-          }
-        },
-        quantity: 350,
-        selectedTierPrice: 16800,
-        totalPrice: 350 * 16800,
-        note: 'Ưu tiên bắp cuộn chặt, đóng bao lưới 25kg'
+  readonly invalidItemsCount = computed<number>(() => {
+    return this.items().filter(i => !i.isValidForCheckout).length;
+  });
+
+  constructor() {
+    this.loadCart();
+  }
+
+  loadCart(): void {
+    if (!this.auth.isAuthenticated()) return;
+    this.isLoading.set(true);
+    this.cartApi.getCart().subscribe({
+      next: (cart) => {
+        this.cart.set(cart);
+        this.isLoading.set(false);
+        // By default select all valid items
+        const validIds = new Set(cart.items.filter(i => i.isValidForCheckout).map(i => i.id));
+        this.selectedItemIds.set(validIds);
       },
-      {
-        product: {
-          id: 'p3',
-          vendorId: 'v2',
-          name: 'Xà lách Lô Lô xanh thủy canh',
-          sku: 'SKU-DOND-LET-003',
-          category: 'Rau ăn lá',
-          unit: 'kg',
-          availableQty: 280,
-          minOrderQty: 50,
-          basePrice: 48000,
-          priceTiers: [
-            { minQty: 50, maxQty: 99, unitPrice: 48000 },
-            { minQty: 100, maxQty: 199, unitPrice: 45000 },
-            { minQty: 200, maxQty: null, unitPrice: 42000 }
-          ],
-          featuredImage: 'https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=800&q=80',
-          images: [],
-          qualitySpecs: [],
-          origin: 'Đơn Dương, Lâm Đồng',
-          vendor: {
-            id: 'v2',
-            name: 'Hợp tác xã Rau sạch Hữu cơ Đơn Dương',
-            shortName: 'HTX Đơn Dương',
-            location: 'Đơn Dương, Lâm Đồng',
-            certification: 'Chứng nhận Hữu cơ PGS',
-            status: 'verified',
-            avatarCode: 'DD'
-          }
-        },
-        quantity: 180,
-        selectedTierPrice: 45000,
-        totalPrice: 180 * 45000,
-        note: 'Giữ nguyên gốc xốp, vận chuyển xe lạnh'
+      error: (err) => {
+        this.isLoading.set(false);
+        console.warn('Chưa nạp được giỏ hàng từ BE:', err);
       }
-    ];
+    });
   }
 
-  // Fix BUY-01: Add to cart and stay on current page with toast notification
-  addToCart(product: Product, quantity: number, note?: string, isPreorder = false, preorderDate?: string): void {
-    const tierPrice = this.buyerData.calculateTierPrice(product, quantity);
-    const existingIndex = this.items().findIndex(i => i.product.id === product.id);
-
-    if (existingIndex > -1) {
-      // Update quantity
-      const updated = [...this.items()];
-      const newQty = updated[existingIndex].quantity + quantity;
-      const newTierPrice = this.buyerData.calculateTierPrice(product, newQty);
-      
-      updated[existingIndex] = {
-        ...updated[existingIndex],
-        quantity: newQty,
-        selectedTierPrice: newTierPrice,
-        totalPrice: newQty * newTierPrice,
-        note: note || updated[existingIndex].note
-      };
-      this.items.set(updated);
-    } else {
-      const newItem: CartItem = {
-        product,
-        quantity,
-        selectedTierPrice: tierPrice,
-        totalPrice: quantity * tierPrice,
-        note,
-        isPreorder,
-        preorderDeliveryDate: preorderDate
-      };
-      this.items.set([...this.items(), newItem]);
+  addToCart(productOrId: Product | { id: string; name?: string; unit?: string } | string, quantity = 1, note?: string): void {
+    if (!this.auth.isAuthenticated()) {
+      this.notification.warning('Vui lòng đăng nhập tài khoản Người mua (Buyer) để thêm sản phẩm vào giỏ hàng.', 'Chưa đăng nhập');
+      this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
+      return;
     }
 
-    this.persist();
-    this.notification.success(
-      `Đã thêm ${quantity} ${product.unit} "${product.name}" vào giỏ hàng.`,
-      'Thêm vào giỏ thành công'
-    );
+    const productId = typeof productOrId === 'string' ? productOrId : productOrId.id;
+    const name = typeof productOrId === 'object' ? productOrId.name : '';
+
+    this.isLoading.set(true);
+    this.cartApi.addItem({ productId, quantity }).subscribe({
+      next: (updatedCart) => {
+        this.cart.set(updatedCart);
+        this.isLoading.set(false);
+        const item = updatedCart.items.find(i => i.productId === productId);
+        if (item) {
+          const current = new Set(this.selectedItemIds());
+          current.add(item.id);
+          this.selectedItemIds.set(current);
+        }
+        this.notification.success(
+          `Đã thêm ${quantity} ${name ? `"${name}"` : 'sản phẩm'} vào giỏ hàng.`,
+          'Thành công'
+        );
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        const msg = err.error?.error?.message || err.message || 'Không thể thêm sản phẩm vào giỏ hàng';
+        this.notification.error(msg, 'Lỗi thêm giỏ hàng');
+      }
+    });
   }
 
-  updateQuantity(productId: string, quantity: number): void {
-    const item = this.items().find(i => i.product.id === productId);
-    if (!item) return;
-
-    const validation = this.buyerData.validateQuantity(item.product, quantity);
-    const targetQty = validation.adjustedQty;
-    const tierPrice = this.buyerData.calculateTierPrice(item.product, targetQty);
-
-    const updated = this.items().map(i => {
-      if (i.product.id === productId) {
-        return {
-          ...i,
-          quantity: targetQty,
-          selectedTierPrice: tierPrice,
-          totalPrice: targetQty * tierPrice
-        };
-      }
-      return i;
-    });
-
-    this.items.set(updated);
-    this.persist();
-
-    if (validation.message) {
-      this.notification.warning(validation.message, 'Điều chỉnh số lượng');
+  updateQuantity(itemId: string, quantity: number): void {
+    if (quantity <= 0) {
+      this.removeItem(itemId);
+      return;
     }
-  }
 
-  // Fix BUY-19: Inline note update (no window.prompt)
-  updateNote(productId: string, note: string): void {
-    const updated = this.items().map(i => {
-      if (i.product.id === productId) {
-        return { ...i, note: note.trim() };
+    this.isLoading.set(true);
+    this.cartApi.updateItem(itemId, { quantity }).subscribe({
+      next: (updatedCart) => {
+        this.cart.set(updatedCart);
+        this.isLoading.set(false);
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        const msg = err.error?.error?.message || err.message || 'Không thể cập nhật số lượng';
+        this.notification.error(msg, 'Lỗi cập nhật');
       }
-      return i;
     });
-    this.items.set(updated);
-    this.persist();
-    this.notification.info('Đã lưu ghi chú cho sản phẩm', 'Ghi chú đơn hàng');
   }
 
-  removeItem(productId: string): void {
-    const filtered = this.items().filter(i => i.product.id !== productId);
-    this.items.set(filtered);
-    this.persist();
-    this.notification.info('Đã xóa mặt hàng khỏi giỏ.', 'Cập nhật giỏ hàng');
+  removeItem(itemId: string): void {
+    this.isLoading.set(true);
+    this.cartApi.removeItem(itemId).subscribe({
+      next: (updatedCart) => {
+        this.cart.set(updatedCart);
+        this.isLoading.set(false);
+        const current = new Set(this.selectedItemIds());
+        current.delete(itemId);
+        this.selectedItemIds.set(current);
+        this.notification.info('Đã xóa sản phẩm khỏi giỏ hàng.', 'Giỏ hàng');
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        const msg = err.error?.error?.message || err.message || 'Không thể xóa sản phẩm';
+        this.notification.error(msg, 'Lỗi xóa sản phẩm');
+      }
+    });
   }
 
   clearCart(): void {
-    this.items.set([]);
-    this.persist();
+    this.isLoading.set(true);
+    this.cartApi.clearCart().subscribe({
+      next: (emptyCart) => {
+        this.cart.set(emptyCart);
+        this.selectedItemIds.set(new Set());
+        this.isLoading.set(false);
+        this.notification.info('Đã xóa sạch toàn bộ giỏ hàng.', 'Giỏ hàng');
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        this.notification.error('Không thể xóa giỏ hàng', 'Lỗi');
+      }
+    });
   }
 
-  private persist(): void {
-    this.storage.setItem(this.STORAGE_KEY, this.items());
+  toggleSelectItem(itemId: string): void {
+    const current = new Set(this.selectedItemIds());
+    if (current.has(itemId)) {
+      current.delete(itemId);
+    } else {
+      current.add(itemId);
+    }
+    this.selectedItemIds.set(current);
+  }
+
+  isItemSelected(itemId: string): boolean {
+    return this.selectedItemIds().has(itemId);
+  }
+
+  selectAllItems(): void {
+    const all = new Set(this.items().map(i => i.id));
+    this.selectedItemIds.set(all);
+  }
+
+  deselectAllItems(): void {
+    this.selectedItemIds.set(new Set());
+  }
+
+  getSelectedCartItemIds(): string[] {
+    return Array.from(this.selectedItemIds());
   }
 }
-
