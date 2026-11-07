@@ -138,8 +138,7 @@
       }
       @if (parentOrder.status === 'PENDING_PAYMENT' || parentOrder.status === 'READY_FOR_PAYMENT') {
         <p class="notice">
-          Đơn đang chờ thanh toán. Thanh toán trực tuyến chưa được kết nối trong phiên bản này;
-          không chuyển tiền theo thông tin ngoài hệ thống.
+          Đơn đang chờ thanh toán trả trước 100%. Hiện dùng thanh toán mô phỏng, không chuyển tiền thật.
         </p>
       }
       @if (parentOrder.status === 'AWAITING_VENDOR_CONFIRMATION') {
@@ -147,6 +146,13 @@
           Đang chờ tất cả nhà vườn xác nhận nguồn hàng. Chưa đến bước thanh toán.
         </p>
       }
+      <p class="actions">
+        @if (audience === 'buyer') {
+          <a class="primary" [routerLink]="['/buyer/orders', parentOrder.id, 'payment']">{{ parentOrder.status === 'PENDING_PAYMENT' || parentOrder.status === 'READY_FOR_PAYMENT' ? 'Thanh toán đơn hàng' : 'Xem thanh toán và hoàn tiền' }}</a>
+        } @else if (audience === 'admin') {
+          <a class="secondary" routerLink="/admin/payments" [queryParams]="{ orderNumber: parentOrder.orderNumber }">Xem thanh toán và hoàn tiền</a>
+        }
+      </p>
       @if (deadline()) {
         <p class="warning">{{ deadlineText() }}</p>
       }

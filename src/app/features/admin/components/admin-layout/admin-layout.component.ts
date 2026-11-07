@@ -85,6 +85,7 @@ export class AdminLayoutComponent {
           {
             id: 'orders', label: 'Đơn hàng', route: '/admin/orders', visible: () => true
           },
+          { id: 'payments', label: 'Thanh toán', route: '/admin/payments', visible: () => true },
           {
             id: 'dashboard',
             label: 'Tổng quan nền tảng',

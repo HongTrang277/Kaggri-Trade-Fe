@@ -11,8 +11,11 @@ import { AuthService } from '../../core/auth/auth.service';
       ><a [routerLink]="audience === 'vendor' ? '/vendor/dashboard' : '/admin/dashboard'">{{
         audience === 'vendor' ? 'Kênh người bán' : 'Quản trị'
       }}</a
-      ><a [routerLink]="'/' + audience + '/orders'">Đơn hàng</a
-      ><span>{{ auth.currentUser()?.fullName }}</span
+      ><a [routerLink]="'/' + audience + '/orders'">Đơn hàng</a>
+      @if (audience === 'admin') {
+        <a routerLink="/admin/payments">Thanh toán</a>
+      }
+      <span>{{ auth.currentUser()?.fullName }}</span
       ><button (click)="logout()">Đăng xuất</button>
     </header>
     <router-outlet />`,
