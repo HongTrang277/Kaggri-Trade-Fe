@@ -1,4 +1,130 @@
 .trade-ui {
+  .payment-section {
+    padding: 24px 0;
+    border-bottom: 1px solid #e1e7df;
+  }
+  .payment-section h2 {
+    margin-bottom: 12px;
+  }
+  .payment-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid #edf0eb;
+  }
+  .payment-entry > div {
+    min-width: 0;
+  }
+  .payment-entry > strong {
+    white-space: nowrap;
+  }
+  .payment-ref {
+    overflow-wrap: anywhere;
+    color: #6c786d;
+  }
+  .payment-summary {
+    align-self: start;
+    padding: 24px;
+    background: #f3f6ef;
+    border-radius: 6px;
+  }
+  .payment-amount {
+    display: block;
+    font-size: 30px;
+    margin: 8px 0;
+  }
+  .payment-summary > p {
+    margin-bottom: 16px;
+  }
+  .payment-simulator {
+    margin-top: 24px;
+    border-top: 1px solid #d8e1d5;
+    padding-top: 16px;
+  }
+  .payment-simulator p {
+    margin: 12px 0;
+    font-size: 13px;
+  }
+  .payment-buttons {
+    display: grid;
+    gap: 8px;
+  }
+  .payment-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    margin: 24px 0;
+  }
+  .payment-filters label {
+    display: grid;
+    gap: 6px;
+    flex: 1 1 150px;
+  }
+  .payment-filters input,
+  .payment-filters select {
+    width: 100%;
+  }
+  .payment-totals {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 24px 0;
+    padding: 24px 0;
+    border-block: 1px solid #e1e7df;
+  }
+  .payment-totals strong {
+    display: block;
+    font-size: 22px;
+    margin-top: 8px;
+  }
+  .payment-facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+  }
+  .payment-confirm {
+    padding: 20px;
+    border: 1px solid #b9cbb4;
+    border-radius: 6px;
+    margin: 16px 0;
+  }
+  .payment-confirm textarea {
+    width: 100%;
+    display: block;
+    margin: 12px 0;
+  }
+  .payment-page pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    max-width: 100%;
+  }
+  .payment-page summary {
+    cursor: pointer;
+    min-height: 44px;
+    padding: 10px 0;
+  }
+  @media (max-width: 767px) {
+    .payment-totals {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .payment-entry {
+      flex-wrap: wrap;
+    }
+    .payment-facts > div {
+      flex-wrap: wrap;
+    }
+    .payment-page .page-heading {
+      align-items: start;
+    }
+    .payment-page .page-heading h1 {
+      font-size: 25px;
+    }
+  }
   display: block;
   color: #26362b;
 

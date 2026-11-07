@@ -8,7 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:fe": "node dist/fe/server/server.mjs",
-    "test:trade-ui": "node scripts/test-trade-ui.cjs"
+    "test:trade-ui": "node scripts/test-trade-ui.cjs",
+    "test:payment-ui": "node scripts/test-payment-ui.cjs"
   },
   "private": true,
   "packageManager": "npm@11.17.0",

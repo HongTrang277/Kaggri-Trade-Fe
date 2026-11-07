@@ -54,6 +54,12 @@ export const BUYER_ROUTES: Routes = [
       },
       { path: 'quotes', component: QuotesPage, canActivate: [roleGuard(['buyer'])] },
       {
+        path: 'orders/:orderId/payment',
+        loadComponent: () => import('../trade/payments.page').then((m) => m.PaymentsPage),
+        canActivate: [roleGuard(['buyer'])],
+        title: 'Thanh toán đơn hàng · Kaggri-Trade',
+      },
+      {
         path: 'dispute',
         component: DisputeComponent,
         title: 'Khiếu nại & Tranh chấp · Kaggri-Trade',

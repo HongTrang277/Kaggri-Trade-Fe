@@ -250,6 +250,15 @@ const errors: Record<string, string> = {
   VALIDATION_ERROR: 'Kiểm tra lại các trường đã nhập.',
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
   CART_ITEM_NOT_FOUND: 'Dòng hàng không còn trong giỏ. Hãy cập nhật giỏ.',
+  PAYMENT_NOT_ALLOWED: 'Đơn chưa đủ điều kiện thanh toán hoặc đã được xử lý. Hãy cập nhật trạng thái.',
+  PAYMENT_EXPIRED: 'Đã hết hạn thanh toán. Hãy kiểm tra lại đơn hàng.',
+  PAYMENT_NOT_FOUND: 'Chưa tìm thấy khoản thanh toán.',
+  PAYMENT_ATTEMPT_NOT_FOUND: 'Không tìm thấy lần thanh toán này.',
+  INVALID_PAYMENT_TRANSITION: 'Trạng thái thanh toán đã thay đổi. Hãy cập nhật để tiếp tục.',
+  REFUND_NOT_ALLOWED: 'Khoản tiền chưa đủ điều kiện hoàn hoặc đã có lệnh hoàn. Hãy xem lại chi tiết.',
+  REFUND_AMOUNT_EXCEEDED: 'Số tiền hoàn vượt phần còn có thể hoàn. Hãy cập nhật dữ liệu.',
+  REFUND_NOT_FOUND: 'Không tìm thấy lệnh hoàn tiền.',
+  MOCK_PAYMENT_DISABLED: 'BE chưa bật công cụ thanh toán mô phỏng trong môi trường này.',
 };
 export const issueLabel = (code: string): string =>
   errors[code] || 'Thông tin đã thay đổi. Hãy kiểm tra lại hoặc tải lại trang.';

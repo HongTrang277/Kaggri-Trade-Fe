@@ -1,0 +1,407 @@
+<main class="commerce payment-page" [attr.aria-busy]="loading() || busy()">
+  <a class="back" [routerLink]="admin ? '/admin/orders' : '/buyer/orders/' + id"
+    >← {{ admin ? 'Đơn hàng' : 'Chi tiết đơn hàng' }}</a
+  >
+  <header class="page-heading">
+    <div>
+      <h1>{{ admin ? (id ? 'Chi tiết thanh toán' : 'Thanh toán') : 'Thanh toán đơn hàng' }}</h1>
+      <p>
+        {{
+          admin
+            ? 'Theo dõi khoản thu, hoàn tiền và các giao dịch cần kiểm tra.'
+            : 'Trả trước 100%. Số tiền theo đơn hàng đã xác nhận.'
+        }}
+      </p>
+    </div>
+    <button class="secondary" (click)="load()" [disabled]="loading() || busy()">Cập nhật</button>
+  </header>
+  <p class="notice">Môi trường mô phỏng · Không có tiền thật được chuyển. Chưa kết nối VNPay.</p>
+  @if (error()) {
+    <div class="error-banner" role="alert">
+      {{ error() }} <button (click)="load()" [disabled]="busy()">Thử lại</button>
+    </div>
+  }
+  @if (actionError()) {
+    <p class="error-banner" role="alert">{{ actionError() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+  @if (loading()) {
+    <p role="status">Đang tải thông tin thanh toán…</p>
+  }
+
+  @if (admin && !id) {
+    <form class="payment-filters" (ngSubmit)="filter()">
+      <label
+        >Mã đơn<input
+          name="orderNumber"
+          [(ngModel)]="orderNumber"
+          placeholder="PO-…"
+          maxlength="50"
+      /></label>
+      <label
+        >Trạng thái<select name="status" [(ngModel)]="status">
+          <option value="">Tất cả</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ pl(s) }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Đối soát<select name="reconciliation" [(ngModel)]="reconciliation">
+          <option value="">Tất cả</option>
+          <option value="true">Cần đối soát</option>
+          <option value="false">Không có cờ đối soát</option>
+        </select></label
+      >
+      <label>Từ ngày<input type="date" name="fromDate" [(ngModel)]="fromDate" /></label>
+      <label>Đến ngày<input type="date" name="toDate" [(ngModel)]="toDate" /></label>
+      <label
+        >ID người mua<input name="buyerId" [(ngModel)]="buyerId" placeholder="UUID (tùy chọn)"
+      /></label>
+      <button class="primary" [disabled]="loading()">Lọc</button>
+    </form>
+    @if (list(); as data) {
+      @if (data.items.length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Đơn hàng</th>
+                <th>Số tiền</th>
+                <th>Thanh toán</th>
+                <th>Đối soát</th>
+                <th>Ngày tạo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of data.items; track p.id) {
+                <tr>
+                  <td>
+                    <a [routerLink]="['/admin/payments', p.id]">{{ p.orderNumber }}</a>
+                  </td>
+                  <td>{{ p.amountVnd | price }}</td>
+                  <td>{{ pl(p.status) }}</td>
+                  <td>{{ p.requiresReconciliation ? 'Cần kiểm tra' : '—' }}</td>
+                  <td>{{ p.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty">
+          <h2>Chưa có thanh toán phù hợp</h2>
+          <p>Khoản thanh toán xuất hiện sau khi người mua khởi tạo.</p>
+        </div>
+      }
+      <nav class="actions" aria-label="Phân trang">
+        <button class="secondary" (click)="filter(page - 1)" [disabled]="page <= 1 || loading()">
+          Trước</button
+        ><span>Trang {{ data.page }} / {{ data.totalPages }}</span
+        ><button
+          class="secondary"
+          (click)="filter(page + 1)"
+          [disabled]="page >= data.totalPages || loading()"
+        >
+          Sau
+        </button>
+      </nav>
+    }
+  }
+
+  @if (!admin && payment(); as p) {
+    <div class="two-column">
+      <section>
+        <section class="payment-section">
+          <h2>{{ p.orderNumber }}</h2>
+          <p class="status">{{ pl(p.status) }}</p>
+          @if (order()?.status === 'AWAITING_VENDOR_CONFIRMATION') {
+            <p class="notice">Chờ tất cả nhà vườn xác nhận nguồn hàng trước khi thanh toán.</p>
+          }
+          @if (order()?.status === 'PENDING_PAYMENT' || order()?.status === 'READY_FOR_PAYMENT') {
+            @if (remaining() > 0) {
+              <p>
+                Còn <strong>{{ countdown() }}</strong> để thanh toán.
+              </p>
+            } @else {
+              <p class="warning">
+                Đã qua hạn thanh toán. Đang chờ trạng thái xử lý từ hệ thống; không tạo thanh toán
+                mới.
+              </p>
+            }
+          }
+          @if (p.status === 'REFUND_REQUIRED') {
+            <p class="warning">Khoản tiền cần được hoàn. Chưa có xác nhận hoàn tiền thành công.</p>
+          }
+          @if (p.paidAt) {
+            <p>Thanh toán lúc {{ p.paidAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+          }
+          <dl class="payment-facts">
+            <div>
+              <dt>Đã hoàn</dt>
+              <dd>{{ p.refund.refundedVnd | price }}</dd>
+            </div>
+            <div>
+              <dt>Hoàn đang chờ / cần thử lại</dt>
+              <dd>{{ p.refund.pendingRefundVnd | price }}</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="payment-section">
+          <h2>Các lần thanh toán</h2>
+          @for (a of attempts(); track a.id) {
+            <article class="payment-entry">
+              <div>
+                <strong>{{ pl(a.status) }}</strong>
+                <p class="muted">
+                  {{ a.createdAt | date: 'dd/MM/yyyy HH:mm' }} · {{ pl(a.provider) }}
+                </p>
+                <small class="payment-ref">{{ a.paymentReference }}</small>
+                @if (a.failureCode) {
+                  <p class="warning">{{ a.failureCode }}</p>
+                }
+              </div>
+              <strong>{{ a.amountVnd | price }}</strong>
+            </article>
+          } @empty {
+            <p class="muted">Chưa có lần thanh toán nào.</p>
+          }
+        </section>
+        <section class="payment-section">
+          <h2>Lịch sử giao dịch</h2>
+          @for (t of transactions(); track t.id) {
+            <article class="payment-entry">
+              <div>
+                <strong>{{ pl(t.transactionType) }} · {{ pl(t.status) }}</strong>
+                <p class="muted">{{ t.occurredAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+                <small class="payment-ref">{{ t.providerTransactionId }}</small>
+              </div>
+              <strong>{{ t.amountVnd | price }}</strong>
+            </article>
+          } @empty {
+            <p class="muted">Chưa có giao dịch thu hoặc hoàn tiền.</p>
+          }
+        </section>
+      </section>
+      <aside class="payment-summary">
+        <p>Tổng thanh toán</p>
+        <strong class="payment-amount">{{ p.amountVnd | price }}</strong>
+        <p class="muted">Một lần thanh toán cho toàn bộ đơn.</p>
+        @if (canPay()) {
+          @if (activeAttempt()) {
+            <p>Đang chờ kết quả thanh toán. Không cần tạo thêm lần mới.</p>
+            <button class="secondary full" (click)="load()" [disabled]="busy()">
+              Kiểm tra kết quả
+            </button>
+          } @else if (attempts().length) {
+            <button class="primary full" (click)="newAttempt()" [disabled]="busy() || loading()">
+              {{ busy() ? 'Đang xử lý…' : 'Thử thanh toán lại' }}
+            </button>
+          } @else {
+            <button class="primary full" (click)="pay()" [disabled]="busy() || loading()">
+              {{ busy() ? 'Đang xử lý…' : 'Thanh toán mô phỏng' }}
+            </button>
+          }
+        }
+        @if (mockEnabled && activeAttempt()?.provider === 'MOCK' && canPay()) {
+          <details class="payment-simulator">
+            <summary>Công cụ thử nghiệm</summary>
+            <p>Chọn kết quả gửi tới BE. Không phải xác nhận đã chuyển tiền thật.</p>
+            <div class="payment-buttons">
+              <button class="primary" (click)="simulate('SUCCESS')" [disabled]="busy()">
+                Mô phỏng thành công</button
+              ><button class="secondary" (click)="simulate('FAILURE')" [disabled]="busy()">
+                Mô phỏng thất bại</button
+              ><button class="secondary" (click)="simulate('PENDING')" [disabled]="busy()">
+                Tiếp tục chờ</button
+              ><button class="secondary" (click)="simulate('EXPIRED')" [disabled]="busy()">
+                Hết hạn lần thử
+              </button>
+            </div>
+          </details>
+        }
+      </aside>
+    </div>
+  }
+
+  @if (admin && detail(); as d) {
+    <div class="order-meta">
+      <a [routerLink]="['/admin/orders', d.orderId]">{{ d.orderNumber }} ↗</a
+      ><span class="status">{{ pl(d.status) }}</span
+      ><span>Đơn: {{ label(d.orderStatus) }}</span>
+    </div>
+    <div class="payment-totals">
+      <div>
+        <span>Đã thu</span><strong>{{ d.financialSummary.capturedVnd | price }}</strong>
+      </div>
+      <div>
+        <span>Đã hoàn</span><strong>{{ d.financialSummary.refundedVnd | price }}</strong>
+      </div>
+      <div>
+        <span>Hoàn đang chờ / cần thử lại</span
+        ><strong>{{ d.financialSummary.pendingRefundVnd | price }}</strong>
+      </div>
+      <div>
+        <span>Còn có thể lập lệnh hoàn</span
+        ><strong>{{ d.financialSummary.remainingRefundableVnd | price }}</strong>
+      </div>
+    </div>
+    @if (d.requiresReconciliation) {
+      <section class="notice">
+        <h2>Cần đối soát</h2>
+        <p>{{ pl(d.reconciliationReason) }}</p>
+        <p>Ghi nhận kết luận chỉ gỡ cờ kiểm tra, không thu hay hoàn tiền.</p>
+        <button class="secondary" (click)="open('reconcile')" [disabled]="busy()">
+          Ghi kết luận
+        </button>
+      </section>
+    }
+    @if (d.status === 'REFUND_REQUIRED') {
+      <section class="payment-section">
+        <h2>Hoàn tiền</h2>
+        <p>Chỉ hoàn sau khi BE ghi nhận nghĩa vụ hoàn. Số tiền do hệ thống xác định.</p>
+        @if (d.financialSummary.remainingRefundableVnd > 0) {
+          <button class="primary" (click)="open('refund')" [disabled]="busy()">
+            Hoàn phần tiền còn lại
+          </button>
+        }
+      </section>
+    }
+    @if (confirmation(); as action) {
+      <form class="payment-confirm" (ngSubmit)="submit()">
+        <h2>{{ action === 'refund' ? 'Xác nhận hoàn tiền mô phỏng' : 'Kết luận đối soát' }}</h2>
+        <label for="payment-reason">{{
+          action === 'refund' ? 'Lý do hoàn tiền' : 'Lý do và kết luận xử lý'
+        }}</label
+        ><textarea
+          id="payment-reason"
+          name="reason"
+          [(ngModel)]="reason"
+          maxlength="1000"
+          required
+          rows="3"
+          [disabled]="busy()"
+        ></textarea>
+        <div class="actions">
+          <button class="primary" [disabled]="busy() || !reason.trim()">
+            {{ busy() ? 'Đang xử lý…' : 'Xác nhận' }}</button
+          ><button
+            type="button"
+            class="secondary"
+            (click)="confirmation.set(null)"
+            [disabled]="busy()"
+          >
+            Đóng
+          </button>
+        </div>
+      </form>
+    }
+    <section class="payment-section">
+      <h2>Lệnh hoàn tiền</h2>
+      @for (r of d.refunds; track r.id) {
+        <article class="payment-entry">
+          <div>
+            <strong>{{ pl(r.status) }} · {{ r.amountVnd | price }}</strong>
+            <p>{{ r.reason }}</p>
+            <p class="muted">
+              {{ r.requestedAt | date: 'dd/MM/yyyy HH:mm' }} · {{ r.executionCount }} lần thực hiện
+            </p>
+            @if (r.failureCode) {
+              <p class="warning">{{ r.failureCode }}</p>
+            }
+          </div>
+          @if (r.status === 'FAILED' || r.status === 'PENDING') {
+            <button class="secondary" (click)="retryRefund(r.id)" [disabled]="busy()">
+              {{ r.status === 'FAILED' ? 'Thử hoàn lại' : 'Tiếp tục thực hiện' }}
+            </button>
+          }
+        </article>
+      } @empty {
+        <p class="muted">Chưa có lệnh hoàn tiền.</p>
+      }
+    </section>
+    <section class="payment-section">
+      <h2>Phân bổ theo nhà vườn</h2>
+      <p class="muted">
+        Đây là phần khoản thu thuộc từng đơn con, chưa phải tiền đã chi trả nhà vườn.
+      </p>
+      @for (a of d.allocations; track a.id) {
+        <article class="payment-entry">
+          <a [routerLink]="['/admin/orders', d.orderId]">{{ a.vendorOrderNumber }}</a
+          ><span
+            >Hàng {{ a.merchandiseAmountVnd | price }} · Giao
+            {{ a.shippingAmountVnd | price }}</span
+          ><strong>{{ a.totalAllocatedVnd | price }}</strong>
+        </article>
+      } @empty {
+        <p class="muted">Chưa có phân bổ.</p>
+      }
+    </section>
+    <section class="payment-section">
+      <h2>Các lần thanh toán</h2>
+      @for (a of d.attempts; track a.id) {
+        <article class="payment-entry">
+          <div>
+            <strong>{{ pl(a.status) }}</strong>
+            <p>{{ a.createdAt | date: 'dd/MM/yyyy HH:mm' }} · {{ pl(a.provider) }}</p>
+            <small class="payment-ref">{{ a.paymentReference }}</small>
+          </div>
+          <strong>{{ a.amountVnd | price }}</strong>
+        </article>
+      }
+    </section>
+    <section class="payment-section">
+      <h2>Giao dịch thu và hoàn</h2>
+      @for (t of d.transactions; track t.id) {
+        <article class="payment-entry">
+          <div>
+            <strong>{{ pl(t.transactionType) }} · {{ pl(t.status) }}</strong>
+            <p>{{ t.occurredAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+            <small class="payment-ref">{{ t.providerTransactionId }}</small>
+          </div>
+          <strong>{{ t.amountVnd | price }}</strong>
+        </article>
+      } @empty {
+        <p class="muted">Chưa có giao dịch.</p>
+      }
+    </section>
+    <section class="payment-section">
+      <h2>Lịch sử xử lý</h2>
+      @for (a of d.auditTrail; track a.id) {
+        <article class="payment-entry">
+          <div>
+            <strong>{{ pl(a.action) }}</strong>
+            <p class="muted">
+              {{ a.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }} · {{ a.actorType }}
+            </p>
+            @if (a.previousStatus || a.nextStatus) {
+              <p>{{ pl(a.previousStatus) }} → {{ pl(a.nextStatus) }}</p>
+            }
+            @if (a.metadata) {
+              <details>
+                <summary>Chi tiết</summary>
+                <pre>{{ a.metadata | json }}</pre>
+              </details>
+            }
+          </div>
+        </article>
+      } @empty {
+        <p class="muted">Chưa có lịch sử.</p>
+      }
+    </section>
+    <details class="payment-section">
+      <summary>Sự kiện từ cổng thanh toán</summary>
+      @for (e of d.events; track e.id) {
+        <article class="payment-entry">
+          <div>
+            <strong>{{ e.eventType }} · {{ e.processingStatus }}</strong>
+            <p>{{ e.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
+            <pre>{{ e.sanitizedMetadata | json }}</pre>
+          </div>
+        </article>
+      }
+    </details>
+  }
+</main>

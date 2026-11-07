@@ -3,6 +3,24 @@ import { roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
   {
+    path: 'admin/payments',
+    loadComponent: () =>
+      import('./features/trade/workspace.component').then((m) => m.OrderWorkspace),
+    canActivate: [roleGuard(['admin'])],
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./features/trade/payments.page').then((m) => m.PaymentsPage),
+        data: { audience: 'admin' },
+      },
+      {
+        path: ':paymentId',
+        loadComponent: () => import('./features/trade/payments.page').then((m) => m.PaymentsPage),
+        data: { audience: 'admin' },
+      },
+    ],
+  },
+  {
     path: 'vendor/orders',
     loadComponent: () =>
       import('./features/trade/workspace.component').then((m) => m.OrderWorkspace),
