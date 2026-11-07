@@ -1,47 +1,59 @@
-import { Component, inject, signal, computed, OnDestroy } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { OrderService } from '../../services/order.service';
 import { PaymentService } from '../../../../core/services/payment.service';
-import { BuyerOrder, SubOrder } from '../../../../shared/models/order.model';
+import { ParentOrder, VendorOrder, OrderStatusHistory, ParentOrderStatus } from '../../../../shared/models/order.model';
 import { PricePipe, NumberDotPipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
-import { OrderProgressStepperComponent } from '../../components/order-progress-stepper/order-progress-stepper.component';
 
-export type OrderFilter = 'all' | 'pending' | 'confirmed' | 'preparing' | 'shipping' | 'delivered';
+export type OrderFilterType = 'all' | 'pending' | 'preorder_awaiting' | 'paid' | 'shipping' | 'completed' | 'cancelled';
 
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, PricePipe, NumberDotPipe, OrderProgressStepperComponent],
+  imports: [CommonModule, RouterModule, FormsModule, PricePipe, NumberDotPipe],
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss'
 })
-export class OrdersComponent implements OnDestroy {
-  private readonly orderService = inject(OrderService);
+export class OrdersComponent implements OnInit, OnDestroy {
+  readonly orderService = inject(OrderService);
   readonly paymentService = inject(PaymentService);
   private readonly notification = inject(ToastService);
 
   readonly orders = this.orderService.orders;
   
   // Selected order for detail view (null means viewing the orders table)
-  selectedOrder = signal<BuyerOrder | null>(null);
+  selectedOrder = signal<ParentOrder | null>(null);
 
   // Search query & filter tab
   searchQuery = signal<string>('');
-  activeFilter = signal<OrderFilter>('all');
+  activeFilter = signal<OrderFilterType>('all');
 
   // Detail view active tab
-  activeDetailTab = signal<'overview' | 'vendors' | 'payment' | 'invoice'>('overview');
+  activeDetailTab = signal<'overview' | 'vendors' | 'payment' | 'history'>('overview');
+
+  // Order status timeline history
+  orderHistory = signal<OrderStatusHistory[]>([]);
+  isLoadingHistory = signal<boolean>(false);
 
   // SePay VietQR Modal states
-  activePayModalOrder = signal<BuyerOrder | null>(null);
+  activePayModalOrder = signal<ParentOrder | null>(null);
   payQrUrl = signal<string>('');
   payReference = signal<string>('');
   copiedField = signal<string | null>(null);
   isChecking = signal<boolean>(false);
   private pollInterval: any = null;
+
+  // Cancel order modal
+  cancelModalOpen = signal<boolean>(false);
+  cancelOrderTarget = signal<ParentOrder | null>(null);
+  cancelReason = signal<string>('Thay đổi kế hoạch thu mua');
+
+  ngOnInit(): void {
+    this.orderService.loadBuyerOrders();
+  }
 
   // Filtered orders list
   filteredOrders = computed(() => {
@@ -51,36 +63,36 @@ export class OrdersComponent implements OnDestroy {
 
     if (filter !== 'all') {
       list = list.filter(ord => {
-        const step = this.getOrderStepNumber(ord);
-        if (filter === 'pending') return step <= 2;
-        if (filter === 'confirmed') return step === 3;
-        if (filter === 'preparing') return step === 4;
-        if (filter === 'shipping') return step === 5;
-        if (filter === 'delivered') return step === 6;
+        if (filter === 'pending') return ord.status === 'PENDING_PAYMENT' || ord.status === 'READY_FOR_PAYMENT';
+        if (filter === 'preorder_awaiting') return ord.status === 'AWAITING_VENDOR_CONFIRMATION';
+        if (filter === 'paid') return ord.status === 'PAID' || ord.status === 'PROCESSING';
+        if (filter === 'shipping') return ord.status === 'READY_TO_SHIP' || ord.status === 'SHIPPED';
+        if (filter === 'completed') return ord.status === 'DELIVERED' || ord.status === 'COMPLETED';
+        if (filter === 'cancelled') return ord.status === 'CANCELLED' || ord.status === 'PAYMENT_EXPIRED' || ord.status === 'CONFIRMATION_EXPIRED';
         return true;
       });
     }
 
     if (q) {
       list = list.filter(ord => {
-        const matchId = ord.id.toLowerCase().includes(q);
-        const matchVendor = (ord.subOrders || []).some(s => 
-          s.vendorName.toLowerCase().includes(q) || 
-          s.vendorShortName.toLowerCase().includes(q)
+        const matchNumber = ord.orderNumber.toLowerCase().includes(q) || ord.id.toLowerCase().includes(q);
+        const matchVendor = (ord.vendorOrders || []).some(s => 
+          s.vendorDisplayName.toLowerCase().includes(q)
         );
-        const matchProduct = (ord.subOrders || []).some(s => 
-          (s.items || []).some(i => i.productName.toLowerCase().includes(q))
+        const matchProduct = (ord.vendorOrders || []).some(s => 
+          (s.items || []).some(i => i.productNameSnapshot.toLowerCase().includes(q))
         );
-        return matchId || matchVendor || matchProduct;
+        return matchNumber || matchVendor || matchProduct;
       });
     }
 
     return list;
   });
 
-  selectOrder(order: BuyerOrder): void {
+  selectOrder(order: ParentOrder): void {
     this.selectedOrder.set(order);
     this.activeDetailTab.set('overview');
+    this.loadHistory(order.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -88,89 +100,88 @@ export class OrdersComponent implements OnDestroy {
     this.selectedOrder.set(null);
   }
 
-  setFilter(filter: OrderFilter): void {
+  setFilter(filter: OrderFilterType): void {
     this.activeFilter.set(filter);
   }
 
-  // Calculate step number (1 to 6)
-  getOrderStepNumber(order: BuyerOrder): number {
-    if (order.paymentStatus === 'pending') return 2;
-    if (!order.subOrders || order.subOrders.length === 0) return 2;
-
-    const statuses = order.subOrders.map(s => s.status);
-    if (statuses.every(s => s === 'completed' || s === 'delivered')) return 6;
-    if (statuses.some(s => s === 'shipped')) return 5;
-    if (statuses.some(s => s === 'preparing')) return 4;
-    if (statuses.every(s => s === 'confirmed') || statuses.some(s => s === 'confirmed')) return 3;
-    if (statuses.every(s => s === 'pending_confirmation')) return 3;
-
-    return 2;
+  loadHistory(orderId: string): void {
+    this.isLoadingHistory.set(true);
+    this.orderService.getOrderHistory(orderId).subscribe({
+      next: (hist) => {
+        this.orderHistory.set(hist);
+        this.isLoadingHistory.set(false);
+      },
+      error: () => {
+        this.isLoadingHistory.set(false);
+      }
+    });
   }
 
-  // Status badge matching reference prototype
-  getOrderStatusInfo(order: BuyerOrder): { label: string; class: string } {
-    const step = this.getOrderStepNumber(order);
-    switch (step) {
-      case 1:
-      case 2:
+  // Status badge matching Module 5 ParentOrderStatus
+  getOrderStatusInfo(status: ParentOrderStatus): { label: string; class: string } {
+    switch (status) {
+      case 'PENDING_PAYMENT':
         return { label: 'Chờ thanh toán', class: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' };
-      case 3:
-        return { label: 'Đã xác nhận', class: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' };
-      case 4:
-        return { label: 'Đang chuẩn bị', class: 'bg-[#ccfbf1] text-[#115e59] border-[#99f6e4]' };
-      case 5:
-        return { label: 'Đang vận chuyển', class: 'bg-[#e0f2fe] text-[#0369a1] border-[#bae6fd]' };
-      case 6:
-        return { label: 'Đã giao', class: 'bg-[#eaf4ee] text-[#0d623b] border-[#c2e1cd]' };
+      case 'AWAITING_VENDOR_CONFIRMATION':
+        return { label: 'Chờ NCC xác nhận (24h)', class: 'bg-blue-50 text-blue-800 border-blue-200' };
+      case 'READY_FOR_PAYMENT':
+        return { label: 'NCC đã xác nhận · Chờ thanh toán', class: 'bg-emerald-50 text-emerald-800 border-emerald-300' };
+      case 'PAID':
+        return { label: 'Đã thanh toán Escrow', class: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+      case 'PROCESSING':
+        return { label: 'Đang xử lý đơn', class: 'bg-teal-50 text-teal-800 border-teal-200' };
+      case 'READY_TO_SHIP':
+        return { label: 'Đã đóng gói · Chờ giao', class: 'bg-amber-50 text-amber-800 border-amber-200' };
+      case 'SHIPPED':
+        return { label: 'Đang vận chuyển xe lạnh', class: 'bg-sky-50 text-sky-800 border-sky-200' };
+      case 'DELIVERED':
+        return { label: 'Đã giao tới kho', class: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+      case 'COMPLETED':
+        return { label: 'Đã hoàn tất nghiệm thu', class: 'bg-[#eaf4ee] text-[#0d623b] border-[#c2e1cd]' };
+      case 'CANCELLED':
+        return { label: 'Đã hủy', class: 'bg-rose-50 text-rose-800 border-rose-200' };
+      case 'PAYMENT_EXPIRED':
+        return { label: 'Quá hạn thanh toán 15p', class: 'bg-stone-100 text-stone-700 border-stone-200' };
+      case 'CONFIRMATION_EXPIRED':
+        return { label: 'Quá hạn xác nhận 24h', class: 'bg-stone-100 text-stone-700 border-stone-200' };
       default:
-        return { label: 'Đang xử lý', class: 'bg-stone-100 text-stone-700 border-stone-200' };
+        return { label: status, class: 'bg-stone-100 text-stone-700 border-stone-200' };
     }
   }
 
-  getVendorNames(order: BuyerOrder): string {
-    if (!order.subOrders || order.subOrders.length === 0) return 'Đang kết nối';
-    const names = order.subOrders.map(s => s.vendorShortName || s.vendorName);
+  getVendorNames(order: ParentOrder): string {
+    if (!order.vendorOrders || order.vendorOrders.length === 0) return 'Đang kết nối';
+    const names = order.vendorOrders.map(s => s.vendorDisplayName);
     if (names.length <= 2) return names.join(', ');
     return `${names[0]}, ${names[1]} (+${names.length - 2} NCC)`;
   }
 
-  getProductSummary(order: BuyerOrder): string {
-    const allItems = (order.subOrders || []).flatMap(s => s.items || []);
+  getProductSummary(order: ParentOrder): string {
+    const allItems = (order.vendorOrders || []).flatMap(s => s.items || []);
     if (allItems.length === 0) return 'Nông sản sỉ Kaggri';
     const first = allItems[0];
-    const firstStr = `${first.quantity} ${first.unit} ${first.productName}`;
+    const firstStr = `${first.quantity} ${first.saleUnitSnapshot} ${first.productNameSnapshot}`;
     if (allItems.length === 1) return firstStr;
     return `${firstStr} (+${allItems.length - 1} loại khác)`;
   }
 
-  getDeliveryDate(order: BuyerOrder): string {
-    const firstSub = order.subOrders?.[0];
-    if (firstSub?.estimatedDelivery) {
-      return firstSub.estimatedDelivery.split(' ')[0] || firstSub.estimatedDelivery;
-    }
-    return order.createdAt?.split(' ')[0] || order.createdAt;
+  getVendorCount(order: ParentOrder): number {
+    return order.vendorOrders?.length || 0;
   }
 
-  getVendorCount(order: BuyerOrder): number {
-    const set = new Set(order.subOrders.map(s => s.vendorId));
-    return set.size;
+  canPay(order: ParentOrder): boolean {
+    return (order.status === 'PENDING_PAYMENT' || order.status === 'READY_FOR_PAYMENT') && order.paymentStatus !== 'SUCCEEDED';
   }
 
-  confirmReceipt(subOrder: SubOrder): void {
-    subOrder.status = 'delivered';
-    subOrder.statusLabel = 'Đã nhận hàng (Chờ kiểm tra)';
-    subOrder.statusBadgeClass = 'bg-blue-100 text-blue-800 border-blue-200';
-    this.notification.success(
-      `Đã xác nhận nhận hàng từ ${subOrder.vendorShortName}. Vui lòng kiểm tra chất lượng trong 24h.`,
-      'Đã nhận hàng'
-    );
+  canCancel(order: ParentOrder): boolean {
+    return ['PENDING_PAYMENT', 'AWAITING_VENDOR_CONFIRMATION', 'READY_FOR_PAYMENT'].includes(order.status);
   }
 
   // Open SePay VietQR Payment Modal
-  openPayModal(order: BuyerOrder): void {
+  openPayModal(order: ParentOrder): void {
     const ref = this.paymentService.generateTransferCode(order.id);
     this.payReference.set(ref);
-    this.payQrUrl.set(this.paymentService.generateSepayQrUrl(order.totalAmount, ref));
+    this.payQrUrl.set(this.paymentService.generateSepayQrUrl(order.totalVnd, ref));
     this.activePayModalOrder.set(order);
 
     // Call initiate on BE if available
@@ -229,21 +240,44 @@ export class OrdersComponent implements OnDestroy {
     });
   }
 
-  markOrderAsPaid(order: BuyerOrder, fromWebhook = false): void {
+  markOrderAsPaid(order: ParentOrder, fromWebhook = false): void {
     this.clearPolling();
-    order.paymentStatus = 'paid';
-    const all = this.orderService.orders();
-    const target = all.find(o => o.id === order.id);
-    if (target) {
-      target.paymentStatus = 'paid';
-      this.orderService.orders.set([...all]);
-    }
+    order.status = 'PAID';
+    order.paymentStatus = 'SUCCEEDED';
+    this.orderService.orders.set([...this.orderService.orders()]);
     this.activePayModalOrder.set(null);
+
     if (fromWebhook) {
-      this.notification.success(`Đơn #${order.id} đã được SePay xác nhận thanh toán thành công!`, 'Giao dịch hoàn tất');
+      this.notification.success(`Đơn #${order.orderNumber} đã được SePay xác nhận thanh toán thành công!`, 'Giao dịch hoàn tất');
     } else {
-      this.notification.success(`Đơn #${order.id} đã được xác nhận thanh toán!`, 'Giao dịch thành công');
+      this.notification.success(`Đơn #${order.orderNumber} đã được xác nhận thanh toán!`, 'Giao dịch thành công');
     }
+  }
+
+  // Cancel order modal
+  openCancelModal(order: ParentOrder): void {
+    this.cancelOrderTarget.set(order);
+    this.cancelReason.set('Thay đổi kế hoạch thu mua');
+    this.cancelModalOpen.set(true);
+  }
+
+  closeCancelModal(): void {
+    this.cancelModalOpen.set(false);
+    this.cancelOrderTarget.set(null);
+  }
+
+  confirmCancelOrder(): void {
+    const order = this.cancelOrderTarget();
+    if (!order) return;
+
+    this.orderService.cancelOrder(order.id, this.cancelReason()).subscribe({
+      next: (updated) => {
+        this.closeCancelModal();
+        if (this.selectedOrder()?.id === order.id) {
+          this.selectedOrder.set(updated);
+        }
+      }
+    });
   }
 
   private clearPolling(): void {

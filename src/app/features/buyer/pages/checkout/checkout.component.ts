@@ -8,7 +8,7 @@ import { CheckoutApiService } from '../../../../core/services/checkout-api.servi
 import { PaymentService } from '../../../../core/services/payment.service';
 import { OrderService } from '../../services/order.service';
 import { CheckoutQuote, DeliveryAddress } from '../../../../shared/models/checkout.model';
-import { PaymentMethod, PaymentMethodId, BuyerOrder } from '../../../../shared/models/order.model';
+import { PaymentMethod, PaymentMethodId, BuyerOrder, ParentOrder } from '../../../../shared/models/order.model';
 import { PricePipe, NumberDotPipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 
@@ -60,6 +60,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   quotes = signal<CheckoutQuote[]>([]);
   selectedQuoteIndex = signal<number>(0);
   isLoadingQuotes = signal<boolean>(false);
+  isCreatingOrder = signal<boolean>(false);
 
   // Total amount across all quotes generated
   readonly totalQuotesAmount = computed<number>(() => {
@@ -83,7 +84,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   isCheckingPayment = signal<boolean>(false);
 
   // Order created (if bridged)
-  createdOrder = signal<BuyerOrder | null>(null);
+  createdOrder = signal<ParentOrder | BuyerOrder | null>(null);
 
   // TTL Countdown timer for Quote (15 minutes as configured in BE)
   timeLeftSeconds = signal<number>(15 * 60);
@@ -159,7 +160,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Tiến hành thanh toán VietQR cho báo giá đã xem trước
+   * Tiến hành tạo đơn hàng (Module 5 POST /api/v1/orders) & kích hoạt thanh toán SePay VietQR
    */
   onProceedToPayment(): void {
     const quote = this.activeQuote();
@@ -173,25 +174,47 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Set SePay credentials
-    const refCode = this.paymentService.generateTransferCode(quote.id);
-    this.paymentReference.set(refCode);
-    this.bankName.set(this.paymentService.sepayConfig.bankName);
-    this.accountNumber.set(this.paymentService.sepayConfig.accountNumber);
-    this.accountName.set(this.paymentService.sepayConfig.accountName);
-    this.sepayQrUrl.set(this.paymentService.generateSepayQrUrl(quote.totalVnd, refCode));
+    this.isCreatingOrder.set(true);
+    // Gọi Module 5 Backend tạo ParentOrder từ quote
+    this.orderService.createOrder(quote.id).subscribe({
+      next: (order) => {
+        this.isCreatingOrder.set(false);
+        this.createdOrder.set(order);
 
-    this.currentStep.set('payment_processing');
+        // Trường hợp đơn PREORDER chờ NCC xác nhận nguồn cung (quy tắc 24h All-or-Nothing)
+        if (order.status === 'AWAITING_VENDOR_CONFIRMATION') {
+          this.currentStep.set('success');
+          this.notification.info(
+            `Đơn đặt trước #${order.orderNumber} đã gửi tới các Nhà cung cấp để xác nhận nguồn hàng (thời hạn 24h).`,
+            'Đơn đặt trước'
+          );
+          return;
+        }
 
-    // Also initiate payment with BE if order service is connected
-    this.paymentService.initiatePayment(quote.id).subscribe(res => {
-      if (res) {
-        if (res.qrCodeUrl) this.sepayQrUrl.set(res.qrCodeUrl);
-        if (res.paymentReference) this.paymentReference.set(res.paymentReference);
+        // Đơn IN_STOCK hoặc READY_FOR_PAYMENT: Kích hoạt thanh toán VietQR SePay
+        const refCode = this.paymentService.generateTransferCode(order.id);
+        this.paymentReference.set(refCode);
+        this.bankName.set(this.paymentService.sepayConfig.bankName);
+        this.accountNumber.set(this.paymentService.sepayConfig.accountNumber);
+        this.accountName.set(this.paymentService.sepayConfig.accountName);
+        this.sepayQrUrl.set(this.paymentService.generateSepayQrUrl(order.totalVnd, refCode));
+
+        this.currentStep.set('payment_processing');
+
+        // Khởi tạo thanh toán phía backend
+        this.paymentService.initiatePayment(order.id).subscribe(res => {
+          if (res) {
+            if (res.qrCodeUrl) this.sepayQrUrl.set(res.qrCodeUrl);
+            if (res.paymentReference) this.paymentReference.set(res.paymentReference);
+          }
+        });
+
+        this.startPaymentPolling(order.id);
+      },
+      error: (err) => {
+        this.isCreatingOrder.set(false);
       }
     });
-
-    this.startPaymentPolling(quote.id);
   }
 
   startTimer(): void {

@@ -32,6 +32,11 @@ export class VendorOrdersComponent implements OnInit {
   // Active Tab in Detail View
   activeDetailTab = signal<'overview' | 'items' | 'buyer' | 'timeline'>('overview');
 
+  // Modal Confirm Preorder (Module 5)
+  confirmModalOpen = signal(false);
+  estimatedReadyAtInput = signal(new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0]);
+  vendorNoteInput = signal('');
+
   // Modal Reject Order
   rejectModalOpen = signal(false);
   rejectReasonText = signal('');
@@ -122,7 +127,7 @@ export class VendorOrdersComponent implements OnInit {
           trackingCode: ord.trackingCode || 'TRK-LD-2026-991',
           estimatedDelivery: ord.receivingWindow,
           deliveredAt: ord.status === 'delivered' ? 'Hôm nay' : undefined,
-          rejectionReason: ord.rejectionReason,
+          rejectionReason: ord.rejectionReason ?? undefined,
           notes: ord.deliveryNotes
         }
       ]
@@ -130,6 +135,9 @@ export class VendorOrdersComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    // Tải đơn hàng thật từ Backend (Module 5)
+    this.vendorData.fetchOrdersFromBackend();
+
     this.route.queryParams.subscribe(params => {
       const id = params['id'];
       if (id) {
@@ -196,7 +204,42 @@ export class VendorOrdersComponent implements OnInit {
     return order.createdAt ? order.createdAt.split(' ')[0] : '26/09/2026';
   }
 
-  // Fix VND-07: Confirm order updates reserved stock
+  // Modal Confirm Preorder (Module 5)
+  openConfirmModal(): void {
+    const defaultDate = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+    this.estimatedReadyAtInput.set(defaultDate);
+    this.vendorNoteInput.set('');
+    this.confirmModalOpen.set(true);
+  }
+
+  closeConfirmModal(): void {
+    this.confirmModalOpen.set(false);
+  }
+
+  submitConfirmPreorder(): void {
+    const ord = this.selectedOrder();
+    if (!ord) return;
+
+    const estimatedDate = new Date(this.estimatedReadyAtInput()).toISOString();
+    this.vendorData.confirmPreorderBackend(
+      ord.id,
+      {
+        estimatedReadyAt: estimatedDate,
+        vendorNote: this.vendorNoteInput() || undefined
+      },
+      () => {
+        this.closeConfirmModal();
+        const updated = this.vendorData.orders().find(o => o.id === ord.id);
+        if (updated) this.selectedOrder.set(updated);
+      }
+    );
+
+    // Đồng bộ tức thời cục bộ
+    this.onConfirmOrder(ord.id);
+    this.closeConfirmModal();
+  }
+
+  // Confirm order updates reserved stock
   onConfirmOrder(orderId: string): void {
     this.vendorData.confirmOrder(orderId);
     const updated = this.vendorData.orders().find(o => o.id === orderId);
@@ -212,12 +255,23 @@ export class VendorOrdersComponent implements OnInit {
     this.rejectModalOpen.set(false);
   }
 
-  // Fix VND-02, VND-03, VND-04: Reject order with reason & proper timeline
+  // Reject order with All-or-Nothing rule (Module 5)
   submitReject(): void {
     const ord = this.selectedOrder();
     if (!ord) return;
 
     const reason = this.rejectReasonText().trim() || 'Hàng tại luống chưa đạt quy cách chất lượng hoặc thiếu hụt tồn';
+    this.vendorData.rejectPreorderBackend(
+      ord.id,
+      { reason },
+      () => {
+        this.closeRejectModal();
+        const updated = this.vendorData.orders().find(o => o.id === ord.id);
+        if (updated) this.selectedOrder.set(updated);
+      }
+    );
+
+    // Đồng bộ cục bộ
     this.vendorData.rejectOrder(ord.id, reason);
     this.rejectModalOpen.set(false);
 
@@ -233,7 +287,6 @@ export class VendorOrdersComponent implements OnInit {
     this.shipModalOpen.set(false);
   }
 
-  // Fix VND-08: Ship order
   submitShip(): void {
     const ord = this.selectedOrder();
     if (!ord) return;
@@ -245,9 +298,31 @@ export class VendorOrdersComponent implements OnInit {
     if (updated) this.selectedOrder.set(updated);
   }
 
+  // Chuẩn bị hàng (Module 5: chỉ cho phép khi đã PAID 100%)
   onPrepareOrder(orderId: string): void {
+    this.vendorData.prepareOrderBackend(orderId, () => {
+      const updated = this.vendorData.orders().find(o => o.id === orderId);
+      if (updated) this.selectedOrder.set(updated);
+    });
+
     this.vendorData.updateShippingStatus(orderId, 'preparing');
     const updated = this.vendorData.orders().find(o => o.id === orderId);
     if (updated) this.selectedOrder.set(updated);
+  }
+
+  // Phân bổ tồn kho thực tế (Module 5 PREORDER khi thu hoạch xong)
+  onAllocateStock(orderId: string): void {
+    this.vendorData.allocateStockBackend(orderId, () => {
+      const updated = this.vendorData.orders().find(o => o.id === orderId);
+      if (updated) this.selectedOrder.set(updated);
+    });
+  }
+
+  // Sẵn sàng xuất kho (Module 5: READY_TO_SHIP)
+  onReadyToShip(orderId: string): void {
+    this.vendorData.readyToShipBackend(orderId, () => {
+      const updated = this.vendorData.orders().find(o => o.id === orderId);
+      if (updated) this.selectedOrder.set(updated);
+    });
   }
 }
