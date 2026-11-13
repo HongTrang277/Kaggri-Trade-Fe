@@ -59,6 +59,9 @@ export class OrdersComponent implements OnInit {
         this.notification.error('Có lỗi xảy ra khi xác nhận giao dịch từ PayOS.', 'Lỗi thanh toán');
       } else if (params['payment'] === 'pending') {
         this.notification.info('Giao dịch chưa hoàn tất hoặc đang chờ xử lý từ ngân hàng.', 'Thông báo');
+      } else if (params['cancelled'] === 'true' || params['cancel'] === 'true') {
+        this.notification.info('Bạn đã hủy giao dịch trên PayOS. Đơn hàng đã được chuyển sang trạng thái Đã hủy.', 'Đã hủy đơn hàng');
+        this.orderService.loadBuyerOrders();
       }
     });
   }
