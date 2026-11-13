@@ -1,8 +1,8 @@
 // ==============================================================
-// MODULE 6: PAYMENTS & SEPAY ENUMS
+// MODULE 6: PAYMENTS & PAYOS ENUMS
 // ==============================================================
 
-export type PaymentProviderCode = 'MOCK' | 'SEPAY';
+export type PaymentProviderCode = 'MOCK' | 'SEPAY' | 'PAYOS';
 
 export type PaymentSummaryStatus =
   | 'UNPAID'
@@ -251,10 +251,4 @@ export interface ResolveMockPaymentPayload {
 
 export interface ExecuteMockRefundPayload {
   result: 'SUCCESS' | 'FAILURE';
-}
-
-export interface SepayConfig {
-  bankName: string;
-  accountNumber: string;
-  accountName: string;
 }

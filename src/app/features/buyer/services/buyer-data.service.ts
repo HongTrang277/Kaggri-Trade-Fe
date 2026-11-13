@@ -16,8 +16,8 @@ export class BuyerDataService {
   private readonly paymentMethods: PaymentMethod[] = [
     {
       id: 'vietqr',
-      title: 'Thanh toán trực tuyến VietQR (SePay)',
-      name: 'Thanh toán trực tuyến VietQR (SePay)',
+      title: 'Thanh toán trực tuyến VietQR (PayOS)',
+      name: 'Thanh toán trực tuyến VietQR (PayOS)',
       description: 'Quét mã VietQR chuyển khoản nhanh 24/7 từ mọi ngân hàng. Hệ thống tự động xác nhận sau 3 giây.',
       type: 'escrow',
       isDefault: true,

@@ -208,26 +208,6 @@ export class PaymentApiService {
     ).pipe(map(res => res.data));
   }
 
-  /**
-   * [DEV/TEST] Kích hoạt giả lập webhook SePay trực tiếp để duyệt đơn tức thì (Không cần Tunnel / Ngrok)
-   * POST /api/v1/payments/sepay/webhook
-   */
-  simulateSepayWebhook(reference: string, amountVnd: number): Observable<any> {
-    const payload = {
-      id: Math.floor(Math.random() * 10000000),
-      gateway: 'VietinBank',
-      transactionDate: new Date().toISOString().replace('T', ' ').slice(0, 19),
-      accountNumber: '0934853814',
-      amountIn: amountVnd,
-      code: reference,
-      transactionContent: `Chuyen khoan ${reference}`,
-      referenceNumber: `FT${Date.now()}`
-    };
-    return this.http.post<ApiResponse<any>>(`${this.baseUrl}/payments/sepay/webhook`, payload).pipe(
-      map(res => res.data)
-    );
-  }
-
   // ==============================================================
   // 3. DEV / MOCK PAYMENTS SIMULATOR (/api/v1/dev/mock-payments)
   // ==============================================================

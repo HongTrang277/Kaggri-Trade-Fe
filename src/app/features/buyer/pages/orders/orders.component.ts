@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +17,7 @@ export type OrderFilterType = 'all' | 'pending' | 'preorder_awaiting' | 'paid' |
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss'
 })
-export class OrdersComponent implements OnInit, OnDestroy {
+export class OrdersComponent implements OnInit {
   readonly orderService = inject(OrderService);
   readonly paymentService = inject(PaymentService);
   private readonly notification = inject(ToastService);
@@ -38,15 +38,8 @@ export class OrdersComponent implements OnInit, OnDestroy {
   orderHistory = signal<OrderStatusHistory[]>([]);
   isLoadingHistory = signal<boolean>(false);
 
-  // SePay VietQR Modal states
-  activePayModalOrder = signal<ParentOrder | null>(null);
-  payQrUrl = signal<string>('');
-  payReference = signal<string>('');
-  payAttemptId = signal<string>('');
-  payPaymentId = signal<string>('');
-  copiedField = signal<string | null>(null);
+  // Payment processing state
   isChecking = signal<boolean>(false);
-  private pollInterval: any = null;
 
   // Cancel order modal
   cancelModalOpen = signal<boolean>(false);
@@ -192,127 +185,22 @@ export class OrdersComponent implements OnInit, OnDestroy {
     return ['PENDING_PAYMENT', 'AWAITING_VENDOR_CONFIRMATION', 'READY_FOR_PAYMENT'].includes(order.status);
   }
 
-  // Open SePay VietQR Payment Modal (Module 6)
-  openPayModal(order: ParentOrder): void {
-    const ref = this.paymentService.generateTransferCode(order.id);
-    this.payReference.set(ref);
-    this.payQrUrl.set(this.paymentService.generateSepayQrUrl(order.totalVnd, ref));
-    this.activePayModalOrder.set(order);
-
-    // Call initiate on BE if available
-    this.paymentService.initiatePayment(order.id).subscribe(res => {
-      if (res) {
-        if (res.qrCodeUrl) this.payQrUrl.set(res.qrCodeUrl);
-        if (res.paymentReference) this.payReference.set(res.paymentReference);
-        this.payAttemptId.set(res.attemptId);
-        this.payPaymentId.set(res.paymentId);
-      }
-    });
-
-    // Start auto polling
-    this.clearPolling();
-    this.pollInterval = setInterval(() => {
-      this.paymentService.getOrderPaymentStatus(order.id).subscribe(status => {
-        if (status && status.status === 'PAID') {
-          this.markOrderAsPaid(order, true);
-        }
-      });
-    }, 3000);
-  }
-
-  payWithPayosModal(order: ParentOrder): void {
+  payOrder(order: ParentOrder): void {
     this.isChecking.set(true);
+    this.notification.info('Đang chuyển hướng sang cổng thanh toán PayOS...', 'Chuyển hướng');
     this.paymentService.createPayosCheckout(order.id).subscribe({
       next: (res) => {
         this.isChecking.set(false);
         if (res && res.checkoutUrl) {
-          this.notification.info('Đang chuyển hướng sang cổng thanh toán PayOS...', 'Chuyển hướng');
           window.location.href = res.checkoutUrl;
         } else {
-          this.notification.error('Không nhận được link thanh toán từ PayOS', 'Lỗi');
+          this.notification.error('Không nhận được link thanh toán từ PayOS', 'Lỗi PayOS');
         }
       },
       error: (err) => {
         this.isChecking.set(false);
         const msg = err.error?.error?.message || err.message || 'Lỗi kết nối PayOS';
         this.notification.error(msg, 'Lỗi PayOS');
-      }
-    });
-  }
-
-  simulateDevPaymentModal(): void {
-    const order = this.activePayModalOrder();
-    if (order) this.markOrderAsPaid(order, false);
-  }
-
-  closePayModal(): void {
-    this.clearPolling();
-    this.activePayModalOrder.set(null);
-  }
-
-  copyToClipboard(text: string, fieldName: string): void {
-    if (!navigator.clipboard) {
-      this.notification.info(`Sao chép: ${text}`, 'Thông báo');
-      return;
-    }
-    navigator.clipboard.writeText(text).then(() => {
-      this.copiedField.set(fieldName);
-      this.notification.success(`Đã sao chép ${fieldName}!`, 'Sao chép');
-      setTimeout(() => this.copiedField.set(null), 2500);
-    }).catch(() => {
-      this.notification.info(`Sao chép: ${text}`, 'Thông báo');
-    });
-  }
-
-  checkPaymentNow(): void {
-    const order = this.activePayModalOrder();
-    if (!order) return;
-    this.isChecking.set(true);
-
-    this.paymentService.getOrderPaymentStatus(order.id).subscribe(status => {
-      this.isChecking.set(false);
-      if (status && status.status === 'PAID') {
-        this.markOrderAsPaid(order, true);
-      } else {
-        this.notification.info(
-          'Đang chờ giao dịch từ SePay... Nếu bạn đã chuyển khoản, vui lòng đợi 5-10 giây để hệ thống nhận diện.',
-          'Đang kiểm tra'
-        );
-      }
-    });
-  }
-
-  markOrderAsPaid(order: ParentOrder, fromWebhook = false): void {
-    if (fromWebhook) {
-      this.clearPolling();
-      order.status = 'PAID';
-      order.paymentStatus = 'SUCCEEDED';
-      this.orderService.orders.set([...this.orderService.orders()]);
-      this.activePayModalOrder.set(null);
-      this.notification.success(`Đơn #${order.orderNumber} đã thanh toán thành công!`, 'Giao dịch hoàn tất');
-      return;
-    }
-
-    const ref = this.payReference();
-    if (!ref || !order.totalVnd) {
-      this.notification.info('Đang chờ thông tin thanh toán...', 'Thông báo');
-      return;
-    }
-
-    this.isChecking.set(true);
-    this.paymentService.simulateSepayWebhook(ref, Number(order.totalVnd)).subscribe({
-      next: () => {
-        this.isChecking.set(false);
-        this.clearPolling();
-        order.status = 'PAID';
-        order.paymentStatus = 'SUCCEEDED';
-        this.orderService.orders.set([...this.orderService.orders()]);
-        this.activePayModalOrder.set(null);
-        this.notification.success(`Đơn #${order.orderNumber} đã được thanh toán và duyệt thành công!`, 'Giao dịch hoàn tất');
-      },
-      error: (err) => {
-        this.isChecking.set(false);
-        this.notification.error('Lỗi duyệt thanh toán: ' + (err.message || 'Lỗi server'), 'Lỗi');
       }
     });
   }
@@ -341,16 +229,5 @@ export class OrdersComponent implements OnInit, OnDestroy {
         }
       }
     });
-  }
-
-  private clearPolling(): void {
-    if (this.pollInterval) {
-      clearInterval(this.pollInterval);
-      this.pollInterval = null;
-    }
-  }
-
-  ngOnDestroy(): void {
-    this.clearPolling();
   }
 }

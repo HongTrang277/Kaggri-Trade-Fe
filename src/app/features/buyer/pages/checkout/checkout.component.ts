@@ -31,8 +31,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   paymentMethods = signal<PaymentMethod[]>([]);
   selectedMethod = signal<PaymentMethodId>('vietqr');
   
-  // Step state: 'form' | 'quote_review' | 'payment_processing' | 'success'
-  currentStep = signal<'form' | 'quote_review' | 'payment_processing' | 'success'>('form');
+  // Step state: 'form' | 'quote_review' | 'success'
+  currentStep = signal<'form' | 'quote_review' | 'success'>('form');
 
   // Delivery Address adhering to Module 4 DeliveryAddressDto
   deliveryAddress: DeliveryAddress = {
@@ -74,24 +74,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return list[idx] || list[0] || null;
   });
 
-  // SePay VietQR States
-  paymentReference = signal<string>('');
-  sepayQrUrl = signal<string>('');
-  bankName = signal<string>('VietinBank');
-  accountNumber = signal<string>('0934853814');
-  accountName = signal<string>('VO HOANG VU');
-  copiedField = signal<string | null>(null);
-  isCheckingPayment = signal<boolean>(false);
-  currentPaymentId = signal<string>('');
-  currentAttemptId = signal<string>('');
-
   // Order created (if bridged)
   createdOrder = signal<ParentOrder | BuyerOrder | null>(null);
 
   // TTL Countdown timer for Quote (15 minutes as configured in BE)
   timeLeftSeconds = signal<number>(15 * 60);
   private timerInterval: any = null;
-  private pollInterval: any = null;
 
   ngOnInit(): void {
     this.buyerData.getPaymentMethods().subscribe(methods => {
@@ -168,7 +156,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Tiến hành tạo đơn hàng (Module 5 POST /api/v1/orders) & kích hoạt thanh toán SePay VietQR
+   * Tiến hành tạo đơn hàng (Module 5 POST /api/v1/orders) & kích hoạt thanh toán PayOS (VietQR)
    */
   onProceedToPayment(): void {
     const quote = this.activeQuote();
@@ -249,132 +237,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
   }
 
-  startPaymentPolling(orderId: string): void {
-    this.clearPolling();
-    this.pollInterval = setInterval(() => {
-      this.paymentService.getOrderPaymentStatus(orderId).subscribe(res => {
-        if (res && res.status === 'PAID') {
-          this.confirmPaymentReceived(true);
-        }
-      });
-    }, 3000);
-  }
-
-  clearPolling(): void {
-    if (this.pollInterval) {
-      clearInterval(this.pollInterval);
-      this.pollInterval = null;
-    }
-  }
-
-  copyToClipboard(text: string, fieldName: string): void {
-    if (!navigator.clipboard) {
-      this.notification.info(`Sao chép: ${text}`, 'Thông báo');
-      return;
-    }
-    navigator.clipboard.writeText(text).then(() => {
-      this.copiedField.set(fieldName);
-      this.notification.success(`Đã sao chép ${fieldName}!`, 'Sao chép');
-      setTimeout(() => this.copiedField.set(null), 2500);
-    }).catch(() => {
-      this.notification.info(`Sao chép: ${text}`, 'Thông báo');
-    });
-  }
-
-  checkPaymentNow(): void {
-    const orderId = this.createdOrder()?.id;
-    if (!orderId) return;
-    this.isCheckingPayment.set(true);
-
-    this.paymentService.getOrderPaymentStatus(orderId).subscribe(res => {
-      this.isCheckingPayment.set(false);
-      if (res && res.status === 'PAID') {
-        this.confirmPaymentReceived(true);
-      } else {
-        this.notification.info(
-          'Đang chờ giao dịch từ SePay... Nếu bạn vừa chuyển khoản, vui lòng đợi 5-10 giây để hệ thống nhận diện.',
-          'Đang kiểm tra'
-        );
-      }
-    });
-  }
-
-  payWithPayos(): void {
-    const orderId = this.createdOrder()?.id;
-    if (!orderId) {
-      this.notification.info('Đang chờ khởi tạo đơn hàng...', 'Thông báo');
-      return;
-    }
-
-    this.isCheckingPayment.set(true);
-    this.paymentService.createPayosCheckout(orderId).subscribe({
-      next: (res) => {
-        this.isCheckingPayment.set(false);
-        if (res && res.checkoutUrl) {
-          this.notification.info('Đang chuyển hướng sang cổng thanh toán PayOS...', 'Chuyển hướng');
-          window.location.href = res.checkoutUrl;
-        } else {
-          this.notification.error('Không nhận được link thanh toán từ PayOS', 'Lỗi');
-        }
-      },
-      error: (err) => {
-        this.isCheckingPayment.set(false);
-        const msg = err.error?.error?.message || err.message || 'Lỗi kết nối PayOS';
-        this.notification.error(msg, 'Lỗi PayOS');
-      }
-    });
-  }
-
-  simulateDevPayment(): void {
-    this.confirmPaymentReceived(false);
-  }
-
-  cancelPayment(): void {
-    this.clearPolling();
-    this.currentStep.set('quote_review');
-    this.notification.info('Đã quay lại xem xét báo giá thanh toán.', 'Thông báo');
-  }
-
   backToForm(): void {
     this.currentStep.set('form');
   }
 
-  confirmPaymentReceived(fromWebhook = false): void {
-    if (fromWebhook) {
-      this.clearTimer();
-      this.clearPolling();
-      this.currentStep.set('success');
-      this.cartService.loadCart();
-      this.notification.success('SePay đã xác nhận thanh toán báo giá thành công!', 'Giao dịch hoàn tất');
-      return;
-    }
-
-    const ref = this.paymentReference();
-    const amount = this.activeQuote()?.totalVnd || 0;
-    if (!ref || !amount) {
-      this.notification.info('Đang chờ khởi tạo thông tin thanh toán...', 'Thông báo');
-      return;
-    }
-
-    this.isCheckingPayment.set(true);
-    this.paymentService.simulateSepayWebhook(ref, amount).subscribe({
-      next: () => {
-        this.isCheckingPayment.set(false);
-        this.clearTimer();
-        this.clearPolling();
-        this.currentStep.set('success');
-        this.cartService.loadCart();
-        this.notification.success('Hệ thống đã tự động duyệt thanh toán đơn hàng thành công!', 'Giao dịch hoàn tất');
-      },
-      error: (err) => {
-        this.isCheckingPayment.set(false);
-        this.notification.error('Không thể xác nhận thanh toán tự động: ' + (err.message || 'Lỗi server'), 'Lỗi');
-      }
-    });
-  }
-
   ngOnDestroy(): void {
     this.clearTimer();
-    this.clearPolling();
   }
 }

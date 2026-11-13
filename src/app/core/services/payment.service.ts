@@ -9,45 +9,16 @@ import {
   PaymentTransactionResponse,
   ProviderResultSummary,
   MockExpiredOrderResponse,
-  SepayConfig
 } from '../../shared/models/payment.model';
 
 export type PaymentInitiation = PaymentInitiationResponse;
 export type OrderPaymentStatus = OrderPaymentResponse;
-export type { SepayConfig };
 
 @Injectable({
   providedIn: 'root'
 })
 export class PaymentService {
   private readonly paymentApi = inject(PaymentApiService);
-
-  readonly sepayConfig: SepayConfig = {
-    bankName: 'VietinBank',
-    accountNumber: '0934853814',
-    accountName: 'VO HOANG VU'
-  };
-
-  /**
-   * Sinh link ảnh QR VietQR chuẩn SePay
-   */
-  generateSepayQrUrl(amount: number, transferCode: string): string {
-    const encodedDes = encodeURIComponent(transferCode);
-    const encodedName = encodeURIComponent(this.sepayConfig.accountName);
-    return `https://qr.sepay.vn/img?bank=${this.sepayConfig.bankName}&acc=${this.sepayConfig.accountNumber}&template=compact&amount=${amount}&des=${encodedDes}&accountName=${encodedName}`;
-  }
-
-  /**
-   * Tạo mã tham chiếu SePay dạng KTB + 8 ký tự hex/alphanumeric khớp với Regex KTB[A-Z0-9]{8}
-   */
-  generateTransferCode(seed?: string): string {
-    if (seed) {
-      const clean = seed.replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase().padStart(8, '0');
-      return `KTB${clean}`;
-    }
-    const rand = Math.random().toString(36).substring(2, 10).toUpperCase().padEnd(8, '9');
-    return `KTB${rand}`;
-  }
 
   /**
    * Khởi tạo thanh toán với Backend (POST /payments/orders/:orderId/initiate)
@@ -106,13 +77,6 @@ export class PaymentService {
    */
   createPayosCheckout(orderId: string) {
     return this.paymentApi.createPayosCheckout(orderId);
-  }
-
-  /**
-   * [DEV/TEST] Kích hoạt giả lập webhook SePay trực tiếp để duyệt đơn tức thì (Không cần Tunnel / Ngrok)
-   */
-  simulateSepayWebhook(reference: string, amountVnd: number): Observable<any> {
-    return this.paymentApi.simulateSepayWebhook(reference, amountVnd);
   }
 
   /**
