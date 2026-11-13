@@ -54,18 +54,63 @@ export class CartService {
 
   readonly uniqueVendorsCount = computed<number>(() => this.vendorGroups().length);
 
-  // Financials
+  // Selected Items Filtered
+  readonly selectedItems = computed<CartItem[]>(() => {
+    const ids = this.selectedItemIds();
+    return this.items().filter(item => ids.has(item.id));
+  });
+
+  // Group by Vendor for selected items
+  readonly selectedVendorGroups = computed<CartVendorGroup[]>(() => {
+    const map = new Map<string, CartVendorGroup>();
+    for (const item of this.selectedItems()) {
+      const vId = item.vendor?.id || 'unknown';
+      const vName = item.vendor?.displayName || 'Nhà cung cấp';
+      if (!map.has(vId)) {
+        map.set(vId, {
+          vendorId: vId,
+          vendorDisplayName: vName,
+          items: [],
+          subtotalVnd: 0,
+          hasInvalidItems: false
+        });
+      }
+      const g = map.get(vId)!;
+      g.items.push(item);
+      g.subtotalVnd += item.lineSubtotalVnd;
+      if (!item.isValidForCheckout) {
+        g.hasInvalidItems = true;
+      }
+    }
+    return Array.from(map.values());
+  });
+
+  readonly selectedUniqueVendorsCount = computed<number>(() => this.selectedVendorGroups().length);
+
+  // Financials for all items
   readonly subtotal = computed<number>(() => {
     return this.items().reduce((sum, item) => sum + item.lineSubtotalVnd, 0);
   });
 
-  // Phí ship ước tính theo Module 4: 30,000 VND / nhóm nhà cung cấp
   readonly totalShippingFee = computed<number>(() => {
     return this.uniqueVendorsCount() * 30000;
   });
 
   readonly grandTotal = computed<number>(() => {
     return this.subtotal() + this.totalShippingFee();
+  });
+
+  // Financials for selected items
+  readonly selectedSubtotal = computed<number>(() => {
+    return this.selectedItems().reduce((sum, item) => sum + item.lineSubtotalVnd, 0);
+  });
+
+  readonly selectedShippingFee = computed<number>(() => {
+    return this.selectedUniqueVendorsCount() * 30000;
+  });
+
+  readonly selectedGrandTotal = computed<number>(() => {
+    return this.selectedSubtotal() + this.selectedShippingFee();
   });
 
   // Validation status
@@ -133,14 +178,18 @@ export class CartService {
     });
   }
 
-  updateQuantity(itemId: string, quantity: number): void {
-    if (quantity <= 0) {
+  updateQuantity(itemId: string, quantity: number | null | undefined): void {
+    if (quantity == null || isNaN(Number(quantity))) {
+      return;
+    }
+    const num = Number(quantity);
+    if (num <= 0) {
       this.removeItem(itemId);
       return;
     }
 
     this.isLoading.set(true);
-    this.cartApi.updateItem(itemId, { quantity }).subscribe({
+    this.cartApi.updateItem(itemId, { quantity: num }).subscribe({
       next: (updatedCart) => {
         this.cart.set(updatedCart);
         this.isLoading.set(false);
@@ -213,5 +262,10 @@ export class CartService {
 
   getSelectedCartItemIds(): string[] {
     return Array.from(this.selectedItemIds());
+  }
+
+  selectValidItems(): void {
+    const valid = new Set(this.items().filter(i => i.isValidForCheckout).map(i => i.id));
+    this.selectedItemIds.set(valid);
   }
 }

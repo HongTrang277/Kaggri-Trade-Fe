@@ -98,9 +98,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.paymentMethods.set(methods);
     });
 
-    // If cart is empty, notify
+    // If cart is empty, notify; if items exist but none selected, select valid ones
     if (this.cartService.items().length === 0) {
       this.cartService.loadCart();
+    } else if (this.cartService.selectedItemIds().size === 0) {
+      this.cartService.selectValidItems();
     }
   }
 
@@ -121,7 +123,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
 
     const selectedIds = this.cartService.getSelectedCartItemIds();
-    const cartItemIds = selectedIds.length > 0 ? selectedIds : undefined;
+    if (selectedIds.length === 0) {
+      this.notification.warning('Vui lòng chọn ít nhất 1 sản phẩm hợp lệ trong giỏ hàng để tạo báo giá.', 'Chưa chọn sản phẩm');
+      return;
+    }
+    const cartItemIds = selectedIds;
 
     this.isLoadingQuotes.set(true);
     this.checkoutApi.createPreview({
@@ -180,11 +186,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     // Gọi Module 5 Backend tạo ParentOrder từ quote
     this.orderService.createOrder(quote.id).subscribe({
       next: (order) => {
-        this.isCreatingOrder.set(false);
         this.createdOrder.set(order);
 
         // Trường hợp đơn PREORDER chờ NCC xác nhận nguồn cung (quy tắc 24h All-or-Nothing)
         if (order.status === 'AWAITING_VENDOR_CONFIRMATION') {
+          this.isCreatingOrder.set(false);
           this.currentStep.set('success');
           this.notification.info(
             `Đơn đặt trước #${order.orderNumber} đã gửi tới các Nhà cung cấp để xác nhận nguồn hàng (thời hạn 24h).`,
@@ -193,33 +199,33 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           return;
         }
 
-        // Đơn IN_STOCK hoặc READY_FOR_PAYMENT: Kích hoạt thanh toán VietQR SePay
-        const refCode = this.paymentService.generateTransferCode(order.id);
-        this.paymentReference.set(refCode);
-        this.bankName.set(this.paymentService.sepayConfig.bankName);
-        this.accountNumber.set(this.paymentService.sepayConfig.accountNumber);
-        this.accountName.set(this.paymentService.sepayConfig.accountName);
-        this.sepayQrUrl.set(this.paymentService.generateSepayQrUrl(order.totalVnd, refCode));
+        // Cập nhật lại giỏ hàng vì sản phẩm đã mua đã được xóa khỏi giỏ
+        this.cartService.loadCart();
 
-        this.currentStep.set('payment_processing');
+        // Kích hoạt ngay liên kết thanh toán PayOS (VietQR) và chuyển thẳng tới trang PayOS
+        this.notification.info('Đang kết nối cổng thanh toán PayOS (VietQR)...', 'Chuyển hướng');
 
-        // Khởi tạo thanh toán phía backend (Module 6)
-        this.paymentService.initiatePayment(order.id).subscribe(res => {
-          if (res) {
-            this.currentPaymentId.set(res.paymentId);
-            this.currentAttemptId.set(res.attemptId);
-            if (res.qrCodeUrl) this.sepayQrUrl.set(res.qrCodeUrl);
-            if (res.paymentReference) this.paymentReference.set(res.paymentReference);
-            if (res.bankName) this.bankName.set(res.bankName);
-            if (res.accountNumber) this.accountNumber.set(res.accountNumber);
-            if (res.accountName) this.accountName.set(res.accountName);
+        this.paymentService.createPayosCheckout(order.id).subscribe({
+          next: (res) => {
+            this.isCreatingOrder.set(false);
+            if (res && res.checkoutUrl) {
+              window.location.href = res.checkoutUrl;
+            } else {
+              this.notification.error('Không nhận được link thanh toán từ PayOS.', 'Lỗi PayOS');
+              this.router.navigate(['/buyer/orders']);
+            }
+          },
+          error: (err) => {
+            this.isCreatingOrder.set(false);
+            const msg = err.error?.error?.message || err.message || 'Lỗi kết nối PayOS';
+            this.notification.error(msg, 'Lỗi PayOS');
+            this.router.navigate(['/buyer/orders']);
           }
         });
-
-        this.startPaymentPolling(order.id);
       },
       error: (err) => {
         this.isCreatingOrder.set(false);
+        this.notification.error(err?.error?.message || 'Không thể tạo đơn hàng.', 'Lỗi tạo đơn');
       }
     });
   }
@@ -293,21 +299,34 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     });
   }
 
-  simulateDevPayment(): void {
-    const attemptId = this.currentAttemptId();
-    if (!attemptId) {
-      this.notification.info('Đang chờ khởi tạo lần thử thanh toán từ hệ thống...', 'Thông báo');
+  payWithPayos(): void {
+    const orderId = this.createdOrder()?.id;
+    if (!orderId) {
+      this.notification.info('Đang chờ khởi tạo đơn hàng...', 'Thông báo');
       return;
     }
-    this.paymentService.resolveMockPayment(attemptId, 'SUCCESS').subscribe(res => {
-      if (res && (res.outcome === 'CAPTURED' || res.orderPaymentStatus === 'PAID')) {
-        this.notification.success('Mô phỏng thanh toán thành công (Module 6)!', 'Thành công');
-        this.confirmPaymentReceived(true);
-      } else {
-        this.notification.info('Đã gửi tín hiệu mô phỏng thanh toán thành công.', 'Thông báo');
-        this.checkPaymentNow();
+
+    this.isCheckingPayment.set(true);
+    this.paymentService.createPayosCheckout(orderId).subscribe({
+      next: (res) => {
+        this.isCheckingPayment.set(false);
+        if (res && res.checkoutUrl) {
+          this.notification.info('Đang chuyển hướng sang cổng thanh toán PayOS...', 'Chuyển hướng');
+          window.location.href = res.checkoutUrl;
+        } else {
+          this.notification.error('Không nhận được link thanh toán từ PayOS', 'Lỗi');
+        }
+      },
+      error: (err) => {
+        this.isCheckingPayment.set(false);
+        const msg = err.error?.error?.message || err.message || 'Lỗi kết nối PayOS';
+        this.notification.error(msg, 'Lỗi PayOS');
       }
     });
+  }
+
+  simulateDevPayment(): void {
+    this.confirmPaymentReceived(false);
   }
 
   cancelPayment(): void {
@@ -321,14 +340,37 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   confirmPaymentReceived(fromWebhook = false): void {
-    this.clearTimer();
-    this.clearPolling();
-    this.currentStep.set('success');
     if (fromWebhook) {
+      this.clearTimer();
+      this.clearPolling();
+      this.currentStep.set('success');
+      this.cartService.loadCart();
       this.notification.success('SePay đã xác nhận thanh toán báo giá thành công!', 'Giao dịch hoàn tất');
-    } else {
-      this.notification.success('Thanh toán báo giá thành công qua VietQR!', 'Giao dịch thành công');
+      return;
     }
+
+    const ref = this.paymentReference();
+    const amount = this.activeQuote()?.totalVnd || 0;
+    if (!ref || !amount) {
+      this.notification.info('Đang chờ khởi tạo thông tin thanh toán...', 'Thông báo');
+      return;
+    }
+
+    this.isCheckingPayment.set(true);
+    this.paymentService.simulateSepayWebhook(ref, amount).subscribe({
+      next: () => {
+        this.isCheckingPayment.set(false);
+        this.clearTimer();
+        this.clearPolling();
+        this.currentStep.set('success');
+        this.cartService.loadCart();
+        this.notification.success('Hệ thống đã tự động duyệt thanh toán đơn hàng thành công!', 'Giao dịch hoàn tất');
+      },
+      error: (err) => {
+        this.isCheckingPayment.set(false);
+        this.notification.error('Không thể xác nhận thanh toán tự động: ' + (err.message || 'Lỗi server'), 'Lỗi');
+      }
+    });
   }
 
   ngOnDestroy(): void {

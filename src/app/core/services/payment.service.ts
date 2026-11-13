@@ -102,6 +102,20 @@ export class PaymentService {
   }
 
   /**
+   * [PayOS] Tạo link thanh toán PayOS VietQR
+   */
+  createPayosCheckout(orderId: string) {
+    return this.paymentApi.createPayosCheckout(orderId);
+  }
+
+  /**
+   * [DEV/TEST] Kích hoạt giả lập webhook SePay trực tiếp để duyệt đơn tức thì (Không cần Tunnel / Ngrok)
+   */
+  simulateSepayWebhook(reference: string, amountVnd: number): Observable<any> {
+    return this.paymentApi.simulateSepayWebhook(reference, amountVnd);
+  }
+
+  /**
    * [DEV/TEST] Đưa đơn về hết hạn ngay để test (Module 6 test flow)
    */
   expireOrderNow(orderId: string): Observable<MockExpiredOrderResponse | null> {

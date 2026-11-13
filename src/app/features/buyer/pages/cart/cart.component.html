@@ -154,8 +154,9 @@
                       </button>
                       <input
                         type="number"
-                        [ngModel]="item.quantity"
-                        (ngModelChange)="cartService.updateQuantity(item.id, $event)"
+                        [value]="item.quantity"
+                        (change)="onQuantityChange(item.id, $any($event.target).value)"
+                        (keydown.enter)="$any($event.target).blur()"
                         class="w-16 text-center font-bold text-xs text-[#08492d] bg-white border-x border-[#bbd2c2] py-1.5 focus:outline-none"
                       />
                       <button
@@ -196,7 +197,7 @@
                       </svg>
                       <div class="flex-1">
                         @for (issue of item.validationIssues; track issue) {
-                          <span class="block font-medium">{{ issue }}</span>
+                          <span class="block font-medium">{{ getIssueMessage(issue, item) }}</span>
                         }
                       </div>
                     </div>
@@ -231,28 +232,28 @@
 
           <div class="space-y-3 text-xs">
             <div class="flex items-center justify-between text-stone-600">
-              <span>Số lượng Nhà cung cấp:</span>
-              <strong class="text-stone-900 font-bold">{{ cartService.uniqueVendorsCount() }}</strong>
+              <span>Nhà cung cấp đã chọn:</span>
+              <strong class="text-stone-900 font-bold">{{ cartService.selectedUniqueVendorsCount() }}/{{ cartService.uniqueVendorsCount() }}</strong>
             </div>
 
             <div class="flex items-center justify-between text-stone-600">
-              <span>Tổng số lượng sản phẩm:</span>
-              <strong class="text-stone-900 font-bold">{{ cartService.totalItemsCount() | numberDot }} món</strong>
+              <span>Sản phẩm đã chọn:</span>
+              <strong class="text-stone-900 font-bold">{{ cartService.selectedItems().length }}/{{ cartService.items().length }} món</strong>
             </div>
 
             <div class="flex items-center justify-between text-stone-600">
-              <span>Tiền hàng tạm tính:</span>
-              <strong class="text-stone-900 font-bold">{{ cartService.subtotal() | price }}</strong>
+              <span>Tiền hàng đã chọn:</span>
+              <strong class="text-stone-900 font-bold">{{ cartService.selectedSubtotal() | price }}</strong>
             </div>
 
             <div class="flex items-center justify-between text-stone-600">
               <span>Ước tính phí vận chuyển xe lạnh:</span>
-              <strong class="text-stone-900 font-bold">{{ cartService.totalShippingFee() | price }}</strong>
+              <strong class="text-stone-900 font-bold">{{ cartService.selectedShippingFee() | price }}</strong>
             </div>
 
             <div class="pt-3 border-t border-[#edf1ea] flex items-center justify-between text-sm font-extrabold">
               <span class="text-emerald-950">Tổng thanh toán dự kiến:</span>
-              <strong class="text-xl text-[#0d623b]">{{ cartService.grandTotal() | price }}</strong>
+              <strong class="text-xl text-[#0d623b]">{{ cartService.selectedGrandTotal() | price }}</strong>
             </div>
           </div>
 

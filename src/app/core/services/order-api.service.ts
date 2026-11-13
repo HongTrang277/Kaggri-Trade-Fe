@@ -33,7 +33,11 @@ export class OrderApiService {
    * POST /api/v1/orders
    */
   createOrder(checkoutQuoteId: string, idempotencyKey?: string): Observable<ParentOrder> {
-    const key = idempotencyKey || crypto.randomUUID();
+    const key =
+      idempotencyKey ||
+      (typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : 'idemp-' + Math.random().toString(36).substring(2) + Date.now().toString(36));
     const headers = { 'Idempotency-Key': key };
 
     return this.http.post<ApiResponse<ParentOrder>>(

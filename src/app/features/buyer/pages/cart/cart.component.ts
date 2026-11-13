@@ -33,6 +33,35 @@ export class CartComponent {
     );
   }
 
+  onQuantityChange(itemId: string, rawVal: any): void {
+    const val = Number(rawVal);
+    if (isNaN(val) || val <= 0) {
+      this.notification.warning('Số lượng phải lớn hơn 0.', 'Số lượng không hợp lệ');
+      this.cartService.loadCart();
+      return;
+    }
+    this.cartService.updateQuantity(itemId, val);
+  }
+
+  getIssueMessage(issue: string, item: any): string {
+    switch (issue) {
+      case 'MINIMUM_ORDER_QUANTITY_NOT_MET':
+        return `Chưa đạt số lượng đặt hàng tối thiểu (MOQ: ${item.minimumOrderQuantity} ${item.saleUnit})`;
+      case 'INSUFFICIENT_STOCK_AND_PREORDER_DISABLED':
+        return `Tồn kho không đủ (chỉ còn ${item.availableQuantity} ${item.saleUnit}) và sản phẩm không hỗ trợ đặt trước`;
+      case 'INVALID_UNIT_PRECISION':
+        return `Số lượng chưa đúng quy cách đơn vị bán (${item.saleUnit} yêu cầu số lượng nguyên hoặc tối đa 3 số thập phân đối với KG)`;
+      case 'VENDOR_NOT_ELIGIBLE':
+        return 'Nhà cung cấp hiện chưa đủ điều kiện mở bán';
+      case 'PRODUCT_NOT_AVAILABLE':
+        return 'Sản phẩm hiện không còn khả dụng trên sàn';
+      case 'CATEGORY_INACTIVE':
+        return 'Danh mục của sản phẩm này đã tạm ngưng';
+      default:
+        return issue;
+    }
+  }
+
   proceedToCheckout(): void {
     if (this.cartService.items().length === 0) {
       this.notification.warning('Giỏ hàng của bạn đang trống. Vui lòng chọn sản phẩm.', 'Giỏ hàng trống');

@@ -39,7 +39,11 @@ export class PaymentApiService {
    * POST /api/v1/payments/orders/:orderId/initiate
    */
   initiatePayment(orderId: string, idempotencyKey?: string): Observable<PaymentInitiationResponse> {
-    const key = idempotencyKey || crypto.randomUUID();
+    const key =
+      idempotencyKey ||
+      (typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : 'idemp-' + Math.random().toString(36).substring(2) + Date.now().toString(36));
     const headers = { 'Idempotency-Key': key };
 
     return this.http.post<ApiResponse<PaymentInitiationResponse>>(
@@ -180,6 +184,46 @@ export class PaymentApiService {
       `${this.baseUrl}/admin/payments/refunds/${refundId}/retry`,
       {}
     ).pipe(
+      map(res => res.data)
+    );
+  }
+
+  /**
+   * [PayOS] Tạo link thanh toán PayOS VietQR (Tự động Return URL khi thanh toán xong)
+   * POST /api/v1/payments/payos/orders/:orderId/checkout
+   */
+  createPayosCheckout(orderId: string): Observable<{
+    orderId: string;
+    orderCode: number;
+    checkoutUrl: string;
+    qrCode: string;
+    accountNumber: string;
+    accountName: string;
+    amount: number;
+    description: string;
+  }> {
+    return this.http.post<ApiResponse<any>>(
+      `${this.baseUrl}/payments/payos/orders/${orderId}/checkout`,
+      {}
+    ).pipe(map(res => res.data));
+  }
+
+  /**
+   * [DEV/TEST] Kích hoạt giả lập webhook SePay trực tiếp để duyệt đơn tức thì (Không cần Tunnel / Ngrok)
+   * POST /api/v1/payments/sepay/webhook
+   */
+  simulateSepayWebhook(reference: string, amountVnd: number): Observable<any> {
+    const payload = {
+      id: Math.floor(Math.random() * 10000000),
+      gateway: 'VietinBank',
+      transactionDate: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      accountNumber: '0934853814',
+      amountIn: amountVnd,
+      code: reference,
+      transactionContent: `Chuyen khoan ${reference}`,
+      referenceNumber: `FT${Date.now()}`
+    };
+    return this.http.post<ApiResponse<any>>(`${this.baseUrl}/payments/sepay/webhook`, payload).pipe(
       map(res => res.data)
     );
   }

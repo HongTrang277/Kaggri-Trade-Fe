@@ -20,11 +20,13 @@
           Xem Trước Báo Giá & Thanh Toán (Module 4)
         </h1>
         <p class="text-xs text-stone-500 mt-1">
-          Hệ thống đối chiếu dữ liệu tồn kho, đơn giá phê duyệt và phân nhóm theo từng Nhà cung cấp từ cơ sở dữ liệu sàn Kaggri.
+          Hệ thống đối chiếu dữ liệu tồn kho, đơn giá phê duyệt và phân nhóm theo từng Nhà cung cấp từ cơ sở dữ liệu sàn
+          Kaggri.
         </p>
       </div>
 
-      <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold">
+      <div
+        class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold">
         <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
         <span>Phí ship chuẩn: 30.000 ₫ / Nhà cung cấp</span>
       </div>
@@ -84,13 +86,15 @@
 
             <div class="sm:col-span-2">
               <label class="block text-stone-600 font-medium">Địa chỉ chi tiết (Số nhà, tên đường, kho bãi) *</label>
-              <input type="text" [(ngModel)]="deliveryAddress.addressLine" placeholder="Ví dụ: 128 Đường số 7, Cửa kho lạnh số 2"
+              <input type="text" [(ngModel)]="deliveryAddress.addressLine"
+                placeholder="Ví dụ: 128 Đường số 7, Cửa kho lạnh số 2"
                 class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
             </div>
 
             <div class="sm:col-span-2">
               <label class="block text-stone-600 font-medium">Ghi chú giao hàng</label>
-              <input type="text" [(ngModel)]="deliveryAddress.deliveryNote" placeholder="Ví dụ: Gọi trước khi giao 15 phút, ưu tiên bốc dỡ sáng sớm"
+              <input type="text" [(ngModel)]="deliveryAddress.deliveryNote"
+                placeholder="Ví dụ: Gọi trước khi giao 15 phút, ưu tiên bốc dỡ sáng sớm"
                 class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
             </div>
           </div>
@@ -147,7 +151,8 @@
         <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 space-y-4 shadow-xs">
           <div class="pb-3 border-b border-[#edf1ea]">
             <h3 class="text-sm font-extrabold text-[#08492d]">Phương thức thanh toán B2B</h3>
-            <p class="text-xs text-stone-500 mt-0.5">Tiền ký quỹ an toàn tại Kaggri Escrow, giải ngân sau khi nghiệm thu.</p>
+            <p class="text-xs text-stone-500 mt-0.5">Tiền ký quỹ an toàn tại Kaggri Escrow, giải ngân sau khi nghiệm
+              thu.</p>
           </div>
 
           <div class="space-y-3">
@@ -162,15 +167,18 @@
                 <div class="flex items-center gap-2">
                   <strong class="text-xs font-bold text-emerald-950">{{ method.title }}</strong>
                   @if (method.badge) {
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">{{ method.badge }}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">{{
+                    method.badge }}</span>
                   }
                 </div>
                 <p class="text-xs text-stone-500 mt-1">{{ method.description }}</p>
-                @if (selectedMethod() === method.id && (method.id === 'vietqr' || method.id === 'escrow_bank_transfer')) {
-                  <div class="mt-2.5 p-2.5 bg-emerald-50 rounded-xl border border-emerald-200/80 text-[11px] text-[#0d623b] flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>Mã VietQR động SePay (VietinBank 0934853814) tự động điền tiền & nội dung sẽ xuất hiện sau khi xác nhận báo giá.</span>
-                  </div>
+                @if (selectedMethod() === method.id && (method.id === 'vietqr' || method.id === 'escrow_bank_transfer'))
+                {
+                <div
+                  class="mt-2.5 p-2.5 bg-emerald-50 rounded-xl border border-emerald-200/80 text-[11px] text-[#0d623b] flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Mã VietQR động PayOS (MB Bank) tự động điền tiền & nội dung sẽ xuất hiện khi thanh toán.</span>
+                </div>
                 }
               </div>
             </label>
@@ -188,7 +196,7 @@
           </h3>
 
           <div class="space-y-4 max-h-72 overflow-y-auto pr-1">
-            @for (group of cartService.vendorGroups(); track group.vendorId) {
+            @for (group of cartService.selectedVendorGroups(); track group.vendorId) {
             <div class="p-3 bg-[#fbfaf6] rounded-2xl border border-[#dce9e0]/80 space-y-2 text-xs">
               <div class="flex items-center justify-between font-bold text-[#08492d]">
                 <span>{{ group.vendorDisplayName }}</span>
@@ -199,7 +207,8 @@
                 <div class="py-1.5 flex items-center justify-between text-stone-600">
                   <div class="truncate max-w-[200px]">
                     <span class="font-medium text-stone-800">{{ item.productName }}</span>
-                    <span class="text-[11px] text-stone-400 block">({{ item.quantity | numberDot }} {{ item.saleUnit }})</span>
+                    <span class="text-[11px] text-stone-400 block">({{ item.quantity | numberDot }} {{ item.saleUnit
+                      }})</span>
                   </div>
                   <strong class="text-emerald-950 font-bold font-mono">{{ item.lineSubtotalVnd | price }}</strong>
                 </div>
@@ -216,33 +225,36 @@
           <!-- Total Breakdown -->
           <div class="space-y-2.5 text-xs pt-3 border-t border-[#edf1ea]">
             <div class="flex justify-between text-stone-600">
-              <span>Tiền hàng tổng cộng:</span>
-              <strong class="text-stone-900 font-bold font-mono">{{ cartService.subtotal() | price }}</strong>
+              <span>Tiền hàng đã chọn:</span>
+              <strong class="text-stone-900 font-bold font-mono">{{ cartService.selectedSubtotal() | price }}</strong>
             </div>
             <div class="flex justify-between text-stone-600">
               <span>Phí vận chuyển giao kho ước tính:</span>
-              <strong class="text-stone-900 font-bold font-mono">{{ cartService.totalShippingFee() | price }}</strong>
+              <strong class="text-stone-900 font-bold font-mono">{{ cartService.selectedShippingFee() | price }}</strong>
             </div>
             <div class="pt-2 border-t border-[#edf1ea] flex justify-between text-sm font-extrabold">
               <span class="text-emerald-950">Tổng thanh toán dự kiến:</span>
-              <strong class="text-xl text-[#0d623b] font-mono">{{ cartService.grandTotal() | price }}</strong>
+              <strong class="text-xl text-[#0d623b] font-mono">{{ cartService.selectedGrandTotal() | price }}</strong>
             </div>
           </div>
 
           <!-- Submit CTA: Module 4 Preview Quote -->
-          <button type="button" (click)="onCreatePreview()" [disabled]="isLoadingQuotes() || cartService.items().length === 0"
+          <button type="button" (click)="onCreatePreview()"
+            [disabled]="isLoadingQuotes() || cartService.selectedItems().length === 0"
             class="w-full py-4 px-4 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white font-bold text-sm text-center shadow-lg shadow-emerald-950/10 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50">
             @if (isLoadingQuotes()) {
-              <svg class="w-4 h-4 animate-spin text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              <span>Đang tạo báo giá từ server...</span>
+            <svg class="w-4 h-4 animate-spin text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+              </path>
+            </svg>
+            <span>Đang tạo báo giá từ server...</span>
             } @else {
-              <span>Tạo Báo Giá Xem Trước (Checkout Preview)</span>
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-              </svg>
+            <span>Tạo Báo Giá Xem Trước (Checkout Preview)</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
             }
           </button>
 
@@ -265,29 +277,34 @@
 
     <!-- Top Card Header & Countdown -->
     <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 sm:p-8 shadow-xl space-y-6">
-      
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#edf1ea]">
+
+      <div
+        class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#edf1ea]">
         <div>
           <div class="flex items-center gap-2">
-            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase">
+            <span
+              class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase">
               Báo giá thanh toán chính thức (Checkout Quote)
             </span>
             @if (quotes().length > 1) {
-              <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">
-                Tự động tách {{ quotes().length }} báo giá
-              </span>
+            <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">
+              Tự động tách {{ quotes().length }} báo giá
+            </span>
             }
           </div>
           <h2 class="text-xl font-extrabold text-[#08492d] mt-1">
             Chi Tiết Báo Giá Xem Trước Thanh Toán
           </h2>
-          <p class="text-xs text-stone-500">Mã Báo Giá (Quote ID): <strong class="font-mono text-stone-800">{{ activeQuote()?.id }}</strong></p>
+          <p class="text-xs text-stone-500">Mã Báo Giá (Quote ID): <strong class="font-mono text-stone-800">{{
+              activeQuote()?.id }}</strong></p>
         </div>
 
         <!-- 15-Minute TTL Countdown Timer (Module 4) -->
-        <div class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
+        <div
+          class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
           <svg class="w-4 h-4 text-amber-600 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span>Hiệu lực báo giá: {{ formattedTimeLeft }}</span>
         </div>
@@ -295,141 +312,137 @@
 
       <!-- If Mixed Quotes (IN_STOCK and PREORDER), show Selector Tabs -->
       @if (quotes().length > 1) {
-        <div class="flex items-center gap-2 p-1.5 bg-[#fbfaf6] rounded-2xl border border-[#dce9e0]">
-          @for (q of quotes(); track q.id; let idx = $index) {
-            <button
-              type="button"
-              (click)="selectedQuoteIndex.set(idx)"
-              [class.bg-white]="selectedQuoteIndex() === idx"
-              [class.text-[#08492d]]="selectedQuoteIndex() === idx"
-              [class.shadow-xs]="selectedQuoteIndex() === idx"
-              [class.font-bold]="selectedQuoteIndex() === idx"
-              [class.text-stone-500]="selectedQuoteIndex() !== idx"
-              class="flex-1 py-2 px-3 rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-2"
-            >
-              @if (q.checkoutType === 'IN_STOCK') {
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>Báo giá Hàng có sẵn (IN_STOCK)</span>
-              } @else {
-                <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                <span>Báo giá Đặt trước (PREORDER)</span>
-              }
-              <strong class="font-mono">{{ q.totalVnd | price }}</strong>
-            </button>
+      <div class="flex items-center gap-2 p-1.5 bg-[#fbfaf6] rounded-2xl border border-[#dce9e0]">
+        @for (q of quotes(); track q.id; let idx = $index) {
+        <button type="button" (click)="selectedQuoteIndex.set(idx)" [class.bg-white]="selectedQuoteIndex() === idx"
+          [class.text-[#08492d]]="selectedQuoteIndex() === idx" [class.shadow-xs]="selectedQuoteIndex() === idx"
+          [class.font-bold]="selectedQuoteIndex() === idx" [class.text-stone-500]="selectedQuoteIndex() !== idx"
+          class="flex-1 py-2 px-3 rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-2">
+          @if (q.checkoutType === 'IN_STOCK') {
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>Báo giá Hàng có sẵn (IN_STOCK)</span>
+          } @else {
+          <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+          <span>Báo giá Đặt trước (PREORDER)</span>
           }
-        </div>
+          <strong class="font-mono">{{ q.totalVnd | price }}</strong>
+        </button>
+        }
+      </div>
       }
 
       @if (activeQuote(); as quote) {
-        <!-- Quote Summary Header Box -->
-        <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-          <div>
-            <span class="text-stone-400 block font-medium">Loại đơn hàng:</span>
-            <strong class="text-sm font-extrabold" [class.text-emerald-800]="quote.checkoutType === 'IN_STOCK'" [class.text-blue-800]="quote.checkoutType === 'PREORDER'">
-              {{ quote.checkoutType === 'IN_STOCK' ? 'Hàng có sẵn tại kho (Giao ngay)' : 'Hàng đặt trước (Thu hoạch giao sau)' }}
-            </strong>
-          </div>
-          <div>
-            <span class="text-stone-400 block font-medium">Địa chỉ giao nhận:</span>
-            <strong class="text-stone-800 block truncate" [title]="quote.deliveryAddress.addressLine + ', ' + quote.deliveryAddress.ward + ', ' + quote.deliveryAddress.province">
-              {{ quote.deliveryAddress.recipientName }} • {{ quote.deliveryAddress.recipientPhone }}
-            </strong>
-            <span class="text-[11px] text-stone-500 truncate block">{{ quote.deliveryAddress.addressLine }}, {{ quote.deliveryAddress.province }}</span>
-          </div>
-          <div>
-            <span class="text-stone-400 block font-medium">Tổng giá trị báo giá:</span>
-            <strong class="text-base font-black text-[#0d623b] font-mono">{{ quote.totalVnd | price }}</strong>
-          </div>
+      <!-- Quote Summary Header Box -->
+      <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+        <div>
+          <span class="text-stone-400 block font-medium">Loại đơn hàng:</span>
+          <strong class="text-sm font-extrabold" [class.text-emerald-800]="quote.checkoutType === 'IN_STOCK'"
+            [class.text-blue-800]="quote.checkoutType === 'PREORDER'">
+            {{ quote.checkoutType === 'IN_STOCK' ? 'Hàng có sẵn tại kho (Giao ngay)' : 'Hàng đặt trước (Thu hoạch giao
+            sau)' }}
+          </strong>
         </div>
+        <div>
+          <span class="text-stone-400 block font-medium">Địa chỉ giao nhận:</span>
+          <strong class="text-stone-800 block truncate"
+            [title]="quote.deliveryAddress.addressLine + ', ' + quote.deliveryAddress.ward + ', ' + quote.deliveryAddress.province">
+            {{ quote.deliveryAddress.recipientName }} • {{ quote.deliveryAddress.recipientPhone }}
+          </strong>
+          <span class="text-[11px] text-stone-500 truncate block">{{ quote.deliveryAddress.addressLine }}, {{
+            quote.deliveryAddress.province }}</span>
+        </div>
+        <div>
+          <span class="text-stone-400 block font-medium">Tổng giá trị báo giá:</span>
+          <strong class="text-base font-black text-[#0d623b] font-mono">{{ quote.totalVnd | price }}</strong>
+        </div>
+      </div>
 
-        <!-- Vendor Groups Breakdown -->
-        <div class="space-y-4">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">
-            Phân bổ theo Nhà cung cấp & Snapshot sản phẩm
-          </h4>
+      <!-- Vendor Groups Breakdown -->
+      <div class="space-y-4">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">
+          Phân bổ theo Nhà cung cấp & Snapshot sản phẩm
+        </h4>
 
-          @for (group of quote.vendorGroups; track group.id) {
-            <div class="p-4 rounded-2xl border border-[#dce9e0] bg-white space-y-3">
-              <div class="flex items-center justify-between pb-2 border-b border-[#edf1ea]">
-                <div class="flex items-center gap-2">
-                  <strong class="text-xs font-bold text-[#08492d]">{{ group.vendorDisplayName }}</strong>
-                  <span class="text-[10px] text-stone-400 font-mono">ID: {{ group.vendorId }}</span>
-                </div>
-                <div class="text-xs text-stone-500">
-                  Phí ship: <strong class="text-stone-800 font-mono">{{ group.shippingFeeVnd | price }}</strong>
-                </div>
+        @for (group of quote.vendorGroups; track group.id) {
+        <div class="p-4 rounded-2xl border border-[#dce9e0] bg-white space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-[#edf1ea]">
+            <div class="flex items-center gap-2">
+              <strong class="text-xs font-bold text-[#08492d]">{{ group.vendorDisplayName }}</strong>
+              <span class="text-[10px] text-stone-400 font-mono">ID: {{ group.vendorId }}</span>
+            </div>
+            <div class="text-xs text-stone-500">
+              Phí ship: <strong class="text-stone-800 font-mono">{{ group.shippingFeeVnd | price }}</strong>
+            </div>
+          </div>
+
+          <!-- Item snapshot table -->
+          <div class="divide-y divide-[#edf1ea]">
+            @for (item of group.items; track item.id) {
+            <div class="py-2 flex items-center justify-between text-xs">
+              <div>
+                <strong class="font-bold text-stone-900 block">{{ item.productNameSnapshot }}</strong>
+                <span class="text-[11px] text-stone-400 font-mono">
+                  Đơn vị: {{ item.saleUnitSnapshot }} • Đơn giá: {{ item.unitPriceVnd | price }} • MOQ: {{
+                  item.minimumOrderQuantitySnapshot }}
+                </span>
               </div>
-
-              <!-- Item snapshot table -->
-              <div class="divide-y divide-[#edf1ea]">
-                @for (item of group.items; track item.id) {
-                  <div class="py-2 flex items-center justify-between text-xs">
-                    <div>
-                      <strong class="font-bold text-stone-900 block">{{ item.productNameSnapshot }}</strong>
-                      <span class="text-[11px] text-stone-400 font-mono">
-                        Đơn vị: {{ item.saleUnitSnapshot }} • Đơn giá: {{ item.unitPriceVnd | price }} • MOQ: {{ item.minimumOrderQuantitySnapshot }}
-                      </span>
-                    </div>
-                    <div class="text-right">
-                      <span class="text-stone-600 block">{{ item.quantity | numberDot }} {{ item.saleUnitSnapshot }}</span>
-                      <strong class="font-extrabold text-[#0d623b] font-mono">{{ item.lineSubtotalVnd | price }}</strong>
-                    </div>
-                  </div>
-                }
-              </div>
-
-              <div class="pt-2 border-t border-[#edf1ea] flex justify-between text-xs text-stone-600">
-                <span>Tiền hàng: <strong class="font-mono text-stone-900">{{ group.merchandiseSubtotalVnd | price }}</strong></span>
-                <span>Tổng nhóm: <strong class="font-mono text-[#0d623b] font-bold">{{ group.totalVnd | price }}</strong></span>
+              <div class="text-right">
+                <span class="text-stone-600 block">{{ item.quantity | numberDot }} {{ item.saleUnitSnapshot }}</span>
+                <strong class="font-extrabold text-[#0d623b] font-mono">{{ item.lineSubtotalVnd | price }}</strong>
               </div>
             </div>
-          }
-        </div>
+            }
+          </div>
 
-        <!-- Financial Totals Box -->
-        <div class="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 space-y-2 text-xs">
-          <div class="flex justify-between text-stone-600">
-            <span>Tổng tiền hàng (Merchandise Subtotal):</span>
-            <strong class="font-mono text-stone-900 font-bold">{{ quote.merchandiseSubtotalVnd | price }}</strong>
-          </div>
-          <div class="flex justify-between text-stone-600">
-            <span>Tổng phí vận chuyển (Shipping Fee - 30.000 ₫/Vendor):</span>
-            <strong class="font-mono text-stone-900 font-bold">{{ quote.shippingFeeVnd | price }}</strong>
-          </div>
-          <div class="pt-2 border-t border-emerald-200 flex justify-between text-sm font-extrabold text-emerald-950">
-            <span>Tổng thanh toán báo giá:</span>
-            <strong class="text-xl text-[#0d623b] font-mono">{{ quote.totalVnd | price }}</strong>
+          <div class="pt-2 border-t border-[#edf1ea] flex justify-between text-xs text-stone-600">
+            <span>Tiền hàng: <strong class="font-mono text-stone-900">{{ group.merchandiseSubtotalVnd | price
+                }}</strong></span>
+            <span>Tổng nhóm: <strong class="font-mono text-[#0d623b] font-bold">{{ group.totalVnd | price
+                }}</strong></span>
           </div>
         </div>
+        }
+      </div>
+
+      <!-- Financial Totals Box -->
+      <div class="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 space-y-2 text-xs">
+        <div class="flex justify-between text-stone-600">
+          <span>Tổng tiền hàng (Merchandise Subtotal):</span>
+          <strong class="font-mono text-stone-900 font-bold">{{ quote.merchandiseSubtotalVnd | price }}</strong>
+        </div>
+        <div class="flex justify-between text-stone-600">
+          <span>Tổng phí vận chuyển (Shipping Fee - 30.000 ₫/Vendor):</span>
+          <strong class="font-mono text-stone-900 font-bold">{{ quote.shippingFeeVnd | price }}</strong>
+        </div>
+        <div class="pt-2 border-t border-emerald-200 flex justify-between text-sm font-extrabold text-emerald-950">
+          <span>Tổng thanh toán báo giá:</span>
+          <strong class="text-xl text-[#0d623b] font-mono">{{ quote.totalVnd | price }}</strong>
+        </div>
+      </div>
       }
 
       <!-- Action Buttons -->
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#edf1ea]">
-        <button
-          type="button"
-          (click)="backToForm()"
-          class="px-5 py-2.5 rounded-xl border border-stone-300 hover:bg-stone-50 text-stone-700 font-bold text-xs transition cursor-pointer"
-        >
+        <button type="button" (click)="backToForm()"
+          class="px-5 py-2.5 rounded-xl border border-stone-300 hover:bg-stone-50 text-stone-700 font-bold text-xs transition cursor-pointer">
           ← Chỉnh sửa thông tin & địa chỉ
         </button>
 
-        <button
-          type="button"
-          (click)="onProceedToPayment()"
-          [disabled]="isCreatingOrder()"
-          class="px-6 py-3 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
-        >
+        <button type="button" (click)="onProceedToPayment()" [disabled]="isCreatingOrder()"
+          class="px-6 py-3 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50">
           @if (isCreatingOrder()) {
-            <svg class="w-4 h-4 animate-spin text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <span>Đang tạo đơn & giữ kho...</span>
+          <svg class="w-4 h-4 animate-spin text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+            </path>
+          </svg>
+          <span>Đang tạo đơn & chuyển tới PayOS...</span>
           } @else {
-            <span>Tạo đơn & Thanh toán VietQR (SePay)</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-            </svg>
+          <span>Thanh toán</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
           }
         </button>
       </div>
@@ -448,17 +461,22 @@
     <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 sm:p-10 shadow-xl space-y-6">
 
       <!-- Header with Countdown Timer -->
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#edf1ea]">
+      <div
+        class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#edf1ea]">
         <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase mb-1">
+          <span
+            class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase mb-1">
             Thanh toán VietQR Trực tuyến (SePay)
           </span>
-          <p class="text-xs text-stone-500">Mã báo giá: <strong class="font-mono text-stone-800">{{ activeQuote()?.id }}</strong></p>
+          <p class="text-xs text-stone-500">Mã báo giá: <strong class="font-mono text-stone-800">{{ activeQuote()?.id
+              }}</strong></p>
         </div>
 
-        <div class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
+        <div
+          class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
           <svg class="w-4 h-4 animate-spin text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span>Thời gian giữ báo giá: {{ formattedTimeLeft }}</span>
         </div>
@@ -468,21 +486,27 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
 
         <!-- Left: Big VietQR Box with SePay QR -->
-        <div class="flex flex-col items-center justify-center p-6 bg-[#fbfaf6] rounded-2xl border border-emerald-200 text-center space-y-3">
-          <div class="w-56 h-56 bg-white p-2.5 rounded-2xl border border-[#bbd2c2] shadow-sm flex items-center justify-center relative overflow-hidden">
+        <div
+          class="flex flex-col items-center justify-center p-6 bg-[#fbfaf6] rounded-2xl border border-emerald-200 text-center space-y-3">
+          <div
+            class="w-56 h-56 bg-white p-2.5 rounded-2xl border border-[#bbd2c2] shadow-sm flex items-center justify-center relative overflow-hidden">
             @if (sepayQrUrl()) {
-              <img [src]="sepayQrUrl()" alt="Mã QR chuyển khoản VietQR SePay" class="w-full h-full object-contain" />
+            <img [src]="sepayQrUrl()" alt="Mã QR chuyển khoản VietQR SePay" class="w-full h-full object-contain" />
             } @else {
-              <div class="flex flex-col items-center justify-center text-stone-400 text-xs">
-                <svg class="w-8 h-8 animate-spin text-emerald-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <span>Đang tạo mã VietQR...</span>
-              </div>
+            <div class="flex flex-col items-center justify-center text-stone-400 text-xs">
+              <svg class="w-8 h-8 animate-spin text-emerald-600 mb-2" fill="none" stroke="currentColor"
+                viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                </path>
+              </svg>
+              <span>Đang tạo mã VietQR...</span>
+            </div>
             }
           </div>
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-[#0d623b] text-xs font-bold">
+          <div
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-[#0d623b] text-xs font-bold">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Mã VietQR tự động điền tiền & nội dung</span>
           </div>
@@ -532,7 +556,8 @@
                 <span class="text-[10px] text-amber-700">Giữ nguyên mã để SePay tự động duyệt</span>
               </div>
               <div class="flex items-center gap-2">
-                <strong class="text-emerald-900 font-mono text-sm bg-emerald-100/90 px-2.5 py-1 rounded border border-emerald-300 font-bold">
+                <strong
+                  class="text-emerald-900 font-mono text-sm bg-emerald-100/90 px-2.5 py-1 rounded border border-emerald-300 font-bold">
                   {{ paymentReference() }}
                 </strong>
                 <button type="button" (click)="copyToClipboard(paymentReference(), 'nội dung')"
@@ -543,12 +568,17 @@
             </div>
           </div>
 
-          <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-center gap-2.5">
-            <svg class="w-4 h-4 text-amber-600 flex-shrink-0 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div
+            class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-amber-600 flex-shrink-0 animate-spin" fill="none" stroke="currentColor"
+              viewBox="0 0 24 24">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              <path class="opacity-75" fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+              </path>
             </svg>
-            <span>Hệ thống tự động kiểm tra giao dịch mỗi 3 giây. Đơn hàng sẽ tự động duyệt ngay khi tiền vào tài khoản.</span>
+            <span>Hệ thống tự động kiểm tra giao dịch mỗi 3 giây. Đơn hàng sẽ tự động duyệt ngay khi tiền vào tài
+              khoản.</span>
           </div>
         </div>
 
@@ -561,33 +591,45 @@
           ← Quay lại xem chi tiết báo giá
         </button>
 
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <!-- PayOS Checkout Button (Real Payment with Return URL) -->
+          <button type="button" (click)="payWithPayos()" [disabled]="isCheckingPayment()"
+            class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-indigo-600 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
+            title="Mở cổng thanh toán PayOS (Tự động chuyển hướng về web và duyệt đơn khi thanh toán xong)">
+            <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+            <span>Thanh toán PayOS (VietQR)</span>
+          </button>
+
           <button type="button" (click)="checkPaymentNow()" [disabled]="isCheckingPayment()"
             class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-emerald-600 text-[#0d623b] hover:bg-emerald-50 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5">
             @if (isCheckingPayment()) {
-              <svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
+            <svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+              </path>
+            </svg>
             } @else {
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
             }
             <span>Kiểm tra giao dịch</span>
           </button>
 
-          <!-- Module 6 Dev Simulator Button -->
-          <button type="button" (click)="simulateDevPayment()"
-            class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl border border-blue-400 bg-blue-50/80 hover:bg-blue-100 text-blue-900 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
-            title="Mô phỏng xác nhận thanh toán thành công qua cổng thanh toán (Module 6 Dev Mock Provider)">
-            <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            <span>Mô phỏng trả tiền (Dev)</span>
-          </button>
 
-          <button type="button" (click)="confirmPaymentReceived()"
-            class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+          <button type="button" (click)="confirmPaymentReceived()" [disabled]="isCheckingPayment()"
+            class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+            @if (isCheckingPayment()) {
+            <svg class="w-3.5 h-3.5 animate-spin text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Đang duyệt đơn...</span>
+            } @else {
             <span>✓ Xác nhận đã chuyển khoản</span>
+            }
           </button>
         </div>
       </div>
@@ -601,23 +643,27 @@
   <!-- STEP 4: GIAO DỊCH HOÀN TẤT (SUCCESS)                            -->
   <!-- ============================================================== -->
   @if (currentStep() === 'success') {
-  <div class="max-w-lg mx-auto bg-white rounded-3xl border border-[#dce9e0] p-8 sm:p-10 text-center space-y-6 shadow-xl animate-fadeIn">
-    
-    <div class="w-16 h-16 rounded-full bg-emerald-100 text-[#0d623b] flex items-center justify-center mx-auto shadow-inner">
+  <div
+    class="max-w-lg mx-auto bg-white rounded-3xl border border-[#dce9e0] p-8 sm:p-10 text-center space-y-6 shadow-xl animate-fadeIn">
+
+    <div
+      class="w-16 h-16 rounded-full bg-emerald-100 text-[#0d623b] flex items-center justify-center mx-auto shadow-inner">
       <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
       </svg>
     </div>
 
     <div>
-      <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase mb-2">
+      <span
+        class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase mb-2">
         Thanh toán ký quỹ thành công
       </span>
       <h2 class="text-2xl font-extrabold text-[#08492d]">
         Báo Giá Đã Được Thanh Toán An Toàn
       </h2>
       <p class="text-xs text-stone-500 mt-2 max-w-sm mx-auto">
-        Tiền hàng đã được khóa bảo chứng tại Kaggri Escrow. Các Nhà cung cấp sẽ bắt đầu chuẩn bị nông sản để giao đúng cam kết.
+        Tiền hàng đã được khóa bảo chứng tại Kaggri Escrow. Các Nhà cung cấp sẽ bắt đầu chuẩn bị nông sản để giao đúng
+        cam kết.
       </p>
     </div>
 
@@ -632,11 +678,13 @@
       </div>
       <div class="flex justify-between">
         <span class="text-stone-500">Người nhận:</span>
-        <strong class="text-stone-800">{{ deliveryAddress.recipientName }} ({{ deliveryAddress.recipientPhone }})</strong>
+        <strong class="text-stone-800">{{ deliveryAddress.recipientName }} ({{ deliveryAddress.recipientPhone
+          }})</strong>
       </div>
       <div class="flex justify-between">
         <span class="text-stone-500">Địa chỉ giao hàng:</span>
-        <span class="text-stone-800 truncate max-w-[200px]">{{ deliveryAddress.addressLine }}, {{ deliveryAddress.province }}</span>
+        <span class="text-stone-800 truncate max-w-[200px]">{{ deliveryAddress.addressLine }}, {{
+          deliveryAddress.province }}</span>
       </div>
     </div>
 

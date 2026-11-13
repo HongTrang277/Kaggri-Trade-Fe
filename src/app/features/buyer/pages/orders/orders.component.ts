@@ -1,6 +1,6 @@
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { OrderService } from '../../services/order.service';
 import { PaymentService } from '../../../../core/services/payment.service';
@@ -53,8 +53,21 @@ export class OrdersComponent implements OnInit, OnDestroy {
   cancelOrderTarget = signal<ParentOrder | null>(null);
   cancelReason = signal<string>('Thay đổi kế hoạch thu mua');
 
+  private readonly route = inject(ActivatedRoute);
+
   ngOnInit(): void {
     this.orderService.loadBuyerOrders();
+
+    this.route.queryParams.subscribe(params => {
+      if (params['payment'] === 'success') {
+        this.notification.success('Thanh toán qua PayOS thành công! Đơn hàng đã được duyệt.', 'Thanh toán thành công');
+        this.orderService.loadBuyerOrders();
+      } else if (params['payment'] === 'error') {
+        this.notification.error('Có lỗi xảy ra khi xác nhận giao dịch từ PayOS.', 'Lỗi thanh toán');
+      } else if (params['payment'] === 'pending') {
+        this.notification.info('Giao dịch chưa hoàn tất hoặc đang chờ xử lý từ ngân hàng.', 'Thông báo');
+      }
+    });
   }
 
   // Filtered orders list
@@ -207,22 +220,29 @@ export class OrdersComponent implements OnInit, OnDestroy {
     }, 3000);
   }
 
-  simulateDevPaymentModal(): void {
-    const attemptId = this.payAttemptId();
-    const order = this.activePayModalOrder();
-    if (!attemptId || !order) {
-      this.notification.info('Đang chờ khởi tạo lần thử thanh toán từ hệ thống...', 'Thông báo');
-      return;
-    }
-    this.paymentService.resolveMockPayment(attemptId, 'SUCCESS').subscribe(res => {
-      if (res && (res.outcome === 'CAPTURED' || res.orderPaymentStatus === 'PAID')) {
-        this.notification.success('Mô phỏng thanh toán thành công (Module 6)!', 'Thành công');
-        this.markOrderAsPaid(order, true);
-      } else {
-        this.notification.info('Đã gửi tín hiệu mô phỏng thanh toán.', 'Thông báo');
-        this.checkPaymentNow();
+  payWithPayosModal(order: ParentOrder): void {
+    this.isChecking.set(true);
+    this.paymentService.createPayosCheckout(order.id).subscribe({
+      next: (res) => {
+        this.isChecking.set(false);
+        if (res && res.checkoutUrl) {
+          this.notification.info('Đang chuyển hướng sang cổng thanh toán PayOS...', 'Chuyển hướng');
+          window.location.href = res.checkoutUrl;
+        } else {
+          this.notification.error('Không nhận được link thanh toán từ PayOS', 'Lỗi');
+        }
+      },
+      error: (err) => {
+        this.isChecking.set(false);
+        const msg = err.error?.error?.message || err.message || 'Lỗi kết nối PayOS';
+        this.notification.error(msg, 'Lỗi PayOS');
       }
     });
+  }
+
+  simulateDevPaymentModal(): void {
+    const order = this.activePayModalOrder();
+    if (order) this.markOrderAsPaid(order, false);
   }
 
   closePayModal(): void {
@@ -263,17 +283,38 @@ export class OrdersComponent implements OnInit, OnDestroy {
   }
 
   markOrderAsPaid(order: ParentOrder, fromWebhook = false): void {
-    this.clearPolling();
-    order.status = 'PAID';
-    order.paymentStatus = 'SUCCEEDED';
-    this.orderService.orders.set([...this.orderService.orders()]);
-    this.activePayModalOrder.set(null);
-
     if (fromWebhook) {
-      this.notification.success(`Đơn #${order.orderNumber} đã được SePay xác nhận thanh toán thành công!`, 'Giao dịch hoàn tất');
-    } else {
-      this.notification.success(`Đơn #${order.orderNumber} đã được xác nhận thanh toán!`, 'Giao dịch thành công');
+      this.clearPolling();
+      order.status = 'PAID';
+      order.paymentStatus = 'SUCCEEDED';
+      this.orderService.orders.set([...this.orderService.orders()]);
+      this.activePayModalOrder.set(null);
+      this.notification.success(`Đơn #${order.orderNumber} đã thanh toán thành công!`, 'Giao dịch hoàn tất');
+      return;
     }
+
+    const ref = this.payReference();
+    if (!ref || !order.totalVnd) {
+      this.notification.info('Đang chờ thông tin thanh toán...', 'Thông báo');
+      return;
+    }
+
+    this.isChecking.set(true);
+    this.paymentService.simulateSepayWebhook(ref, Number(order.totalVnd)).subscribe({
+      next: () => {
+        this.isChecking.set(false);
+        this.clearPolling();
+        order.status = 'PAID';
+        order.paymentStatus = 'SUCCEEDED';
+        this.orderService.orders.set([...this.orderService.orders()]);
+        this.activePayModalOrder.set(null);
+        this.notification.success(`Đơn #${order.orderNumber} đã được thanh toán và duyệt thành công!`, 'Giao dịch hoàn tất');
+      },
+      error: (err) => {
+        this.isChecking.set(false);
+        this.notification.error('Lỗi duyệt thanh toán: ' + (err.message || 'Lỗi server'), 'Lỗi');
+      }
+    });
   }
 
   // Cancel order modal
