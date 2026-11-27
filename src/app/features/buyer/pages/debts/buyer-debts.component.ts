@@ -1,0 +1,544 @@
+import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { DebtApiService } from '../../../../core/services/debt-api.service';
+import { PaymentApiService } from '../../../../core/services/payment-api.service';
+import {
+  BuyerCreditAccount,
+  BuyerDebtStatement,
+  BuyerDebtSummary,
+  DebtCollectionStrategy,
+  DebtDueStatus,
+  DebtPaymentItem,
+  DebtPaymentPreviewResponse,
+  DebtPaymentPurpose,
+  DebtPaymentStatus,
+  ReceivableItem,
+  ReceivablePaymentStatus,
+} from '../../../../shared/models/debt.model';
+import { PricePipe } from '../../../../shared/pipes/price.pipe';
+import { ToastService } from '../../../../shared/components/toast/toast.service';
+import {
+  CREDIT_ACCOUNT_STATUS_LABELS,
+  CREDIT_APPLICATION_STATUS_LABELS,
+  DEBT_PAYMENT_STATUS_LABELS,
+  DUE_STATUS_LABELS,
+  PAYMENT_MODE_LABELS,
+  RECEIVABLE_PAYMENT_STATUS_LABELS,
+  createIdempotencyKey,
+  describeBlockedReason,
+  extractApiError,
+} from '../../utils/debt-labels';
+
+@Component({
+  selector: 'app-buyer-debts',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, PricePipe],
+  templateUrl: './buyer-debts.component.html',
+})
+export class BuyerDebtsComponent implements OnInit {
+  private readonly debtApi = inject(DebtApiService);
+  private readonly paymentApi = inject(PaymentApiService);
+  private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly isBrowser = isPlatformBrowser(this.platformId);
+
+  // Label dictionaries
+  readonly modeLabels = PAYMENT_MODE_LABELS;
+  readonly accountStatusLabels = CREDIT_ACCOUNT_STATUS_LABELS;
+  readonly appStatusLabels = CREDIT_APPLICATION_STATUS_LABELS;
+  readonly dueStatusLabels = DUE_STATUS_LABELS;
+  readonly arPaymentStatusLabels = RECEIVABLE_PAYMENT_STATUS_LABELS;
+  readonly debtPaymentStatusLabels = DEBT_PAYMENT_STATUS_LABELS;
+  readonly describeReason = describeBlockedReason;
+
+  // Tabs
+  activeTab = signal<'overview' | 'payments' | 'statement'>('overview');
+
+  // Account & Summary
+  creditAccount = signal<BuyerCreditAccount | null>(null);
+  summary = signal<BuyerDebtSummary | null>(null);
+  isLoadingOverview = signal<boolean>(false);
+  overviewError = signal<string | null>(null);
+  isAcceptingPolicy = signal<boolean>(false);
+
+  // Receivables List & Filters
+  receivables = signal<ReceivableItem[]>([]);
+  receivablesTotal = signal<number>(0);
+  isLoadingReceivables = signal<boolean>(false);
+  dueStatusFilter = signal<DebtDueStatus | 'ALL'>('ALL');
+  paymentStatusFilter = signal<ReceivablePaymentStatus | 'ALL'>('ALL');
+
+  // Multi-select for Pay Modal
+  selectedIds = signal<Set<string>>(new Set());
+
+  readonly selectedReceivables = computed(() => {
+    const ids = this.selectedIds();
+    return this.receivables().filter((r) => ids.has(r.id) && r.collectableAmountVnd > 0);
+  });
+
+  readonly selectedCollectableTotal = computed(() =>
+    this.selectedReceivables().reduce((sum, r) => sum + r.collectableAmountVnd, 0),
+  );
+
+  readonly collectableReceivables = computed(() =>
+    this.receivables().filter((r) => r.collectableAmountVnd > 0),
+  );
+
+  // Pay Modal State
+  payModalOpen = signal<boolean>(false);
+  payStrategy = signal<DebtCollectionStrategy>('SELECTED');
+  payPurpose = signal<DebtPaymentPurpose>('DEBT_COLLECTION');
+  payAmountVnd = signal<number>(0);
+  payPreview = signal<DebtPaymentPreviewResponse | null>(null);
+  isPreviewingPay = signal<boolean>(false);
+  isSubmittingPay = signal<boolean>(false);
+  payError = signal<string | null>(null);
+  pendingCreatedPayment = signal<DebtPaymentItem | null>(null);
+  private currentPayIdempotencyKey: string | null = null;
+
+  // Tab 2: Payment History
+  debtPayments = signal<DebtPaymentItem[]>([]);
+  isLoadingPayments = signal<boolean>(false);
+  historyStatusFilter = signal<DebtPaymentStatus | 'ALL'>('ALL');
+  refreshingPaymentId = signal<string | null>(null);
+
+  // Tab 3: Statement & Policy
+  statement = signal<BuyerDebtStatement | null>(null);
+  isLoadingStatement = signal<boolean>(false);
+  isDownloadingCsv = signal<boolean>(false);
+  statementFrom = signal<string>('');
+  statementTo = signal<string>('');
+
+  ngOnInit(): void {
+    this.handleQueryParams();
+    this.loadOverview();
+    this.loadReceivables();
+    this.loadPayments();
+    this.loadStatement();
+  }
+
+  private handleQueryParams(): void {
+    this.route.queryParams.subscribe((params) => {
+      if (params['payment'] === 'success') {
+        this.toast.success(
+          'Thanh toán công nợ qua PayOS thành công! Số dư công nợ sẽ được cập nhật ngay.',
+          'Thanh toán thành công',
+        );
+        this.loadOverview();
+        this.loadReceivables();
+        this.loadPayments();
+      } else if (params['payment'] === 'pending') {
+        this.toast.info(
+          'Giao dịch thanh toán công nợ đang chờ ngân hàng xác nhận.',
+          'Đang xử lý',
+        );
+      } else if (params['payment'] === 'error') {
+        this.toast.error(
+          'Có lỗi xảy ra khi xác nhận giao dịch thanh toán công nợ qua PayOS.',
+          'Lỗi thanh toán',
+        );
+      } else if (params['cancelled'] === 'true' || params['cancel'] === 'true') {
+        this.toast.info('Bạn đã hủy giao dịch thanh toán công nợ trên PayOS.', 'Đã hủy giao dịch');
+      }
+    });
+  }
+
+  switchTab(tab: 'overview' | 'payments' | 'statement'): void {
+    this.activeTab.set(tab);
+    if (tab === 'payments' && this.debtPayments().length === 0) {
+      this.loadPayments();
+    } else if (tab === 'statement' && !this.statement()) {
+      this.loadStatement();
+    }
+  }
+
+  loadOverview(): void {
+    this.isLoadingOverview.set(true);
+    this.overviewError.set(null);
+
+    this.debtApi.getBuyerCreditAccount().subscribe({
+      next: (acc) => {
+        this.creditAccount.set(acc);
+        this.isLoadingOverview.set(false);
+      },
+      error: (err) => {
+        const parsed = extractApiError(err, 'Không thể tải thông tin tài khoản tín dụng.');
+        this.overviewError.set(parsed.message);
+        this.isLoadingOverview.set(false);
+      },
+    });
+
+    this.debtApi.getBuyerDebtsSummary().subscribe({
+      next: (sum) => this.summary.set(sum),
+      error: () => {
+        // Summary may fail when NOT_APPLIED; creditAccount banner handles it gracefully
+      },
+    });
+  }
+
+  loadReceivables(): void {
+    this.isLoadingReceivables.set(true);
+    const due = this.dueStatusFilter();
+    const pay = this.paymentStatusFilter();
+    this.debtApi
+      .listBuyerDebts({
+        dueStatus: due === 'ALL' ? undefined : due,
+        paymentStatus: pay === 'ALL' ? undefined : pay,
+        limit: 50,
+      })
+      .subscribe({
+        next: (res) => {
+          this.receivables.set(res.items || []);
+          this.receivablesTotal.set(res.total || 0);
+          this.isLoadingReceivables.set(false);
+          // Prune selections no longer in list or no longer collectable
+          const validIds = new Set(
+            (res.items || []).filter((r) => r.collectableAmountVnd > 0).map((r) => r.id),
+          );
+          const next = new Set<string>();
+          this.selectedIds().forEach((id) => {
+            if (validIds.has(id)) next.add(id);
+          });
+          this.selectedIds.set(next);
+        },
+        error: () => {
+          this.isLoadingReceivables.set(false);
+        },
+      });
+  }
+
+  onFilterChange(): void {
+    this.loadReceivables();
+  }
+
+  acceptPolicy(): void {
+    const acc = this.creditAccount();
+    if (!acc?.policy) return;
+    this.isAcceptingPolicy.set(true);
+    this.debtApi
+      .acceptCreditPolicy({
+        policyVersionId: acc.policy.id,
+        version: acc.version,
+        accepted: true,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.creditAccount.set(updated);
+          this.isAcceptingPolicy.set(false);
+          this.toast.success('Đã chấp nhận chính sách tín dụng B2B thành công!', 'Kích hoạt hạn mức');
+          this.loadOverview();
+        },
+        error: (err) => {
+          this.isAcceptingPolicy.set(false);
+          const parsed = extractApiError(err, 'Không thể chấp nhận chính sách.');
+          if (parsed.status === 409) {
+            this.toast.warning('Phiên bản chính sách đã thay đổi, đang tải lại dữ liệu mới nhất.', 'Dữ liệu thay đổi');
+            this.loadOverview();
+          } else {
+            this.toast.error(parsed.message, 'Lỗi');
+          }
+        },
+      });
+  }
+
+  // Multi-select helpers
+  isSelected(id: string): boolean {
+    return this.selectedIds().has(id);
+  }
+
+  toggleSelection(ar: ReceivableItem): void {
+    if (ar.collectableAmountVnd <= 0) return;
+    const next = new Set(this.selectedIds());
+    if (next.has(ar.id)) {
+      next.delete(ar.id);
+    } else {
+      next.add(ar.id);
+    }
+    this.selectedIds.set(next);
+  }
+
+  toggleSelectAll(): void {
+    const collectable = this.collectableReceivables();
+    if (collectable.length === 0) return;
+    const current = this.selectedIds();
+    const allSelected = collectable.every((r) => current.has(r.id));
+    if (allSelected) {
+      this.selectedIds.set(new Set());
+    } else {
+      this.selectedIds.set(new Set(collectable.map((r) => r.id)));
+    }
+  }
+
+  // Pay Modal
+  openPayModal(strategy: DebtCollectionStrategy, singleAr?: ReceivableItem): void {
+    if (singleAr) {
+      this.selectedIds.set(new Set([singleAr.id]));
+    }
+    this.payStrategy.set(strategy);
+    const selected = singleAr ? [singleAr] : this.selectedReceivables();
+    const isAllReceipt =
+      strategy === 'SELECTED' &&
+      selected.length > 0 &&
+      selected.every((r) => r.paymentMode === 'DEPOSIT_ON_RECEIPT');
+    this.payPurpose.set(isAllReceipt ? 'RECEIPT_BALANCE' : 'DEBT_COLLECTION');
+
+    const defaultAmount =
+      strategy === 'SELECTED'
+        ? selected.reduce((sum, r) => sum + r.collectableAmountVnd, 0)
+        : this.summary()?.outstandingAmount ||
+          this.collectableReceivables().reduce((sum, r) => sum + r.collectableAmountVnd, 0);
+
+    this.payAmountVnd.set(defaultAmount > 0 ? defaultAmount : 0);
+    this.payPreview.set(null);
+    this.payError.set(null);
+    this.pendingCreatedPayment.set(null);
+    this.currentPayIdempotencyKey = createIdempotencyKey('debt-pay');
+    this.payModalOpen.set(true);
+
+    if (defaultAmount > 0) {
+      this.runPreviewPayment();
+    }
+  }
+
+  closePayModal(): void {
+    this.payModalOpen.set(false);
+    this.payPreview.set(null);
+    this.payError.set(null);
+    this.pendingCreatedPayment.set(null);
+  }
+
+  runPreviewPayment(): void {
+    const amount = Number(this.payAmountVnd());
+    if (!amount || amount <= 0) {
+      this.payError.set('Vui lòng nhập số tiền thanh toán hợp lệ (> 0 ₫).');
+      return;
+    }
+
+    const strategy = this.payStrategy();
+    const receivableIds = strategy === 'SELECTED' ? Array.from(this.selectedIds()) : undefined;
+    if (strategy === 'SELECTED' && (!receivableIds || receivableIds.length === 0)) {
+      this.payError.set('Vui lòng chọn ít nhất 1 khoản nợ cần thanh toán.');
+      return;
+    }
+
+    this.isPreviewingPay.set(true);
+    this.payError.set(null);
+
+    this.debtApi
+      .previewDebtPayment({
+        purpose: this.payPurpose(),
+        strategy,
+        amountVnd: amount,
+        receivableIds,
+      })
+      .subscribe({
+        next: (preview) => {
+          this.payPreview.set(preview);
+          this.isPreviewingPay.set(false);
+        },
+        error: (err) => {
+          this.isPreviewingPay.set(false);
+          const parsed = extractApiError(err, 'Không thể xem trước phân bổ thanh toán.');
+          this.payError.set(parsed.message);
+        },
+      });
+  }
+
+  submitDebtPayment(provider: 'PAYOS' | 'MOCK'): void {
+    const amount = Number(this.payAmountVnd());
+    if (!amount || amount <= 0) {
+      this.payError.set('Vui lòng nhập số tiền hợp lệ.');
+      return;
+    }
+
+    const strategy = this.payStrategy();
+    const receivableIds = strategy === 'SELECTED' ? Array.from(this.selectedIds()) : undefined;
+    if (strategy === 'SELECTED' && (!receivableIds || receivableIds.length === 0)) {
+      this.payError.set('Chưa chọn khoản nợ để thanh toán.');
+      return;
+    }
+
+    this.isSubmittingPay.set(true);
+    this.payError.set(null);
+    const idempKey = this.currentPayIdempotencyKey || createIdempotencyKey('debt-pay');
+    this.currentPayIdempotencyKey = idempKey;
+
+    this.debtApi
+      .createDebtPayment(
+        {
+          purpose: this.payPurpose(),
+          strategy,
+          amountVnd: amount,
+          receivableIds,
+          provider,
+        },
+        idempKey,
+      )
+      .subscribe({
+        next: (payment) => {
+          this.pendingCreatedPayment.set(payment);
+          if (provider === 'MOCK') {
+            this.resolveMockPayment(payment.id);
+            return;
+          }
+          // PayOS Checkout Redirect
+          this.paymentApi.createPayosDebtCheckout(payment.id).subscribe({
+            next: (res) => {
+              this.isSubmittingPay.set(false);
+              if (res?.checkoutUrl && this.isBrowser) {
+                window.location.href = res.checkoutUrl;
+              } else {
+                this.toast.warning(
+                  'Không nhận được liên kết PayOS. Bạn có thể dùng "Mô phỏng thành công" hoặc kiểm tra trong Lịch sử thanh toán.',
+                  'PayOS',
+                );
+                this.loadPayments();
+              }
+            },
+            error: (err) => {
+              this.isSubmittingPay.set(false);
+              const parsed = extractApiError(err, 'Không thể tạo link PayOS cho khoản thanh toán.');
+              this.payError.set(
+                `${parsed.message} (Mã giao dịch đã tạo: ${payment.id} — bạn có thể mô phỏng xác nhận Sandbox bên dưới hoặc kiểm tra lại ở Lịch sử thanh toán).`,
+              );
+              this.loadPayments();
+            },
+          });
+        },
+        error: (err) => {
+          this.isSubmittingPay.set(false);
+          const parsed = extractApiError(err, 'Không thể tạo yêu cầu thanh toán công nợ.');
+          this.payError.set(parsed.message);
+          this.currentPayIdempotencyKey = createIdempotencyKey('debt-pay');
+        },
+      });
+  }
+
+  resolveMockPayment(paymentId: string): void {
+    this.isSubmittingPay.set(true);
+    this.debtApi.resolveMockDebtPayment(paymentId, 'SUCCEEDED', 'Buyer Sandbox Simulation').subscribe({
+      next: () => {
+        this.isSubmittingPay.set(false);
+        this.closePayModal();
+        this.toast.success('Thanh toán công nợ mô phỏng thành công!', 'Đã gạch nợ');
+        this.loadOverview();
+        this.loadReceivables();
+        this.loadPayments();
+        this.loadStatement();
+      },
+      error: (err) => {
+        this.isSubmittingPay.set(false);
+        const parsed = extractApiError(err, 'Không thể mô phỏng kết quả thanh toán.');
+        this.payError.set(parsed.message);
+      },
+    });
+  }
+
+  // Tab 2: Payments History
+  loadPayments(): void {
+    this.isLoadingPayments.set(true);
+    const status = this.historyStatusFilter();
+    this.debtApi
+      .listBuyerDebtPayments({
+        status: status === 'ALL' ? undefined : status,
+        limit: 50,
+      })
+      .subscribe({
+        next: (res) => {
+          this.debtPayments.set(res.items || []);
+          this.isLoadingPayments.set(false);
+        },
+        error: () => {
+          this.isLoadingPayments.set(false);
+        },
+      });
+  }
+
+  refreshPaymentStatus(payment: DebtPaymentItem): void {
+    this.refreshingPaymentId.set(payment.id);
+    this.debtApi.getBuyerDebtPaymentDetail(payment.id).subscribe({
+      next: (updated) => {
+        this.refreshingPaymentId.set(null);
+        this.debtPayments.set(this.debtPayments().map((p) => (p.id === updated.id ? updated : p)));
+        this.toast.info(`Trạng thái giao dịch: ${this.debtPaymentStatusLabels[updated.status]?.label || updated.status}`, 'Đã cập nhật');
+        if (updated.status === 'SUCCEEDED') {
+          this.loadOverview();
+          this.loadReceivables();
+        }
+      },
+      error: (err) => {
+        this.refreshingPaymentId.set(null);
+        this.toast.error(extractApiError(err, 'Không thể kiểm tra lại trạng thái giao dịch.').message, 'Lỗi');
+      },
+    });
+  }
+
+  openExistingPayosLink(payment: DebtPaymentItem): void {
+    if (payment.checkoutUrl && this.isBrowser) {
+      window.location.href = payment.checkoutUrl;
+      return;
+    }
+    this.paymentApi.createPayosDebtCheckout(payment.id).subscribe({
+      next: (res) => {
+        if (res?.checkoutUrl && this.isBrowser) {
+          window.location.href = res.checkoutUrl;
+        } else {
+          this.toast.error('Không lấy được liên kết thanh toán PayOS.', 'Lỗi PayOS');
+        }
+      },
+      error: (err) => {
+        this.toast.error(extractApiError(err, 'Không thể tạo lại liên kết PayOS.').message, 'Lỗi PayOS');
+      },
+    });
+  }
+
+  // Tab 3: Statement & CSV
+  loadStatement(): void {
+    this.isLoadingStatement.set(true);
+    this.debtApi
+      .getBuyerStatement({
+        from: this.statementFrom() || undefined,
+        to: this.statementTo() || undefined,
+      })
+      .subscribe({
+        next: (st) => {
+          this.statement.set(st);
+          this.isLoadingStatement.set(false);
+        },
+        error: () => {
+          this.isLoadingStatement.set(false);
+        },
+      });
+  }
+
+  exportStatementCsv(): void {
+    if (!this.isBrowser) return;
+    this.isDownloadingCsv.set(true);
+    this.debtApi
+      .downloadBuyerStatementCsv({
+        from: this.statementFrom() || undefined,
+        to: this.statementTo() || undefined,
+      })
+      .subscribe({
+        next: (blob) => {
+          this.isDownloadingCsv.set(false);
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `sao-ke-cong-no-${new Date().toISOString().slice(0, 10)}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+          this.toast.success('Đã xuất tệp sao kê CSV thành công.', 'Xuất CSV');
+        },
+        error: (err) => {
+          this.isDownloadingCsv.set(false);
+          this.toast.error(extractApiError(err, 'Không thể tải sao kê CSV.').message, 'Lỗi xuất CSV');
+        },
+      });
+  }
+}

@@ -160,7 +160,7 @@
           <div class="space-y-0.5 pt-1">
             @for (item of grp.items; track item.id) {
             <a [routerLink]="item.route" routerLinkActive="bg-[#0d623b] text-white font-bold shadow-xs"
-              [routerLinkActiveOptions]="{ exact: item.route === '/admin/dashboard' }"
+              [routerLinkActiveOptions]="{ exact: item.route === '/admin/dashboard' || item.route === '/admin/finance' }"
               class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:bg-[#fbfaf6] hover:text-[#08492d] transition-all group">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-4 h-4 flex-shrink-0 flex items-center justify-center">
@@ -233,6 +233,62 @@
                     stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
                       d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+                  </svg>
+                  }
+                  @case ('finance') {
+                  <svg class="w-4 h-4 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                      d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                  </svg>
+                  }
+                  @case ('credit-applications') {
+                  <svg class="w-4 h-4 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  }
+                  @case ('credit-accounts') {
+                  <svg class="w-4 h-4 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                      d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                  </svg>
+                  }
+                  @case ('finance-receivables') {
+                  <svg class="w-4 h-4 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                      d="M12 4v16m8-8H4" />
+                  </svg>
+                  }
+                  @case ('finance-payables') {
+                  <svg class="w-4 h-4 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                      d="M20 12H4" />
+                  </svg>
+                  }
+                  @case ('finance-payouts') {
+                  <svg class="w-4 h-4 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                      d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                  </svg>
+                  }
+                  @case ('finance-adjustments') {
+                  <svg class="w-4 h-4 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  }
+                  @case ('finance-extensions') {
+                  <svg class="w-4 h-4 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                   }
                   @case ('categories') {

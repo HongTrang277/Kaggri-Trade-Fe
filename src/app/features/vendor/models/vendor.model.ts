@@ -56,6 +56,11 @@ export interface VendorOrder {
   parentOrderId: string; // e.g. "PO-20260917-8831"
   orderNumber?: string; // Module 5 hierarchical order number
   rawBackendStatus?: string; // Module 5 VendorOrderStatus enum
+  paymentMode?: string;
+  financialStatus?: string;
+  shippedAt?: string | null;
+  deliveredAt?: string | null;
+  acceptedAt?: string | null;
   buyerName: string; // e.g. "Nguyễn Minh Anh" (Fix VND-05)
   buyerCompany: string; // e.g. "HTX Bách Hóa Xanh"
   buyerPhone: string; // e.g. "090 123 4567" (Fix VND-05)

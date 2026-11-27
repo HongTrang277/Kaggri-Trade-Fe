@@ -1,0 +1,238 @@
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+    <div>
+      <a
+        routerLink="/buyer/debts"
+        class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d623b] hover:text-[#08492d] mb-1"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>Quay lại Cổng Công Nợ</span>
+      </a>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
+        Đăng Ký Hạn Mức Tín Dụng B2B
+      </h1>
+      <p class="text-xs text-stone-500 mt-1">
+        Gửi hồ sơ thẩm định hạn mức công nợ để sử dụng Đặt cọc khi nhận hàng hoặc Mua chịu theo kỳ hạn.
+      </p>
+    </div>
+  </div>
+
+  <!-- Current Credit Account Status / Pending Acceptance -->
+  @if (creditAccount(); as acc) {
+    @if (acc.status === 'PENDING_ACCEPTANCE' && acc.policy) {
+      <div class="p-5 rounded-3xl bg-amber-50 border border-amber-300 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[11px] font-bold mb-1">
+              ĐÃ ĐƯỢC DUYỆT · CHỜ CHẤP NHẬN CHÍNH SÁCH
+            </span>
+            <h2 class="text-base font-extrabold text-amber-950">
+              Hạn mức được cấp: {{ acc.policy.creditLimitVnd | price }} (NET {{ acc.policy.termDays }} ngày)
+            </h2>
+            <p class="text-xs text-amber-900 mt-0.5">
+              Trả trước tối thiểu {{ acc.policy.minUpfrontBps / 100 }}% • Đặt cọc khi nhận tối thiểu {{ acc.policy.minReceiptDepositBps / 100 }}%
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="acceptPolicy()"
+            [disabled]="isAccepting()"
+            class="px-5 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold shadow-sm transition cursor-pointer disabled:opacity-50"
+          >
+            {{ isAccepting() ? 'Đang kích hoạt...' : 'Chấp nhận chính sách tín dụng' }}
+          </button>
+        </div>
+      </div>
+    } @else if (acc.status === 'ACTIVE') {
+      <div class="p-5 rounded-3xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-950 text-[11px] font-bold mb-1">
+            {{ accountStatusLabels[acc.status].label }}
+          </span>
+          <p class="font-bold text-[#08492d] text-sm">
+            Hạn mức hiện tại: {{ acc.creditLimitVnd | price }} • Khả dụng: {{ acc.availableCreditVnd | price }}
+          </p>
+        </div>
+        <a
+          routerLink="/buyer/debts"
+          class="px-4 py-2 rounded-xl bg-[#0d623b] text-white font-bold whitespace-nowrap"
+        >
+          Quản lý công nợ
+        </a>
+      </div>
+    }
+  }
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left: Application Form (5 cols) -->
+    <div class="lg:col-span-5 bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4 text-xs">
+      <div class="pb-3 border-b border-[#edf1ea]">
+        <h2 class="text-sm font-extrabold text-[#08492d]">Đơn đề nghị cấp hạn mức tín dụng</h2>
+        <p class="text-[11px] text-stone-500 mt-0.5">Thông tin sẽ được Admin Kaggri-Trade thẩm định và phê duyệt chính sách.</p>
+      </div>
+
+      <div>
+        <label class="block font-bold text-stone-700 mb-1">Hạn mức đề xuất (VND) *</label>
+        <input
+          type="number"
+          min="1000000"
+          step="1000000"
+          [ngModel]="requestedLimitVnd()"
+          (ngModelChange)="requestedLimitVnd.set($event)"
+          class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono font-bold text-stone-900 focus:bg-white focus:border-emerald-600 focus:outline-none"
+        />
+        <span class="text-[11px] text-stone-500 mt-1 block">Hiển thị: <strong class="font-mono text-[#0d623b]">{{ requestedLimitVnd() | price }}</strong></span>
+      </div>
+
+      <div>
+        <label class="block font-bold text-stone-700 mb-1">Mục đích sử dụng hạn mức *</label>
+        <textarea
+          rows="3"
+          [ngModel]="purpose()"
+          (ngModelChange)="purpose.set($event)"
+          placeholder="Ví dụ: Thu mua rau củ định kỳ hàng tuần cho hệ thống bếp ăn công nghiệp..."
+          class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] focus:bg-white focus:border-emerald-600 focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div>
+        <label class="block font-bold text-stone-700 mb-1">Mã tham chiếu xác minh (GPKD / MST / Hợp đồng) *</label>
+        <input
+          type="text"
+          [ngModel]="verificationRef()"
+          (ngModelChange)="verificationRef.set($event)"
+          placeholder="Ví dụ: GPKD-0312345678 / HDNT-2026-01"
+          class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono focus:bg-white focus:border-emerald-600 focus:outline-none"
+        />
+      </div>
+
+      @if (formError()) {
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-medium">
+          {{ formError() }}
+        </div>
+      }
+
+      @if (hasPendingApplication()) {
+        <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px]">
+          Bạn đang có hồ sơ chờ thẩm định. Vui lòng chờ kết quả trước khi gửi hồ sơ mới.
+        </div>
+      }
+
+      <button
+        type="button"
+        (click)="submitApplication()"
+        [disabled]="isSubmitting() || hasPendingApplication()"
+        class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:opacity-95 text-white font-bold shadow-sm transition cursor-pointer disabled:opacity-50"
+      >
+        {{ isSubmitting() ? 'Đang gửi hồ sơ...' : 'Gửi hồ sơ đăng ký hạn mức' }}
+      </button>
+    </div>
+
+    <!-- Right: Applications History & Timeline (7 cols) -->
+    <div class="lg:col-span-7 bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4 text-xs">
+      <div class="pb-3 border-b border-[#edf1ea] flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-extrabold text-[#08492d]">Lịch sử hồ sơ đã gửi</h2>
+          <p class="text-[11px] text-stone-500 mt-0.5">Theo dõi tiến trình thẩm định và chính sách được duyệt.</p>
+        </div>
+        <button
+          type="button"
+          (click)="loadData()"
+          class="px-3 py-1.5 rounded-xl border border-[#bbd2c2] hover:bg-emerald-50 font-bold text-[#08492d] cursor-pointer"
+        >
+          Làm mới
+        </button>
+      </div>
+
+      @if (isLoading()) {
+        <div class="py-10 text-center text-stone-400">Đang tải danh sách hồ sơ...</div>
+      } @else {
+        <div class="space-y-4">
+          @for (app of applications(); track app.id) {
+            @let statusInfo = appStatusLabels[app.status];
+            <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong class="font-mono text-sm text-[#08492d]">{{ app.requestedLimitVnd | price }}</strong>
+                  <span class="text-[11px] text-stone-500 block font-mono">
+                    Ref: {{ app.verificationRef }} • Gửi lúc {{ app.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                  </span>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [ngClass]="statusInfo.badgeClass">
+                  {{ statusInfo.label }}
+                </span>
+              </div>
+
+              <p class="text-stone-700">{{ app.purpose }}</p>
+
+              <!-- Simple Status Timeline -->
+              <div class="flex items-center gap-2 text-[11px] pt-1">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-bold">1. Đã nộp</span>
+                <span class="text-stone-300">→</span>
+                <span class="px-2 py-0.5 rounded-md font-bold"
+                      [class.bg-amber-100]="app.status === 'UNDER_REVIEW'"
+                      [class.text-amber-900]="app.status === 'UNDER_REVIEW'"
+                      [class.bg-emerald-100]="app.status === 'APPROVED' || app.status === 'REJECTED'"
+                      [class.text-emerald-900]="app.status === 'APPROVED' || app.status === 'REJECTED'"
+                      [class.bg-stone-100]="app.status === 'SUBMITTED'"
+                      [class.text-stone-500]="app.status === 'SUBMITTED'">
+                  2. Thẩm định
+                </span>
+                <span class="text-stone-300">→</span>
+                <span class="px-2 py-0.5 rounded-md font-bold"
+                      [class.bg-emerald-100]="app.status === 'APPROVED'"
+                      [class.text-emerald-900]="app.status === 'APPROVED'"
+                      [class.bg-rose-100]="app.status === 'REJECTED'"
+                      [class.text-rose-900]="app.status === 'REJECTED'"
+                      [class.bg-stone-100]="app.status === 'SUBMITTED' || app.status === 'UNDER_REVIEW'"
+                      [class.text-stone-500]="app.status === 'SUBMITTED' || app.status === 'UNDER_REVIEW'">
+                  3. {{ app.status === 'REJECTED' ? 'Từ chối' : 'Phê duyệt' }}
+                </span>
+              </div>
+
+              @if (app.reviewReason) {
+                <div class="p-2.5 rounded-xl bg-white border border-stone-200 text-stone-700">
+                  <strong>Ghi chú thẩm định:</strong> {{ app.reviewReason }}
+                </div>
+              }
+
+              @if (app.status === 'APPROVED' && app.approvedPolicy; as pol) {
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <strong class="text-[#08492d] block">
+                      Chính sách duyệt (v{{ pol.versionNo }}): Hạn mức {{ pol.creditLimitVnd | price }} · NET {{ pol.termDays }} ngày
+                    </strong>
+                    <span class="text-[11px] text-emerald-800">
+                      {{ pol.acceptedAt ? 'Đã chấp nhận chính sách lúc ' + (pol.acceptedAt | date: 'dd/MM/yyyy HH:mm') : 'Chờ bạn xác nhận chấp nhận chính sách' }}
+                    </span>
+                  </div>
+                  @if (!pol.acceptedAt && creditAccount()?.status === 'PENDING_ACCEPTANCE') {
+                    <button
+                      type="button"
+                      (click)="acceptPolicy()"
+                      [disabled]="isAccepting()"
+                      class="px-4 py-2 rounded-xl bg-[#0d623b] text-white font-bold cursor-pointer whitespace-nowrap"
+                    >
+                      Chấp nhận chính sách
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="py-10 text-center text-stone-400">
+              Bạn chưa gửi hồ sơ đăng ký hạn mức tín dụng nào.
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+  </div>
+
+</div>

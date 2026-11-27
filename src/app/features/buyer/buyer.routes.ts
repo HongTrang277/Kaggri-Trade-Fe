@@ -8,6 +8,9 @@ import { OrdersComponent } from './pages/orders/orders.component';
 import { DisputeComponent } from './pages/dispute/dispute.component';
 import { SubscriptionsComponent } from './pages/subscriptions/subscriptions.component';
 import { ProfileComponent } from './pages/profile/profile.component';
+import { BuyerDebtsComponent } from './pages/debts/buyer-debts.component';
+import { BuyerDebtDetailComponent } from './pages/debt-detail/buyer-debt-detail.component';
+import { BuyerCreditApplyComponent } from './pages/credit-apply/buyer-credit-apply.component';
 
 export const BUYER_ROUTES: Routes = [
   {
@@ -53,6 +56,21 @@ export const BUYER_ROUTES: Routes = [
         path: 'profile',
         component: ProfileComponent,
         title: 'Hồ Sơ Doanh Nghiệp · Kaggri-Trade'
+      },
+      {
+        path: 'debts',
+        component: BuyerDebtsComponent,
+        title: 'Quản Lý Công Nợ · Kaggri-Trade'
+      },
+      {
+        path: 'debts/:id',
+        component: BuyerDebtDetailComponent,
+        title: 'Chi Tiết Khoản Nợ · Kaggri-Trade'
+      },
+      {
+        path: 'credit/apply',
+        component: BuyerCreditApplyComponent,
+        title: 'Đăng Ký Hạn Mức Tín Dụng · Kaggri-Trade'
       },
       {
         path: '',

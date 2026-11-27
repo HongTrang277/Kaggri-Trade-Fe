@@ -1,0 +1,186 @@
+<div class="space-y-6">
+  @if (!canAccess()) {
+    <app-admin-forbidden moduleName="Khoản phải thu (AR)" />
+  } @else {
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0d623b] block mb-1">
+          A06 • QUẢN LÝ CÔNG NỢ PHẢI THU (AR)
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
+          Khoản phải thu từ Người mua (Receivables)
+        </h1>
+        <p class="text-xs text-stone-500 mt-1">
+          Theo dõi nghĩa vụ thanh toán của Buyer theo từng đơn hàng đã nghiệm thu, lịch sử gia hạn nợ và sổ chi tiết AR.
+        </p>
+      </div>
+      <button type="button" (click)="loadList(page())" class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold cursor-pointer w-fit">
+        Làm mới
+      </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 shadow-xs space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <input type="text" [ngModel]="buyerIdFilter()" (ngModelChange)="buyerIdFilter.set($event)" placeholder="Lọc Buyer ID..." class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono" />
+        <select [ngModel]="dueStatusFilter()" (ngModelChange)="dueStatusFilter.set($event); loadList(1)" class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold">
+          <option value="">Tất cả hạn nợ (Due Status)</option>
+          <option value="NOT_DUE">NOT_DUE</option>
+          <option value="DUE_TODAY">DUE_TODAY</option>
+          <option value="OVERDUE">OVERDUE</option>
+          <option value="SETTLED">SETTLED</option>
+        </select>
+        <select [ngModel]="paymentStatusFilter()" (ngModelChange)="paymentStatusFilter.set($event); loadList(1)" class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold">
+          <option value="">Tất cả thanh toán</option>
+          <option value="UNPAID">UNPAID</option>
+          <option value="PARTIALLY_PAID">PARTIALLY_PAID</option>
+          <option value="PAID">PAID</option>
+        </select>
+        <select [ngModel]="recordStatusFilter()" (ngModelChange)="recordStatusFilter.set($event); loadList(1)" class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold">
+          <option value="">Tất cả bản ghi</option>
+          <option value="OPEN">OPEN</option>
+          <option value="CLOSED">CLOSED</option>
+          <option value="VOIDED">VOIDED</option>
+        </select>
+        <div class="flex gap-2">
+          <button type="button" (click)="loadList(1)" class="flex-1 py-2 px-3 rounded-xl bg-[#0d623b] text-white font-bold cursor-pointer">Tìm</button>
+          <button type="button" (click)="resetFilters()" class="py-2 px-3 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Xóa</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+            <tr>
+              <th class="py-3 px-4">Đơn hàng / Buyer</th>
+              <th class="py-3 px-4">Chế độ</th>
+              <th class="py-3 px-4 text-right">Gốc</th>
+              <th class="py-3 px-4 text-right">Còn phải thu</th>
+              <th class="py-3 px-4 text-right">Có thể thu</th>
+              <th class="py-3 px-4">Hạn thanh toán</th>
+              <th class="py-3 px-4 text-center">Hạn nợ</th>
+              <th class="py-3 px-4 text-center">Thanh toán</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#edf1ea]">
+            @if (loading()) {
+              <tr><td colspan="8" class="py-8 text-center text-stone-400">Đang tải danh sách AR...</td></tr>
+            } @else {
+              @for (item of items(); track item.id) {
+                @let dBadge = statusBadge(item.dueStatus);
+                <tr (click)="openDetail(item.id)" [class.bg-emerald-50]="selectedDetail()?.id === item.id" class="hover:bg-[#fbfaf6] cursor-pointer">
+                  <td class="py-3 px-4">
+                    <strong class="font-mono text-stone-900 block">{{ item.vendorOrderNumber || item.vendorOrderId }}</strong>
+                    <span class="text-[11px] text-stone-500">{{ item.buyerSummary?.fullName || item.buyerId }} • v{{ item.version }}</span>
+                  </td>
+                  <td class="py-3 px-4 font-mono text-[11px]">{{ item.paymentMode }}</td>
+                  <td class="py-3 px-4 text-right font-mono">{{ item.originalAmountVnd | price }}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-[#08492d]">{{ item.outstandingAmountVnd | price }}</td>
+                  <td class="py-3 px-4 text-right font-mono text-emerald-700">{{ item.collectableAmountVnd | price }}</td>
+                  <td class="py-3 px-4 font-mono">{{ formatDate(item.dueAt) }}</td>
+                  <td class="py-3 px-4 text-center">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="dBadge.cls">{{ item.dueStatus }}</span>
+                  </td>
+                  <td class="py-3 px-4 text-center font-mono text-[11px] font-bold">{{ item.paymentStatus }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="py-8 text-center text-stone-400">Không có khoản phải thu nào.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="flex items-center justify-between text-xs text-stone-600">
+          <span>Trang {{ page() }} / {{ totalPages() }} ({{ total() }} khoản AR)</span>
+          <div class="flex gap-2">
+            <button type="button" [disabled]="page() <= 1" (click)="loadList(page() - 1)" class="px-3 py-1 rounded-lg border border-stone-300 disabled:opacity-40 cursor-pointer">Trước</button>
+            <button type="button" [disabled]="page() >= totalPages()" (click)="loadList(page() + 1)" class="px-3 py-1 rounded-lg border border-stone-300 disabled:opacity-40 cursor-pointer">Sau</button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Detail Drawer / Panel -->
+    @if (selectedDetail(); as detail) {
+      <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-5 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#edf1ea]">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-extrabold text-[#08492d]">Chi tiết Khoản phải thu (AR)</h2>
+              <span class="px-2 py-0.5 rounded bg-stone-100 font-mono text-[10px] font-bold">v{{ detail.version }}</span>
+            </div>
+            <p class="font-mono text-[11px] text-stone-500 mt-0.5">AR ID: {{ detail.id }} • Đơn: {{ detail.vendorOrderNumber || detail.vendorOrderId }} • Acceptance: {{ detail.acceptanceRef }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            @if (canAdjust()) {
+              <a
+                [routerLink]="['/admin/finance/adjustments']"
+                [queryParams]="{ obligationType: 'AR', obligationId: detail.id, version: detail.version }"
+                class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold"
+              >
+                Điều chỉnh AR →
+              </a>
+            }
+            <button type="button" (click)="closeDetail()" class="px-3 py-2 rounded-xl border border-stone-200 cursor-pointer">Đóng</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Gốc</span><strong class="font-mono text-sm">{{ detail.originalAmountVnd | price }}</strong></div>
+          <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Còn phải thu</span><strong class="font-mono text-sm text-[#08492d]">{{ detail.outstandingAmountVnd | price }}</strong></div>
+          <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Đang tranh chấp</span><strong class="font-mono text-sm text-amber-700">{{ detail.disputedAmountVnd | price }}</strong></div>
+          <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Có thể thu</span><strong class="font-mono text-sm text-emerald-700">{{ detail.collectableAmountVnd | price }}</strong></div>
+          <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Hạn gốc / Hiện tại</span><strong class="font-mono">{{ formatDate(detail.originalDueAt) }} → {{ formatDate(detail.dueAt) }}</strong></div>
+        </div>
+
+        @if (detail.dueHistory && detail.dueHistory.length > 0) {
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">Lịch sử gia hạn nợ (Due History)</h3>
+            <div class="space-y-1.5">
+              @for (dh of detail.dueHistory; track dh.id) {
+                <div class="p-3 rounded-xl bg-[#fbfaf6] border border-[#edf1ea] flex items-center justify-between">
+                  <span>{{ formatDate(dh.oldDueAt) }} → <strong class="text-[#08492d]">{{ formatDate(dh.newDueAt) }}</strong> (Ref: {{ dh.approvalRef }})</span>
+                  <span class="font-mono text-stone-400">{{ formatDateTime(dh.createdAt) }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (detail.ledgerEntries && detail.ledgerEntries.length > 0) {
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">Sổ chi tiết AR Ledger</h3>
+            <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+                  <tr>
+                    <th class="py-2.5 px-4">Thời gian</th>
+                    <th class="py-2.5 px-4">Loại</th>
+                    <th class="py-2.5 px-4 text-right">Số tiền</th>
+                    <th class="py-2.5 px-4">Tham chiếu</th>
+                    <th class="py-2.5 px-4">Lý do</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#edf1ea]">
+                  @for (le of detail.ledgerEntries; track le.id) {
+                    <tr>
+                      <td class="py-2.5 px-4 font-mono text-stone-500">{{ formatDateTime(le.effectiveAt) }}</td>
+                      <td class="py-2.5 px-4 font-bold">{{ le.entryType }}</td>
+                      <td class="py-2.5 px-4 text-right font-mono font-bold" [class.text-emerald-700]="le.signedAmountVnd > 0" [class.text-rose-700]="le.signedAmountVnd < 0">
+                        {{ le.signedAmountVnd > 0 ? '+' : '' }}{{ le.signedAmountVnd | price }}
+                      </td>
+                      <td class="py-2.5 px-4 font-mono text-[11px] text-stone-500">{{ le.referenceType }}: {{ le.referenceId }}</td>
+                      <td class="py-2.5 px-4 text-stone-600">{{ le.reason || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

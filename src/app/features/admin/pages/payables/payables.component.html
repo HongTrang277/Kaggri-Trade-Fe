@@ -1,0 +1,253 @@
+<div class="space-y-6">
+  @if (!canAccess()) {
+    <app-admin-forbidden moduleName="Khoản phải trả NCC (AP)" />
+  } @else {
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0d623b] block mb-1">
+          A07 • QUẢN LÝ CÔNG NỢ PHẢI TRẢ NCC (AP) &amp; TẠM GIỮ
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
+          Khoản phải trả Nhà cung cấp (Payables &amp; Holds)
+        </h1>
+        <p class="text-xs text-stone-500 mt-1">
+          Theo dõi phân bổ 4 bucket (Pending / Held / Available / Finalized Unpaid) và quản lý tạm giữ khi phát sinh tranh chấp chất lượng.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 bg-stone-100 p-1 rounded-xl border border-stone-200 text-xs">
+        <button
+          type="button"
+          (click)="activeTab.set('payables')"
+          [class.bg-white]="activeTab() === 'payables'"
+          [class.font-bold]="activeTab() === 'payables'"
+          class="px-3.5 py-1.5 rounded-lg cursor-pointer"
+        >
+          Khoản phải trả ({{ total() }})
+        </button>
+        <button
+          type="button"
+          (click)="activeTab.set('holds')"
+          [class.bg-white]="activeTab() === 'holds'"
+          [class.font-bold]="activeTab() === 'holds'"
+          class="px-3.5 py-1.5 rounded-lg cursor-pointer"
+        >
+          Tạm giữ / Holds ({{ holdsTotal() }})
+        </button>
+      </div>
+    </div>
+
+    <!-- Governance Banner -->
+    <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950">
+      <strong>Nguyên tắc độc lập AP / AR:</strong> Nghĩa vụ chi trả cho Nhà cung cấp hoàn toàn độc lập với tiến độ thu nợ từ Người mua. Chỉ được phép tạm giữ (Hold) trên AP khi có mã tranh chấp hàng hóa hợp lệ (Dispute).
+    </div>
+
+    @if (activeTab() === 'payables') {
+      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" [ngModel]="vendorIdFilter()" (ngModelChange)="vendorIdFilter.set($event)" placeholder="Lọc Vendor ID..." class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono" />
+            <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); loadPayables(1)" class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold">
+              <option value="">Tất cả trạng thái</option>
+              <option value="OPEN">OPEN</option>
+              <option value="CLOSED">CLOSED</option>
+            </select>
+            <button type="button" (click)="loadPayables(1)" class="px-3.5 py-2 rounded-xl bg-[#0d623b] text-white font-bold cursor-pointer">Lọc</button>
+          </div>
+          <button type="button" (click)="loadPayables(page())" class="px-3 py-2 rounded-xl border border-[#bbd2c2] font-bold cursor-pointer">Làm mới</button>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+              <tr>
+                <th class="py-3 px-4">NCC / Đơn hàng</th>
+                <th class="py-3 px-4 text-right">Gốc</th>
+                <th class="py-3 px-4 text-right">Pending</th>
+                <th class="py-3 px-4 text-right">Held</th>
+                <th class="py-3 px-4 text-right">Available</th>
+                <th class="py-3 px-4 text-right">Finalized Unpaid</th>
+                <th class="py-3 px-4 text-right">Còn phải trả</th>
+                <th class="py-3 px-4 text-center">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#edf1ea]">
+              @if (loading()) {
+                <tr><td colspan="8" class="py-8 text-center text-stone-400">Đang tải danh sách AP...</td></tr>
+              } @else {
+                @for (p of payables(); track p.id) {
+                  <tr (click)="openDetail(p.id)" [class.bg-emerald-50]="selectedDetail()?.id === p.id" class="hover:bg-[#fbfaf6] cursor-pointer">
+                    <td class="py-3 px-4">
+                      <strong class="font-bold text-stone-900 block">{{ p.vendor?.displayName || p.vendorId }}</strong>
+                      <span class="font-mono text-[11px] text-stone-500">{{ p.vendorOrder?.orderNumber || p.vendorOrderNumber || p.vendorOrderId }} • v{{ p.version }}</span>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono">{{ p.originalAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-right font-mono text-stone-600">{{ p.pendingAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-right font-mono text-amber-700 font-semibold">{{ p.heldAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-right font-mono text-emerald-700 font-semibold">{{ p.availableAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-right font-mono text-indigo-700">{{ p.finalizedUnpaidAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-right font-mono font-bold text-[#08492d]">{{ p.outstandingAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-center">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-800 border border-stone-200">{{ p.status }}</span>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="8" class="py-8 text-center text-stone-400">Không có khoản phải trả nào.</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (totalPages() > 1) {
+          <div class="flex items-center justify-between text-xs text-stone-600">
+            <span>Trang {{ page() }} / {{ totalPages() }} ({{ total() }} khoản AP)</span>
+            <div class="flex gap-2">
+              <button type="button" [disabled]="page() <= 1" (click)="loadPayables(page() - 1)" class="px-3 py-1 rounded-lg border border-stone-300 disabled:opacity-40 cursor-pointer">Trước</button>
+              <button type="button" [disabled]="page() >= totalPages()" (click)="loadPayables(page() + 1)" class="px-3 py-1 rounded-lg border border-stone-300 disabled:opacity-40 cursor-pointer">Sau</button>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (selectedDetail(); as detail) {
+        <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-5 text-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#edf1ea]">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-extrabold text-[#08492d]">Chi tiết Khoản phải trả NCC (AP)</h2>
+                <span class="px-2 py-0.5 rounded bg-stone-100 font-mono text-[10px] font-bold">v{{ detail.version }}</span>
+              </div>
+              <p class="font-mono text-[11px] text-stone-500 mt-0.5">AP ID: {{ detail.id }} • Đơn: {{ detail.vendorOrder?.orderNumber || detail.vendorOrderId }} • Basis: {{ detail.basisType }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              @if (canManage()) {
+                <button type="button" (click)="openCreateHoldModal(detail)" class="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold cursor-pointer">
+                  + Tạo tạm giữ (Hold)
+                </button>
+              }
+              @if (canAdjust()) {
+                <a
+                  [routerLink]="['/admin/finance/adjustments']"
+                  [queryParams]="{ obligationType: 'AP', obligationId: detail.id, version: detail.version }"
+                  class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold"
+                >
+                  Điều chỉnh AP →
+                </a>
+              }
+              <button type="button" (click)="closeDetail()" class="px-3 py-2 rounded-xl border border-stone-200 cursor-pointer">Đóng</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Pending</span><strong class="font-mono text-sm">{{ detail.pendingAmountVnd | price }}</strong></div>
+            <div class="p-3.5 rounded-2xl bg-amber-50/50 border border-amber-200"><span class="text-amber-800 block">Held</span><strong class="font-mono text-sm text-amber-800">{{ detail.heldAmountVnd | price }}</strong></div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50/50 border border-emerald-200"><span class="text-emerald-800 block">Available</span><strong class="font-mono text-sm text-[#0d623b]">{{ detail.availableAmountVnd | price }}</strong></div>
+            <div class="p-3.5 rounded-2xl bg-indigo-50/50 border border-indigo-200"><span class="text-indigo-800 block">Finalized Unpaid</span><strong class="font-mono text-sm text-indigo-800">{{ detail.finalizedUnpaidAmountVnd | price }}</strong></div>
+            <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Hạn chi trả / Đủ ĐK</span><strong class="font-mono">{{ formatDate(detail.dueAt) }}</strong></div>
+          </div>
+
+          @if (detail.holds && detail.holds.length > 0) {
+            <div class="space-y-2">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">Các khoản tạm giữ gắn với AP này</h3>
+              <div class="space-y-2">
+                @for (h of detail.holds; track h.id) {
+                  <div class="p-3 rounded-xl bg-amber-50/40 border border-amber-200 flex items-center justify-between">
+                    <div>
+                      <strong class="font-mono text-stone-900">Dispute: {{ h.disputeId }}</strong>
+                      <span class="text-[11px] text-stone-500 ml-2">Hold ID: {{ h.id }} • {{ h.status }}</span>
+                      <p class="text-stone-600 mt-0.5">{{ h.reason }}</p>
+                    </div>
+                    <strong class="font-mono text-amber-800">{{ h.remainingAmountVnd | price }} / {{ h.heldAmountVnd | price }}</strong>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    @if (activeTab() === 'holds') {
+      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-[#08492d]">Toàn bộ khoản tạm giữ (AP Holds)</h2>
+          <button type="button" (click)="loadHolds(holdsPage())" class="px-3 py-2 rounded-xl border border-[#bbd2c2] text-xs font-bold cursor-pointer">Làm mới</button>
+        </div>
+        <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+              <tr>
+                <th class="py-3 px-4">Hold ID / Dispute</th>
+                <th class="py-3 px-4">NCC / Payable</th>
+                <th class="py-3 px-4">Nguồn bucket</th>
+                <th class="py-3 px-4 text-right">Giữ ban đầu</th>
+                <th class="py-3 px-4 text-right">Còn lại</th>
+                <th class="py-3 px-4">Lý do</th>
+                <th class="py-3 px-4 text-center">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#edf1ea]">
+              @if (holdsLoading()) {
+                <tr><td colspan="7" class="py-8 text-center text-stone-400">Đang tải...</td></tr>
+              } @else {
+                @for (h of holds(); track h.id) {
+                  <tr class="hover:bg-[#fbfaf6]">
+                    <td class="py-3 px-4 font-mono">
+                      <strong class="block text-stone-900">{{ h.disputeId }}</strong>
+                      <span class="text-[10px] text-stone-400">{{ h.id }}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                      <span class="font-bold text-stone-800 block">{{ h.vendor?.displayName || h.vendorId }}</span>
+                      <span class="font-mono text-[10px] text-stone-400">{{ h.payableId }}</span>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-[11px]">{{ h.sourceBucket }}</td>
+                    <td class="py-3 px-4 text-right font-mono">{{ h.heldAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-right font-mono font-bold text-amber-800">{{ h.remainingAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-stone-700 max-w-xs">{{ h.reason }}</td>
+                    <td class="py-3 px-4 text-center font-mono text-[11px] font-bold">{{ h.status }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="7" class="py-8 text-center text-stone-400">Chưa có khoản tạm giữ nào.</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- Create Hold Modal -->
+  @if (holdModalOpen() && selectedDetail(); as detail) {
+    <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs">
+        <h3 class="text-base font-extrabold text-[#08492d]">Tạo tạm giữ (Hold) trên khoản phải trả NCC</h3>
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
+          <strong>Hệ quả:</strong>
+          <p class="text-[11px]">Số tiền này sẽ bị chuyển sang bucket <strong>HELD</strong> và không thể đưa vào kỳ đối soát / chi trả cho đến khi có quyết định giải tỏa hoặc khấu trừ tranh chấp.</p>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Mã tranh chấp (Dispute ID) *</label>
+            <input type="text" [ngModel]="holdDisputeId()" (ngModelChange)="holdDisputeId.set($event)" placeholder="UUID hoặc mã khiếu nại..." class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Số tiền tạm giữ (VNĐ) *</label>
+            <input type="number" [ngModel]="holdAmountVnd()" (ngModelChange)="holdAmountVnd.set(+$event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Lý do tạm giữ bắt buộc *</label>
+            <textarea [ngModel]="holdReason()" (ngModelChange)="holdReason.set($event)" rows="3" placeholder="VD: Tạm giữ chờ xác minh hàng hư hỏng theo Dispute..." class="w-full p-3 rounded-xl border border-[#bbd2c2]"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="holdModalOpen.set(false)" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>
+          <button type="button" [disabled]="holdSubmitting()" (click)="submitCreateHold()" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold cursor-pointer">
+            {{ holdSubmitting() ? 'Đang tạo...' : 'Xác nhận tạm giữ' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

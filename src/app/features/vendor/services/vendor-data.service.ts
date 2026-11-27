@@ -672,84 +672,104 @@ export class VendorDataService {
     });
   }
 
+  mapBackendVendorOrder(o: any): VendorOrder {
+    const statusMap: Record<string, VendorOrderStatus> = {
+      'AWAITING_CONFIRMATION': 'pending_confirmation',
+      'CONFIRMED': 'confirmed',
+      'PENDING_PAYMENT': 'pending_confirmation',
+      'FINANCIAL_AUTHORIZED': 'confirmed',
+      'PAID': 'confirmed',
+      'PREPARING': 'preparing',
+      'READY_TO_SHIP': 'preparing',
+      'SHIPPED': 'shipped',
+      'DELIVERED': 'delivered',
+      'COMPLETED': 'delivered',
+      'CANCELLED': 'rejected'
+    };
+    const mappedStatus = statusMap[o.status] || 'pending_confirmation';
+    const items = (o.items || []).map((it: any) => ({
+      productId: it.productId,
+      productName: it.productNameSnapshot || 'Nông sản',
+      sku: it.productId,
+      unit: (it.saleUnitSnapshot || 'kg').toLowerCase(),
+      quantity: Number(it.quantity) || 1,
+      unitPrice: Number(it.unitPriceVnd) || 0,
+      amount: Number(it.lineSubtotalVnd) || 0,
+      image: 'https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?auto=format&fit=crop&w=400&q=80'
+    }));
+
+    const statusLabels: Record<string, { label: string; badge: string }> = {
+      'AWAITING_CONFIRMATION': { label: 'Chờ xác nhận', badge: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' },
+      'CONFIRMED': { label: 'Đã xác nhận', badge: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' },
+      'PENDING_PAYMENT': { label: 'Chờ thanh toán', badge: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' },
+      'FINANCIAL_AUTHORIZED': { label: 'Đã bảo đảm tài chính (Công nợ)', badge: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' },
+      'PAID': { label: 'Đã thanh toán (Chờ chuẩn bị)', badge: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' },
+      'PREPARING': { label: 'Đang chuẩn bị', badge: 'bg-[#ccfbf1] text-[#115e59] border-[#99f6e4]' },
+      'READY_TO_SHIP': { label: 'Sẵn sàng giao', badge: 'bg-[#e0f2fe] text-[#0369a1] border-[#bae6fd]' },
+      'SHIPPED': { label: 'Đã xuất hàng', badge: 'bg-[#e0f2fe] text-[#0369a1] border-[#bae6fd]' },
+      'DELIVERED': { label: 'Đã giao tới nơi', badge: 'bg-[#eaf4ee] text-[#0d623b] border-[#c2e1cd]' },
+      'COMPLETED': { label: 'Hoàn tất nghiệm thu', badge: 'bg-[#eaf4ee] text-[#0d623b] border-[#c2e1cd]' },
+      'CANCELLED': { label: 'Đã hủy / Từ chối', badge: 'bg-rose-100 text-rose-800 border-rose-200' }
+    };
+
+    const cfg = statusLabels[o.status] || { label: 'Đang xử lý', badge: 'bg-stone-100 text-stone-700 border-stone-200' };
+
+    return {
+      id: o.id,
+      orderNumber: o.orderNumber,
+      parentOrderId: o.orderNumber ? o.orderNumber.replace(/-\d+$/, '') : 'PO-ORDER',
+      rawBackendStatus: o.status,
+      paymentMode: o.paymentMode,
+      financialStatus: o.financialStatus,
+      shippedAt: o.shippedAt ?? null,
+      deliveredAt: o.deliveredAt ?? null,
+      acceptedAt: o.acceptedAt ?? null,
+      buyerName: 'Đại diện Thu mua B2B',
+      buyerCompany: 'Doanh nghiệp / Chuỗi phân phối',
+      buyerPhone: '090 123 4567',
+      deliveryAddress: 'Kho tiếp nhận nông sản an toàn Kaggri',
+      receivingWindow: '04:00 - 08:00 sáng',
+      confirmationDeadline: '24 giờ (Module 5 Preorder)',
+      status: mappedStatus,
+      statusLabel: cfg.label,
+      statusBadgeClass: cfg.badge,
+      items,
+      subtotal: Number(o.merchandiseSubtotalVnd) || 0,
+      shippingFee: Number(o.shippingFeeVnd) || 0,
+      totalAmount: Number(o.totalVnd) || 0,
+      confirmedAt: o.confirmedAt,
+      rejectionReason: o.rejectionReason,
+      estimatedReadyAt: o.estimatedReadyAt,
+      vendorNote: o.vendorNote,
+      timeline: [
+        {
+          title: 'Đơn hàng được ghi nhận trên hệ thống',
+          description: `Mã đơn hàng: ${o.orderNumber || o.id}. Trạng thái: ${cfg.label}.`,
+          timestamp: new Date().toLocaleTimeString('vi-VN'),
+          actor: 'Hệ thống Kaggri'
+        }
+      ],
+      createdAt: new Date().toLocaleDateString('vi-VN')
+    };
+  }
+
+  private upsertBackendOrder(rawOrder: any): VendorOrder {
+    const mapped = this.mapBackendVendorOrder(rawOrder);
+    const current = this.orders();
+    const exists = current.some(item => item.id === mapped.id);
+    const updated = exists
+      ? current.map(item => (item.id === mapped.id ? mapped : item))
+      : [mapped, ...current];
+    this.orders.set(updated);
+    this.storage.setItem(this.STORAGE_ORDERS, updated);
+    return mapped;
+  }
+
   fetchOrdersFromBackend(): void {
     this.orderApi.listVendorOrders().subscribe({
       next: (res) => {
         if (res && res.items && res.items.length > 0) {
-          const mappedOrders: VendorOrder[] = res.items.map((o: any) => {
-            const statusMap: Record<string, VendorOrderStatus> = {
-              'AWAITING_CONFIRMATION': 'pending_confirmation',
-              'CONFIRMED': 'confirmed',
-              'PENDING_PAYMENT': 'pending_confirmation',
-              'PAID': 'confirmed',
-              'PREPARING': 'preparing',
-              'READY_TO_SHIP': 'preparing',
-              'SHIPPED': 'shipped',
-              'DELIVERED': 'delivered',
-              'COMPLETED': 'delivered',
-              'CANCELLED': 'rejected'
-            };
-            const mappedStatus = statusMap[o.status] || 'pending_confirmation';
-            const items = (o.items || []).map((it: any) => ({
-              productId: it.productId,
-              productName: it.productNameSnapshot || 'Nông sản',
-              sku: it.productId,
-              unit: (it.saleUnitSnapshot || 'kg').toLowerCase(),
-              quantity: Number(it.quantity) || 1,
-              unitPrice: Number(it.unitPriceVnd) || 0,
-              amount: Number(it.lineSubtotalVnd) || 0,
-              image: 'https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?auto=format&fit=crop&w=400&q=80'
-            }));
-
-            const statusLabels: Record<string, { label: string; badge: string }> = {
-              'AWAITING_CONFIRMATION': { label: 'Chờ xác nhận', badge: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' },
-              'CONFIRMED': { label: 'Đã xác nhận', badge: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' },
-              'PENDING_PAYMENT': { label: 'Chờ thanh toán', badge: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' },
-              'PAID': { label: 'Đã thanh toán (Chờ chuẩn bị)', badge: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' },
-              'PREPARING': { label: 'Đang chuẩn bị', badge: 'bg-[#ccfbf1] text-[#115e59] border-[#99f6e4]' },
-              'READY_TO_SHIP': { label: 'Sẵn sàng giao', badge: 'bg-[#e0f2fe] text-[#0369a1] border-[#bae6fd]' },
-              'SHIPPED': { label: 'Đã xuất hàng', badge: 'bg-[#e0f2fe] text-[#0369a1] border-[#bae6fd]' },
-              'DELIVERED': { label: 'Đã giao', badge: 'bg-[#eaf4ee] text-[#0d623b] border-[#c2e1cd]' },
-              'COMPLETED': { label: 'Hoàn tất', badge: 'bg-[#eaf4ee] text-[#0d623b] border-[#c2e1cd]' },
-              'CANCELLED': { label: 'Đã hủy / Từ chối', badge: 'bg-rose-100 text-rose-800 border-rose-200' }
-            };
-
-            const cfg = statusLabels[o.status] || { label: 'Đang xử lý', badge: 'bg-stone-100 text-stone-700 border-stone-200' };
-
-            return {
-              id: o.id,
-              orderNumber: o.orderNumber,
-              parentOrderId: o.orderNumber ? o.orderNumber.replace(/-\d+$/, '') : 'PO-ORDER',
-              rawBackendStatus: o.status,
-              buyerName: 'Đại diện Thu mua B2B',
-              buyerCompany: 'Doanh nghiệp / Chuỗi phân phối',
-              buyerPhone: '090 123 4567',
-              deliveryAddress: 'Kho tiếp nhận nông sản an toàn Kaggri',
-              receivingWindow: '04:00 - 08:00 sáng',
-              confirmationDeadline: '24 giờ (Module 5 Preorder)',
-              status: mappedStatus,
-              statusLabel: cfg.label,
-              statusBadgeClass: cfg.badge,
-              items,
-              subtotal: Number(o.merchandiseSubtotalVnd) || 0,
-              shippingFee: Number(o.shippingFeeVnd) || 0,
-              totalAmount: Number(o.totalVnd) || 0,
-              confirmedAt: o.confirmedAt,
-              rejectionReason: o.rejectionReason,
-              estimatedReadyAt: o.estimatedReadyAt,
-              vendorNote: o.vendorNote,
-              timeline: [
-                {
-                  title: 'Đơn hàng được ghi nhận trên hệ thống',
-                  description: `Mã đơn hàng: ${o.orderNumber || o.id}.`,
-                  timestamp: new Date().toLocaleTimeString('vi-VN'),
-                  actor: 'Hệ thống Kaggri'
-                }
-              ],
-              createdAt: new Date().toLocaleDateString('vi-VN')
-            };
-          });
-
+          const mappedOrders: VendorOrder[] = res.items.map((o: any) => this.mapBackendVendorOrder(o));
           this.orders.set(mappedOrders);
           this.storage.setItem(this.STORAGE_ORDERS, mappedOrders);
         }
@@ -758,12 +778,13 @@ export class VendorDataService {
     });
   }
 
-  confirmPreorderBackend(orderId: string, payload: { estimatedReadyAt: string; vendorNote?: string }, callback?: () => void): void {
+  confirmPreorderBackend(orderId: string, payload: { estimatedReadyAt: string; vendorNote?: string }, callback?: (updated?: VendorOrder) => void): void {
     this.orderApi.confirmPreorder(orderId, payload).subscribe({
-      next: () => {
+      next: (res) => {
+        const mapped = res ? this.upsertBackendOrder(res) : undefined;
         this.notification.success('Đã xác nhận cung ứng đơn đặt trước! Đơn hàng sẽ mở thanh toán khi tất cả vendor xác nhận.', 'Xác nhận thành công');
         this.fetchOrdersFromBackend();
-        if (callback) callback();
+        if (callback) callback(mapped);
       },
       error: (err) => {
         const msg = err.error?.message || 'Không thể xác nhận đơn đặt trước';
@@ -772,12 +793,13 @@ export class VendorDataService {
     });
   }
 
-  rejectPreorderBackend(orderId: string, payload: { reason: string }, callback?: () => void): void {
+  rejectPreorderBackend(orderId: string, payload: { reason: string }, callback?: (updated?: VendorOrder) => void): void {
     this.orderApi.rejectPreorder(orderId, payload).subscribe({
-      next: () => {
+      next: (res) => {
+        const mapped = res ? this.upsertBackendOrder(res) : undefined;
         this.notification.warning('Đã từ chối đơn đặt trước. Áp dụng All-or-Nothing: toàn bộ đơn đặt trước đã được hủy an toàn.', 'Đã từ chối');
         this.fetchOrdersFromBackend();
-        if (callback) callback();
+        if (callback) callback(mapped);
       },
       error: (err) => {
         const msg = err.error?.message || 'Không thể từ chối đơn hàng';
@@ -786,26 +808,28 @@ export class VendorDataService {
     });
   }
 
-  prepareOrderBackend(orderId: string, callback?: () => void): void {
+  prepareOrderBackend(orderId: string, callback?: (updated?: VendorOrder) => void): void {
     this.orderApi.prepareOrder(orderId).subscribe({
-      next: () => {
+      next: (res) => {
+        const mapped = res ? this.upsertBackendOrder(res) : undefined;
         this.notification.success('Đã chuyển đơn hàng sang trạng thái Đang chuẩn bị hàng!', 'Thành công');
         this.fetchOrdersFromBackend();
-        if (callback) callback();
+        if (callback) callback(mapped);
       },
       error: (err) => {
-        const msg = err.error?.message || 'Chỉ có thể chuẩn bị hàng khi đơn đã thanh toán 100% (PAID)';
+        const msg = err.error?.message || 'Chỉ có thể chuẩn bị hàng khi đơn đã thanh toán 100% (PAID) hoặc đã bảo đảm tài chính (FINANCIAL_AUTHORIZED)';
         this.notification.error(msg, 'Chưa thể chuẩn bị');
       }
     });
   }
 
-  allocateStockBackend(orderId: string, callback?: () => void): void {
+  allocateStockBackend(orderId: string, callback?: (updated?: VendorOrder) => void): void {
     this.orderApi.allocateStock(orderId).subscribe({
-      next: () => {
+      next: (res) => {
+        const mapped = res ? this.upsertBackendOrder(res) : undefined;
         this.notification.success('Đã phân bổ tồn kho thực tế cho đơn hàng thành công!', 'Phân bổ kho');
         this.fetchOrdersFromBackend();
-        if (callback) callback();
+        if (callback) callback(mapped);
       },
       error: (err) => {
         const msg = err.error?.message || 'Lỗi khi phân bổ tồn kho thực tế';
@@ -814,16 +838,47 @@ export class VendorDataService {
     });
   }
 
-  readyToShipBackend(orderId: string, callback?: () => void): void {
+  readyToShipBackend(orderId: string, callback?: (updated?: VendorOrder) => void): void {
     this.orderApi.readyToShip(orderId).subscribe({
-      next: () => {
+      next: (res) => {
+        const mapped = res ? this.upsertBackendOrder(res) : undefined;
         this.notification.success('Đã báo sẵn sàng giao hàng (READY_TO_SHIP)!', 'Sẵn sàng giao');
         this.fetchOrdersFromBackend();
-        if (callback) callback();
+        if (callback) callback(mapped);
       },
       error: (err) => {
         const msg = err.error?.message || 'Lỗi khi chuyển trạng thái sẵn sàng giao';
         this.notification.error(msg, 'Lỗi');
+      }
+    });
+  }
+
+  shipOrderBackend(orderId: string, callback?: (updated?: VendorOrder) => void): void {
+    this.orderApi.shipOrder(orderId).subscribe({
+      next: (res) => {
+        const mapped = res ? this.upsertBackendOrder(res) : undefined;
+        this.notification.success('Đã giao đơn hàng cho đơn vị vận chuyển (SHIPPED)!', 'Giao vận chuyển');
+        this.fetchOrdersFromBackend();
+        if (callback) callback(mapped);
+      },
+      error: (err) => {
+        const msg = err.error?.message || 'Không thể chuyển trạng thái Giao vận chuyển';
+        this.notification.error(msg, 'Lỗi giao vận chuyển');
+      }
+    });
+  }
+
+  deliverOrderBackend(orderId: string, callback?: (updated?: VendorOrder) => void): void {
+    this.orderApi.deliverOrder(orderId).subscribe({
+      next: (res) => {
+        const mapped = res ? this.upsertBackendOrder(res) : undefined;
+        this.notification.success('Đã xác nhận giao tới nơi (DELIVERED). Người mua có thể nghiệm thu đơn hàng!', 'Đã giao tới nơi');
+        this.fetchOrdersFromBackend();
+        if (callback) callback(mapped);
+      },
+      error: (err) => {
+        const msg = err.error?.message || 'Không thể xác nhận đã giao tới nơi';
+        this.notification.error(msg, 'Lỗi xác nhận giao hàng');
       }
     });
   }

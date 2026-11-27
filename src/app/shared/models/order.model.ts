@@ -1,6 +1,7 @@
 import { Product } from './product.model';
 import { DeliveryAddress, CheckoutType } from './checkout.model';
 import { SaleUnit } from './cart.model';
+import type { DebtPaymentMode, OrderFinancialStatus } from './debt.model';
 
 // ==============================================================
 // MODULE 5: BACKEND PRISMA ENUMS & STATUSES
@@ -10,6 +11,7 @@ export type ParentOrderStatus =
   | 'PENDING_PAYMENT'
   | 'AWAITING_VENDOR_CONFIRMATION'
   | 'READY_FOR_PAYMENT'
+  | 'FINANCIAL_AUTHORIZED'
   | 'PAID'
   | 'PROCESSING'
   | 'READY_TO_SHIP'
@@ -24,6 +26,7 @@ export type VendorOrderStatus =
   | 'AWAITING_CONFIRMATION'
   | 'CONFIRMED'
   | 'PENDING_PAYMENT'
+  | 'FINANCIAL_AUTHORIZED'
   | 'PAID'
   | 'PREPARING'
   | 'READY_TO_SHIP'
@@ -35,6 +38,7 @@ export type VendorOrderStatus =
 export type PaymentStatus =
   | 'NOT_REQUESTED'
   | 'PENDING'
+  | 'PARTIALLY_PAID'
   | 'SUCCEEDED'
   | 'FAILED'
   | 'EXPIRED'
@@ -61,10 +65,20 @@ export interface VendorOrder {
   vendorId: string;
   vendorDisplayName: string;
   status: VendorOrderStatus;
+  paymentMode?: DebtPaymentMode;
+  financialStatus?: OrderFinancialStatus;
   merchandiseSubtotalVnd: number;
   shippingFeeVnd: number;
   totalVnd: number;
+  requiredUpfrontGoodsVnd?: number;
+  requiredUpfrontTotalVnd?: number;
+  creditAmountVnd?: number;
   confirmedAt?: string | null;
+  shippedAt?: string | null;
+  deliveredAt?: string | null;
+  acceptedAt?: string | null;
+  acceptedGoodsAmountVnd?: number | null;
+  acceptanceRef?: string | null;
   rejectionReason?: string | null;
   estimatedReadyAt?: string | null;
   vendorNote?: string | null;
@@ -78,9 +92,15 @@ export interface ParentOrder {
   checkoutType: CheckoutType;
   status: ParentOrderStatus;
   paymentStatus: PaymentStatus;
+  paymentMode?: DebtPaymentMode;
+  financialStatus?: OrderFinancialStatus;
+  policyVersionId?: string | null;
   merchandiseSubtotalVnd: number;
   shippingFeeVnd: number;
   totalVnd: number;
+  requiredUpfrontGoodsVnd?: number;
+  requiredUpfrontTotalVnd?: number;
+  creditAmountVnd?: number;
   deliveryAddress: DeliveryAddress;
   paymentExpiresAt?: string | null;
   confirmationExpiresAt?: string | null;
@@ -119,6 +139,15 @@ export interface VendorOrderPaginationResponse {
 
 export interface CreateOrderPayload {
   checkoutQuoteId: string;
+  paymentMode?: DebtPaymentMode;
+  upfrontBps?: number;
+  policyVersionId?: string;
+}
+
+export interface AcceptDeliveryPayload {
+  acceptedGoodsAmountVnd?: number;
+  acceptanceRef?: string;
+  note?: string;
 }
 
 export interface OrderQueryParams {

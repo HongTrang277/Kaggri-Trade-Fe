@@ -1,5 +1,5 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, signal, computed, OnInit, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { VendorDataService } from '../../services/vendor-data.service';
@@ -20,7 +20,9 @@ export type VendorOrderFilter = 'all' | 'pending_confirmation' | 'confirmed' | '
 export class VendorOrdersComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly platformId = inject(PLATFORM_ID);
   readonly vendorData = inject(VendorDataService);
+  actionLoading = signal(false);
 
   // Selected order for detail view (null means viewing the orders table)
   selectedOrder = signal<VendorOrder | null>(null);
@@ -136,7 +138,9 @@ export class VendorOrdersComponent implements OnInit {
 
   ngOnInit(): void {
     // Tải đơn hàng thật từ Backend (Module 5)
-    this.vendorData.fetchOrdersFromBackend();
+    if (isPlatformBrowser(this.platformId)) {
+      this.vendorData.fetchOrdersFromBackend();
+    }
 
     this.route.queryParams.subscribe(params => {
       const id = params['id'];
@@ -153,7 +157,9 @@ export class VendorOrdersComponent implements OnInit {
     this.selectedOrder.set(order);
     this.activeDetailTab.set('overview');
     this.router.navigate([], { queryParams: { id: order.id }, queryParamsHandling: 'merge' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (isPlatformBrowser(this.platformId)) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   backToList(): void {
@@ -175,6 +181,9 @@ export class VendorOrdersComponent implements OnInit {
 
   // Status badge matching Buyer orders design system
   getOrderStatusInfo(order: VendorOrder): { label: string; class: string } {
+    if (order.rawBackendStatus && order.statusLabel && order.statusBadgeClass) {
+      return { label: order.statusLabel, class: order.statusBadgeClass };
+    }
     switch (order.status) {
       case 'pending_confirmation':
         return { label: 'Chờ xác nhận', class: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' };
@@ -191,6 +200,49 @@ export class VendorOrdersComponent implements OnInit {
       default:
         return { label: order.statusLabel || 'Đang xử lý', class: 'bg-stone-100 text-stone-700 border-stone-200' };
     }
+  }
+
+  canPrepareOrder(ord: VendorOrder): boolean {
+    if (ord.rawBackendStatus) {
+      return ord.rawBackendStatus === 'PAID' || ord.rawBackendStatus === 'FINANCIAL_AUTHORIZED';
+    }
+    return ord.status === 'confirmed';
+  }
+
+  canAllocateStock(ord: VendorOrder): boolean {
+    if (ord.rawBackendStatus) {
+      return (
+        ord.rawBackendStatus === 'PREPARING' ||
+        ord.rawBackendStatus === 'PAID' ||
+        ord.rawBackendStatus === 'FINANCIAL_AUTHORIZED'
+      );
+    }
+    return ord.status === 'preparing';
+  }
+
+  canReadyToShip(ord: VendorOrder): boolean {
+    if (ord.rawBackendStatus) {
+      return (
+        ord.rawBackendStatus === 'PREPARING' ||
+        ord.rawBackendStatus === 'PAID' ||
+        ord.rawBackendStatus === 'FINANCIAL_AUTHORIZED'
+      );
+    }
+    return ord.status === 'preparing';
+  }
+
+  canShipOrder(ord: VendorOrder): boolean {
+    if (ord.rawBackendStatus) {
+      return ord.rawBackendStatus === 'READY_TO_SHIP';
+    }
+    return ord.status === 'preparing';
+  }
+
+  canDeliverOrder(ord: VendorOrder): boolean {
+    if (ord.rawBackendStatus) {
+      return ord.rawBackendStatus === 'SHIPPED' || ord.rawBackendStatus === 'READY_TO_SHIP';
+    }
+    return ord.status === 'shipped';
   }
 
   getProductSummary(order: VendorOrder): string {
@@ -291,6 +343,12 @@ export class VendorOrdersComponent implements OnInit {
     const ord = this.selectedOrder();
     if (!ord) return;
 
+    if (ord.rawBackendStatus) {
+      this.shipModalOpen.set(false);
+      this.onShipOrder(ord.id);
+      return;
+    }
+
     this.vendorData.updateShippingStatus(ord.id, 'shipped', this.trackingCodeInput());
     this.shipModalOpen.set(false);
 
@@ -298,30 +356,68 @@ export class VendorOrdersComponent implements OnInit {
     if (updated) this.selectedOrder.set(updated);
   }
 
-  // Chuẩn bị hàng (Module 5: chỉ cho phép khi đã PAID 100%)
+  // Chuẩn bị hàng (PAID hoặc FINANCIAL_AUTHORIZED)
   onPrepareOrder(orderId: string): void {
-    this.vendorData.prepareOrderBackend(orderId, () => {
+    const ord = this.selectedOrder();
+    if (ord && !ord.rawBackendStatus) {
+      this.vendorData.updateShippingStatus(orderId, 'preparing');
       const updated = this.vendorData.orders().find(o => o.id === orderId);
       if (updated) this.selectedOrder.set(updated);
+      return;
+    }
+    this.actionLoading.set(true);
+    this.vendorData.prepareOrderBackend(orderId, (updated) => {
+      this.actionLoading.set(false);
+      if (updated) this.selectedOrder.set(updated);
     });
-
-    this.vendorData.updateShippingStatus(orderId, 'preparing');
-    const updated = this.vendorData.orders().find(o => o.id === orderId);
-    if (updated) this.selectedOrder.set(updated);
   }
 
-  // Phân bổ tồn kho thực tế (Module 5 PREORDER khi thu hoạch xong)
+  // Phân bổ tồn kho thực tế (Module 5 PREORDER / PAID / FINANCIAL_AUTHORIZED)
   onAllocateStock(orderId: string): void {
-    this.vendorData.allocateStockBackend(orderId, () => {
-      const updated = this.vendorData.orders().find(o => o.id === orderId);
+    this.actionLoading.set(true);
+    this.vendorData.allocateStockBackend(orderId, (updated) => {
+      this.actionLoading.set(false);
       if (updated) this.selectedOrder.set(updated);
     });
   }
 
   // Sẵn sàng xuất kho (Module 5: READY_TO_SHIP)
   onReadyToShip(orderId: string): void {
-    this.vendorData.readyToShipBackend(orderId, () => {
+    this.actionLoading.set(true);
+    this.vendorData.readyToShipBackend(orderId, (updated) => {
+      this.actionLoading.set(false);
+      if (updated) this.selectedOrder.set(updated);
+    });
+  }
+
+  // Giao vận chuyển (READY_TO_SHIP -> SHIPPED)
+  onShipOrder(orderId: string): void {
+    const ord = this.selectedOrder();
+    if (ord && !ord.rawBackendStatus) {
+      this.vendorData.updateShippingStatus(orderId, 'shipped', this.trackingCodeInput());
       const updated = this.vendorData.orders().find(o => o.id === orderId);
+      if (updated) this.selectedOrder.set(updated);
+      return;
+    }
+    this.actionLoading.set(true);
+    this.vendorData.shipOrderBackend(orderId, (updated) => {
+      this.actionLoading.set(false);
+      if (updated) this.selectedOrder.set(updated);
+    });
+  }
+
+  // Xác nhận đã giao tới nơi (SHIPPED / READY_TO_SHIP -> DELIVERED)
+  onDeliverOrder(orderId: string): void {
+    const ord = this.selectedOrder();
+    if (ord && !ord.rawBackendStatus) {
+      this.vendorData.updateShippingStatus(orderId, 'delivered');
+      const updated = this.vendorData.orders().find(o => o.id === orderId);
+      if (updated) this.selectedOrder.set(updated);
+      return;
+    }
+    this.actionLoading.set(true);
+    this.vendorData.deliverOrderBackend(orderId, (updated) => {
+      this.actionLoading.set(false);
       if (updated) this.selectedOrder.set(updated);
     });
   }

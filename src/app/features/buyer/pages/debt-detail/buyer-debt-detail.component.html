@@ -1,0 +1,458 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+  <!-- Back Link & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+    <div>
+      <a
+        routerLink="/buyer/debts"
+        class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d623b] hover:text-[#08492d] mb-1"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>Quay lại Cổng Công Nợ</span>
+      </a>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
+        Chi Tiết Khoản Phải Trả (AR)
+      </h1>
+      @if (detail(); as d) {
+        <p class="text-xs text-stone-500 mt-0.5 font-mono">
+          Chứng từ: <strong>{{ d.acceptanceRef }}</strong> • Đơn con: {{ d.vendorOrderNumber || d.vendorOrderId }}
+        </p>
+      }
+    </div>
+
+    @if (detail(); as d) {
+      <div class="flex flex-wrap items-center gap-2.5">
+        @if (canRequestExtension()) {
+          <button
+            type="button"
+            (click)="openExtensionModal()"
+            class="px-4 py-2.5 rounded-xl border border-[#bbd2c2] bg-white hover:bg-emerald-50 text-[#08492d] text-xs font-bold transition cursor-pointer"
+          >
+            Yêu cầu gia hạn
+          </button>
+        }
+        @if (canPay()) {
+          <button
+            type="button"
+            (click)="openPayModal()"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:opacity-95 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+          >
+            Thanh toán ngay ({{ d.collectableAmountVnd | price }})
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (isLoading()) {
+    <div class="bg-white rounded-3xl border border-[#dce9e0] p-12 text-center text-xs text-stone-400">
+      Đang tải chi tiết khoản nợ...
+    </div>
+  } @else if (loadError()) {
+    <div class="p-6 rounded-3xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-3">
+      <strong class="block font-bold">Không thể tải khoản nợ</strong>
+      <p>{{ loadError() }}</p>
+      <a routerLink="/buyer/debts" class="inline-block px-4 py-2 rounded-xl bg-rose-700 text-white font-bold">
+        Quay lại danh sách
+      </a>
+    </div>
+  } @else if (detail(); as d) {
+
+    <!-- KPI Header Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 space-y-1.5">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Dư nợ còn lại</span>
+        <strong class="text-2xl font-black text-[#08492d] font-mono block">
+          {{ d.outstandingAmountVnd | price }}
+        </strong>
+        <span class="text-[11px] text-stone-500 block">
+          Có thể thu ngay: <strong class="font-mono text-[#0d623b]">{{ d.collectableAmountVnd | price }}</strong>
+        </span>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 space-y-1.5">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Hạn thanh toán</span>
+        <strong class="text-xl font-black text-stone-900 font-mono block">
+          {{ d.dueAt | date: 'dd/MM/yyyy' }}
+        </strong>
+        <span class="text-[11px] text-stone-500 block">
+          Hạn gốc: {{ d.originalDueAt | date: 'dd/MM/yyyy' }}
+        </span>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 space-y-1.5">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Đang tranh chấp / Tạm hoãn</span>
+        <strong class="text-xl font-black font-mono block" [class.text-amber-700]="d.disputedAmountVnd > 0" [class.text-stone-700]="d.disputedAmountVnd === 0">
+          {{ d.disputedAmountVnd | price }}
+        </strong>
+        <span class="text-[11px] text-stone-500 block">
+          {{ d.disputedAmountVnd > 0 ? 'Đang được bảo lưu chờ xử lý khiếu nại' : 'Không có khoản đang tranh chấp' }}
+        </span>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 space-y-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">Trạng thái & Hình thức</span>
+        <div class="flex flex-wrap gap-1.5">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [ngClass]="dueStatusLabels[d.dueStatus].badgeClass">
+            {{ dueStatusLabels[d.dueStatus].label }}
+          </span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [ngClass]="paymentStatusLabels[d.paymentStatus].badgeClass">
+            {{ paymentStatusLabels[d.paymentStatus].label }}
+          </span>
+        </div>
+        <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border" [ngClass]="modeLabels[d.paymentMode].badgeClass">
+          {{ modeLabels[d.paymentMode].label }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Value Waterfall -->
+    <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
+      <h2 class="text-sm font-extrabold text-[#08492d]">Dòng giá trị công nợ (Value Waterfall)</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center text-xs">
+        <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0]">
+          <span class="text-stone-400 block">1. Giá trị nợ gốc ban đầu</span>
+          <strong class="text-lg font-black text-stone-900 font-mono mt-1 block">{{ d.originalAmountVnd | price }}</strong>
+          <span class="text-[11px] text-stone-500">Ghi nhận: {{ d.recognizedAt | date: 'dd/MM/yyyy' }}</span>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0]">
+          <span class="text-stone-400 block">2. Điều chỉnh (Adjustments)</span>
+          <strong class="text-lg font-black font-mono mt-1 block"
+                  [class.text-rose-700]="netAdjustmentsVnd() > 0"
+                  [class.text-emerald-700]="netAdjustmentsVnd() < 0"
+                  [class.text-stone-700]="netAdjustmentsVnd() === 0">
+            {{ netAdjustmentsVnd() > 0 ? '+' : '' }}{{ netAdjustmentsVnd() | price }}
+          </strong>
+          <span class="text-[11px] text-stone-500">{{ adjustmentsList().length }} bút toán điều chỉnh</span>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0]">
+          <span class="text-stone-400 block">3. Đã thanh toán (Paid)</span>
+          <strong class="text-lg font-black text-emerald-700 font-mono mt-1 block">-{{ totalAppliedPaidVnd() | price }}</strong>
+          <span class="text-[11px] text-stone-500">{{ appliedPaymentsList().length }} lần phân bổ gạch nợ</span>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <span class="text-emerald-800 font-bold block">4. Dư nợ còn lại (Outstanding)</span>
+          <strong class="text-lg font-black text-[#08492d] font-mono mt-1 block">{{ d.outstandingAmountVnd | price }}</strong>
+          <span class="text-[11px] text-emerald-700">Trạng thái hồ sơ: {{ d.recordStatus }}</span>
+        </div>
+      </div>
+
+      @if (d.pendingPayment; as pending) {
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Đang có giao dịch chờ xử lý (<strong>{{ pending.amountVnd | price }}</strong> · {{ pending.provider }} · {{ pending.status }}).
+          </span>
+          @if (pending.checkoutUrl) {
+            <a [href]="pending.checkoutUrl" class="px-3 py-1.5 rounded-lg bg-amber-700 text-white font-bold">
+              Tiếp tục thanh toán PayOS
+            </a>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Detail Tabs -->
+    <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-5">
+      <div class="flex items-center gap-4 border-b border-[#edf1ea] text-xs overflow-x-auto">
+        <button
+          type="button"
+          (click)="activeTab.set('ledger')"
+          [class.text-[#0d623b]]="activeTab() === 'ledger'"
+          [class.border-[#0d623b]]="activeTab() === 'ledger'"
+          [class.font-bold]="activeTab() === 'ledger'"
+          [class.border-transparent]="activeTab() !== 'ledger'"
+          [class.text-stone-500]="activeTab() !== 'ledger'"
+          class="pb-2.5 border-b-2 transition whitespace-nowrap cursor-pointer"
+        >
+          Sổ cái (Ledger · {{ d.ledgerEntries?.length || 0 }})
+        </button>
+
+        <button
+          type="button"
+          (click)="activeTab.set('payments')"
+          [class.text-[#0d623b]]="activeTab() === 'payments'"
+          [class.border-[#0d623b]]="activeTab() === 'payments'"
+          [class.font-bold]="activeTab() === 'payments'"
+          [class.border-transparent]="activeTab() !== 'payments'"
+          [class.text-stone-500]="activeTab() !== 'payments'"
+          class="pb-2.5 border-b-2 transition whitespace-nowrap cursor-pointer"
+        >
+          Thanh toán đã áp dụng ({{ appliedPaymentsList().length }})
+        </button>
+
+        <button
+          type="button"
+          (click)="activeTab.set('adjustments')"
+          [class.text-[#0d623b]]="activeTab() === 'adjustments'"
+          [class.border-[#0d623b]]="activeTab() === 'adjustments'"
+          [class.font-bold]="activeTab() === 'adjustments'"
+          [class.border-transparent]="activeTab() !== 'adjustments'"
+          [class.text-stone-500]="activeTab() !== 'adjustments'"
+          class="pb-2.5 border-b-2 transition whitespace-nowrap cursor-pointer"
+        >
+          Điều chỉnh ({{ adjustmentsList().length }})
+        </button>
+
+        <button
+          type="button"
+          (click)="activeTab.set('dueHistory')"
+          [class.text-[#0d623b]]="activeTab() === 'dueHistory'"
+          [class.border-[#0d623b]]="activeTab() === 'dueHistory'"
+          [class.font-bold]="activeTab() === 'dueHistory'"
+          [class.border-transparent]="activeTab() !== 'dueHistory'"
+          [class.text-stone-500]="activeTab() !== 'dueHistory'"
+          class="pb-2.5 border-b-2 transition whitespace-nowrap cursor-pointer"
+        >
+          Lịch sử gia hạn ({{ d.dueHistory?.length || 0 }})
+        </button>
+      </div>
+
+      <!-- Ledger Tab -->
+      @if (activeTab() === 'ledger') {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-stone-200 text-[11px] font-bold uppercase text-stone-400">
+                <th class="py-2.5 px-3">Thời gian</th>
+                <th class="py-2.5 px-3">Loại bút toán</th>
+                <th class="py-2.5 px-3">Chuyển nhóm</th>
+                <th class="py-2.5 px-3 text-right">Số tiền</th>
+                <th class="py-2.5 px-3">Lý do</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">
+              @for (entry of d.ledgerEntries || []; track entry.id) {
+                <tr>
+                  <td class="py-2.5 px-3 font-mono text-stone-600">{{ entry.effectiveAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="py-2.5 px-3 font-mono font-bold text-stone-800">{{ entry.entryType }}</td>
+                  <td class="py-2.5 px-3 font-mono text-stone-500">{{ entry.fromBucket || '—' }} → {{ entry.toBucket || '—' }}</td>
+                  <td class="py-2.5 px-3 text-right font-mono font-bold"
+                      [class.text-rose-700]="entry.signedAmountVnd > 0"
+                      [class.text-emerald-700]="entry.signedAmountVnd < 0">
+                    {{ entry.signedAmountVnd > 0 ? '+' : '' }}{{ entry.signedAmountVnd | price }}
+                  </td>
+                  <td class="py-2.5 px-3 text-stone-600">{{ entry.reason || '—' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="py-8 text-center text-stone-400">Chưa có bút toán sổ cái nào.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <!-- Applied Payments Tab -->
+      @if (activeTab() === 'payments') {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-stone-200 text-[11px] font-bold uppercase text-stone-400">
+                <th class="py-2.5 px-3">Mã phân bổ</th>
+                <th class="py-2.5 px-3">Kênh / Trạng thái</th>
+                <th class="py-2.5 px-3 text-right">Số tiền gạch nợ</th>
+                <th class="py-2.5 px-3">Thời gian</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">
+              @for (item of appliedPaymentsList(); track $index) {
+                <tr>
+                  <td class="py-2.5 px-3 font-mono font-bold text-stone-800">{{ item.debtPaymentId || item.id || '—' }}</td>
+                  <td class="py-2.5 px-3 font-mono">{{ item.provider || '—' }} · {{ item.status || 'APPLIED' }}</td>
+                  <td class="py-2.5 px-3 text-right font-mono font-bold text-[#0d623b]">
+                    {{ (item.amountVnd ?? item.appliedAmountVnd ?? 0) | price }}
+                  </td>
+                  <td class="py-2.5 px-3 font-mono text-stone-600">
+                    {{ (item.paidAt || item.createdAt) ? ((item.paidAt || item.createdAt) | date: 'dd/MM/yyyy HH:mm') : '—' }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="py-8 text-center text-stone-400">Chưa có thanh toán nào được áp dụng cho khoản nợ này.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <!-- Adjustments Tab -->
+      @if (activeTab() === 'adjustments') {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-stone-200 text-[11px] font-bold uppercase text-stone-400">
+                <th class="py-2.5 px-3">Quyết định</th>
+                <th class="py-2.5 px-3">Mã lý do</th>
+                <th class="py-2.5 px-3">Trách nhiệm</th>
+                <th class="py-2.5 px-3 text-right">Số tiền điều chỉnh</th>
+                <th class="py-2.5 px-3">Diễn giải</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">
+              @for (adj of adjustmentsList(); track $index) {
+                <tr>
+                  <td class="py-2.5 px-3 font-mono font-bold">{{ adj.decisionRef || adj.id || '—' }}</td>
+                  <td class="py-2.5 px-3 font-mono">{{ adj.reasonCode || '—' }}</td>
+                  <td class="py-2.5 px-3">{{ adj.responsibility || '—' }}</td>
+                  <td class="py-2.5 px-3 text-right font-mono font-bold"
+                      [class.text-rose-700]="adj.signedAmountVnd > 0"
+                      [class.text-emerald-700]="adj.signedAmountVnd < 0">
+                    {{ adj.signedAmountVnd > 0 ? '+' : '' }}{{ (adj.signedAmountVnd ?? 0) | price }}
+                  </td>
+                  <td class="py-2.5 px-3 text-stone-600">{{ adj.reason || '—' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="py-8 text-center text-stone-400">Chưa có điều chỉnh công nợ nào.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <!-- Due Date History Tab -->
+      @if (activeTab() === 'dueHistory') {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-stone-200 text-[11px] font-bold uppercase text-stone-400">
+                <th class="py-2.5 px-3">Hạn cũ</th>
+                <th class="py-2.5 px-3">Hạn mới</th>
+                <th class="py-2.5 px-3">Mã phê duyệt</th>
+                <th class="py-2.5 px-3">Ngày cập nhật</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">
+              @for (h of d.dueHistory || []; track h.id) {
+                <tr>
+                  <td class="py-2.5 px-3 font-mono text-stone-600">{{ h.oldDueAt | date: 'dd/MM/yyyy' }}</td>
+                  <td class="py-2.5 px-3 font-mono font-bold text-[#0d623b]">{{ h.newDueAt | date: 'dd/MM/yyyy' }}</td>
+                  <td class="py-2.5 px-3 font-mono">{{ h.approvalRef }}</td>
+                  <td class="py-2.5 px-3 font-mono text-stone-500">{{ h.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="py-8 text-center text-stone-400">Chưa có lịch sử thay đổi hạn thanh toán.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ============================================================== -->
+  <!-- PAY MODAL                                                      -->
+  <!-- ============================================================== -->
+  @if (payModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#dce9e0] space-y-4 text-xs">
+        <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
+          <h3 class="text-base font-extrabold text-[#08492d]">Thanh toán khoản nợ</h3>
+          <button type="button" (click)="closePayModal()" class="w-8 h-8 rounded-xl border border-stone-200 font-bold cursor-pointer">✕</button>
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Số tiền thanh toán (VND)</label>
+          <div class="flex gap-2">
+            <input
+              type="number"
+              min="1000"
+              [ngModel]="payAmountVnd()"
+              (ngModelChange)="payAmountVnd.set($event)"
+              class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono font-bold"
+            />
+            <button type="button" (click)="previewPay()" [disabled]="isPreviewingPay()" class="px-3.5 py-2 rounded-xl border border-[#0d623b] text-[#0d623b] font-bold cursor-pointer">
+              Xem trước
+            </button>
+          </div>
+        </div>
+
+        @if (payError()) {
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">{{ payError() }}</div>
+        }
+
+        @if (payPreview(); as pv) {
+          <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-stone-500">Số tiền có thể thu:</span>
+              <strong class="font-mono">{{ pv.totalCollectableVnd | price }}</strong>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-stone-500">Dự kiến phân bổ:</span>
+              <strong class="font-mono text-[#0d623b]">{{ pv.totalAllocatedVnd | price }}</strong>
+            </div>
+          </div>
+        }
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="closePayModal()" class="px-4 py-2 rounded-xl border border-stone-300 font-bold text-stone-700 cursor-pointer">
+            Hủy
+          </button>
+          @if (pendingCreatedPayment(); as pendingPay) {
+            <button type="button" (click)="resolveMock(pendingPay.id)" [disabled]="isSubmittingPay()" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold cursor-pointer">
+              Xác nhận mô phỏng (Sandbox)
+            </button>
+          } @else {
+            <button type="button" (click)="submitPay('MOCK')" [disabled]="isSubmittingPay()" class="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold cursor-pointer">
+              Mô phỏng (Sandbox)
+            </button>
+          }
+          <button type="button" (click)="submitPay('PAYOS')" [disabled]="isSubmittingPay()" class="px-5 py-2 rounded-xl bg-[#0d623b] text-white font-bold cursor-pointer">
+            {{ isSubmittingPay() ? 'Đang xử lý...' : 'Thanh toán PayOS' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ============================================================== -->
+  <!-- EXTENSION REQUEST MODAL                                        -->
+  <!-- ============================================================== -->
+  @if (extModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#dce9e0] space-y-4 text-xs">
+        <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
+          <h3 class="text-base font-extrabold text-[#08492d]">Yêu cầu gia hạn công nợ</h3>
+          <button type="button" (click)="closeExtensionModal()" class="w-8 h-8 rounded-xl border border-stone-200 font-bold cursor-pointer">✕</button>
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Ngày hạn mới đề xuất *</label>
+          <input
+            type="date"
+            [ngModel]="extRequestedDueAt()"
+            (ngModelChange)="extRequestedDueAt.set($event)"
+            class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono font-bold"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Lý do xin gia hạn *</label>
+          <textarea
+            rows="3"
+            [ngModel]="extReason()"
+            (ngModelChange)="extReason.set($event)"
+            placeholder="Ví dụ: Đang đối soát chứng từ hóa đơn VAT cuối tháng..."
+            class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6]"
+          ></textarea>
+        </div>
+
+        @if (extError()) {
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">{{ extError() }}</div>
+        }
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="closeExtensionModal()" class="px-4 py-2 rounded-xl border border-stone-300 font-bold text-stone-700 cursor-pointer">
+            Đóng
+          </button>
+          <button type="button" (click)="submitExtensionRequest()" [disabled]="isSubmittingExt()" class="px-5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold cursor-pointer disabled:opacity-50">
+            {{ isSubmittingExt() ? 'Đang gửi...' : 'Gửi yêu cầu gia hạn' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+</div>

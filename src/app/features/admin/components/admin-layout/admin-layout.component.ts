@@ -141,6 +141,60 @@ export class AdminLayoutComponent {
         visible: () => true,
         items: [
           {
+            id: 'finance',
+            label: 'Tổng quan Công nợ AR/AP',
+            route: '/admin/finance',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN' || role === 'COMP_ADMIN'
+          },
+          {
+            id: 'credit-applications',
+            label: 'Hồ sơ xin hạn mức',
+            route: '/admin/credit-applications',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
+          },
+          {
+            id: 'credit-accounts',
+            label: 'Tài khoản tín dụng & Quỹ',
+            route: '/admin/credit-accounts',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
+          },
+          {
+            id: 'finance-receivables',
+            label: 'Khoản phải thu (AR)',
+            route: '/admin/finance/receivables',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
+          },
+          {
+            id: 'finance-payables',
+            label: 'Khoản phải trả NCC (AP)',
+            route: '/admin/finance/payables',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
+          },
+          {
+            id: 'finance-extensions',
+            label: 'Yêu cầu gia hạn nợ',
+            route: '/admin/finance/extensions',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
+          },
+          {
+            id: 'settlements',
+            label: 'Đối soát & Thanh toán',
+            route: '/admin/settlements',
+            visible: () => true
+          },
+          {
+            id: 'finance-payouts',
+            label: 'Chi trả & Đối soát Payout',
+            route: '/admin/finance/payouts',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'COMP_ADMIN'
+          },
+          {
+            id: 'finance-adjustments',
+            label: 'Điều chỉnh công nợ AR/AP',
+            route: '/admin/finance/adjustments',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN'
+          },
+          {
             id: 'transactions',
             label: 'Giám sát giao dịch',
             route: '/admin/transactions',
@@ -153,12 +207,6 @@ export class AdminLayoutComponent {
             badge: () => this.pendingRefundCount(),
             badgeClass: 'bg-emerald-100 text-emerald-900 border border-emerald-300',
             visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'COMP_ADMIN' // Section 0.2: Ops blocked
-          },
-          {
-            id: 'settlements',
-            label: 'Đối soát & Thanh toán',
-            route: '/admin/settlements',
-            visible: () => true
           }
         ]
       },

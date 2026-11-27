@@ -47,6 +47,10 @@ export const VENDOR_ROUTES: Routes = [
         loadComponent: () => import('./pages/settlement/settlement.component').then(m => m.VendorSettlementComponent)
       },
       {
+        path: 'finance',
+        loadComponent: () => import('./pages/settlement/settlement.component').then(m => m.VendorSettlementComponent)
+      },
+      {
         path: 'onboarding',
         loadComponent: () => import('./pages/onboarding/onboarding.component').then(m => m.VendorOnboardingComponent)
       },

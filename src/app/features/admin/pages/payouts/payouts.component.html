@@ -1,0 +1,145 @@
+<div class="space-y-6">
+  @if (!canAccess()) {
+    <app-admin-forbidden moduleName="Chi trả & Đối soát Payout" />
+  } @else {
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0d623b] block mb-1">
+          A10 • CHI TRẢ NHÀ CUNG CẤP &amp; ĐỐI SOÁT NGOẠI LỆ
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
+          Quản lý Lệnh Chi trả (Vendor Payouts)
+        </h1>
+        <p class="text-xs text-stone-500 mt-1">
+          Theo dõi các lệnh chuyển khoản cho NCC và đối soát thủ công (Reconcile) các giao dịch ở trạng thái UNKNOWN / PROCESSING.
+        </p>
+      </div>
+      <button type="button" (click)="loadPayouts(page())" class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold cursor-pointer w-fit">
+        Làm mới
+      </button>
+    </div>
+
+    @if (unknownCount() > 0) {
+      <div class="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-950">
+        <strong>Cảnh báo {{ unknownCount() }} lệnh chi trả đang ở trạng thái UNKNOWN:</strong> Vui lòng kiểm tra sao kê ngân hàng thực tế trước khi thực hiện đối soát (Reconcile) để tránh chi trùng.
+      </div>
+    }
+
+    <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <input type="text" [ngModel]="vendorIdFilter()" (ngModelChange)="vendorIdFilter.set($event)" placeholder="Lọc Vendor ID..." class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono" />
+        <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); loadPayouts(1)" class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold">
+          <option value="">Tất cả trạng thái</option>
+          <option value="UNKNOWN">UNKNOWN (Cần đối soát)</option>
+          <option value="CREATED">CREATED</option>
+          <option value="PROCESSING">PROCESSING</option>
+          <option value="SUCCEEDED">SUCCEEDED</option>
+          <option value="FAILED">FAILED</option>
+          <option value="REVERSED">REVERSED</option>
+        </select>
+        <button type="button" (click)="loadPayouts(1)" class="px-3.5 py-2 rounded-xl bg-[#0d623b] text-white font-bold cursor-pointer">Lọc</button>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+            <tr>
+              <th class="py-3 px-4">Payout / Settlement</th>
+              <th class="py-3 px-4">Vendor ID</th>
+              <th class="py-3 px-4">Tài khoản nhận (Masked)</th>
+              <th class="py-3 px-4 text-right">Số tiền</th>
+              <th class="py-3 px-4">Mã tham chiếu NH</th>
+              <th class="py-3 px-4 text-center">Trạng thái</th>
+              <th class="py-3 px-4">Ngày tạo / Chi</th>
+              <th class="py-3 px-4 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#edf1ea]">
+            @if (loading()) {
+              <tr><td colspan="8" class="py-8 text-center text-stone-400">Đang tải danh sách chi trả...</td></tr>
+            } @else {
+              @for (po of payouts(); track po.id) {
+                @let badge = statusBadge(po.status);
+                <tr class="hover:bg-[#fbfaf6]">
+                  <td class="py-3 px-4 font-mono">
+                    <strong class="block text-stone-900">{{ po.id }}</strong>
+                    <span class="text-[10px] text-stone-500">ST: {{ po.settlementId }} • v{{ po.version }}</span>
+                  </td>
+                  <td class="py-3 px-4 font-mono text-stone-700">{{ po.vendorId }}</td>
+                  <td class="py-3 px-4 font-mono text-stone-800">{{ po.bankName ? po.bankName + ' • ' : '' }}{{ po.maskedBankAccount || '****' }}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-[#08492d]">{{ po.amountVnd | price }}</td>
+                  <td class="py-3 px-4 font-mono text-stone-600">{{ po.externalReference || '—' }}</td>
+                  <td class="py-3 px-4 text-center">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ badge.label }}</span>
+                  </td>
+                  <td class="py-3 px-4 font-mono text-[11px] text-stone-500">{{ formatDateTime(po.paidAt || po.createdAt) }}</td>
+                  <td class="py-3 px-4 text-right">
+                    @if (canReconcile(po)) {
+                      <button type="button" (click)="openReconcileModal(po)" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer">
+                        Đối soát (Reconcile)
+                      </button>
+                    } @else {
+                      <span class="text-stone-400">—</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="py-8 text-center text-stone-400">Không có lệnh chi trả nào.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="flex items-center justify-between text-xs text-stone-600">
+          <span>Trang {{ page() }} / {{ totalPages() }} ({{ total() }} lệnh)</span>
+          <div class="flex gap-2">
+            <button type="button" [disabled]="page() <= 1" (click)="loadPayouts(page() - 1)" class="px-3 py-1 rounded-lg border border-stone-300 disabled:opacity-40 cursor-pointer">Trước</button>
+            <button type="button" [disabled]="page() >= totalPages()" (click)="loadPayouts(page() + 1)" class="px-3 py-1 rounded-lg border border-stone-300 disabled:opacity-40 cursor-pointer">Sau</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Reconcile Modal -->
+  @if (reconcileTarget(); as po) {
+    <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs">
+        <h3 class="text-base font-extrabold text-[#08492d]">Đối soát kết quả lệnh chi trả (v{{ po.version }})</h3>
+        <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-1">
+          <div class="flex justify-between"><span class="text-stone-500">Payout ID:</span><strong class="font-mono">{{ po.id }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Tài khoản nhận:</span><strong class="font-mono">{{ po.maskedBankAccount || '****' }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Số tiền:</span><strong class="font-mono text-[#08492d]">{{ po.amountVnd | price }}</strong></div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Kết quả đối soát từ ngân hàng *</label>
+            <select [ngModel]="reconcileOutcome()" (ngModelChange)="reconcileOutcome.set($event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-bold">
+              <option value="SUCCEEDED">SUCCEEDED (Đã chuyển tiền thành công)</option>
+              <option value="FAILED">FAILED (Chuyển khoản thất bại — mở lại số dư kỳ)</option>
+              <option value="REVERSED">REVERSED (Ngân hàng hoàn trả — mở lại số dư kỳ)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Mã tham chiếu ngân hàng (External Reference)</label>
+            <input type="text" [ngModel]="reconcileExternalRef()" (ngModelChange)="reconcileExternalRef.set($event)" placeholder="VD: FT2630019283..." class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Lý do &amp; bằng chứng đối soát bắt buộc *</label>
+            <textarea [ngModel]="reconcileReason()" (ngModelChange)="reconcileReason.set($event)" rows="3" placeholder="Ghi rõ số chứng từ sao kê / kết quả tra soát..." class="w-full p-3 rounded-xl border border-[#bbd2c2]"></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="closeReconcileModal()" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>
+          <button type="button" [disabled]="submitting()" (click)="submitReconcile()" class="px-5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white font-bold cursor-pointer">
+            {{ submitting() ? 'Đang đối soát...' : 'Xác nhận đối soát' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

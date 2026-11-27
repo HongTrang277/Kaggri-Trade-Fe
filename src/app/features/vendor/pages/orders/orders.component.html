@@ -169,7 +169,7 @@
                 >
                   <!-- Code Column -->
                   <td class="py-4 px-4 font-mono font-bold text-stone-900 group-hover:text-emerald-800 transition whitespace-nowrap">
-                    <div>{{ ord.id }}</div>
+                    <div>{{ ord.orderNumber || ord.id }}</div>
                     @if (ord.orderTag) {
                       <span class="text-[10px] text-stone-400 font-sans block mt-0.5">
                         {{ ord.orderTag }}
@@ -256,7 +256,7 @@
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h2 class="text-xl sm:text-2xl font-extrabold text-[#08492d]">
-                Đơn bán #{{ ord.id }}
+                Đơn bán #{{ ord.orderNumber || ord.id }}
               </h2>
               <span
                 class="text-xs font-bold px-2.5 py-0.5 rounded-full border"
@@ -264,9 +264,15 @@
               >
                 {{ getOrderStatusInfo(ord).label }}
               </span>
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                Đã thanh toán Escrow an toàn
-              </span>
+              @if (ord.rawBackendStatus === 'FINANCIAL_AUTHORIZED' || ord.financialStatus === 'FINANCIAL_AUTHORIZED') {
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
+                  Đã bảo đảm tài chính (Công nợ B2B)
+                </span>
+              } @else {
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  Đã thanh toán Escrow an toàn
+                </span>
+              }
             </div>
             <p class="text-xs text-stone-500 mt-0.5">
               Thời gian tạo đơn: {{ ord.createdAt }} • Mã đơn gốc: {{ ord.parentOrderId }} • Người mua: <strong class="text-stone-800">{{ ord.buyerCompany }}</strong>
@@ -349,60 +355,80 @@
           </div>
         }
 
-        @if (ord.status === 'confirmed') {
+        @if (canPrepareOrder(ord) || canAllocateStock(ord) || canReadyToShip(ord) || canShipOrder(ord) || canDeliverOrder(ord)) {
           <div class="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              (click)="onPrepareOrder(ord.id)"
-              class="py-3 px-6 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-              <span>Bắt đầu đóng gói chuẩn bị hàng (PAID 100%)</span>
-            </button>
-          </div>
-        }
+            @if (canPrepareOrder(ord)) {
+              <button
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="onPrepareOrder(ord.id)"
+                class="py-3 px-6 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                <span>Bắt đầu đóng gói chuẩn bị hàng</span>
+              </button>
+            }
 
-        @if (ord.status === 'preparing') {
-          <div class="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              (click)="onAllocateStock(ord.id)"
-              class="py-3 px-5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold shadow-2xs transition-all cursor-pointer flex items-center gap-2"
-              title="Phân bổ tồn kho thực tế khi nông sản đã thu hoạch xong"
-            >
-              <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              <span>Phân bổ kho thực tế</span>
-            </button>
+            @if (canAllocateStock(ord)) {
+              <button
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="onAllocateStock(ord.id)"
+                class="py-3 px-5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 text-emerald-900 text-xs font-bold shadow-2xs transition-all cursor-pointer flex items-center gap-2"
+                title="Phân bổ tồn kho thực tế khi nông sản đã thu hoạch xong"
+              >
+                <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Phân bổ kho thực tế</span>
+              </button>
+            }
 
-            <button
-              type="button"
-              (click)="onReadyToShip(ord.id)"
-              class="py-3 px-5 rounded-xl border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-900 text-xs font-bold shadow-2xs transition-all cursor-pointer flex items-center gap-2"
-            >
-              <svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span>Báo sẵn sàng giao (READY_TO_SHIP)</span>
-            </button>
+            @if (canReadyToShip(ord)) {
+              <button
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="onReadyToShip(ord.id)"
+                class="py-3 px-5 rounded-xl border border-blue-300 bg-blue-50 hover:bg-blue-100 disabled:opacity-50 text-blue-900 text-xs font-bold shadow-2xs transition-all cursor-pointer flex items-center gap-2"
+              >
+                <svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Báo sẵn sàng giao (READY_TO_SHIP)</span>
+              </button>
+            }
 
-            <button
-              type="button"
-              (click)="openShipModal()"
-              class="py-3 px-6 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" /></svg>
-              <span>Xuất hàng bàn giao xe lạnh</span>
-            </button>
+            @if (canShipOrder(ord)) {
+              <button
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="onShipOrder(ord.id)"
+                class="py-3 px-6 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" /></svg>
+                <span>Giao vận chuyển</span>
+              </button>
+            }
+
+            @if (canDeliverOrder(ord)) {
+              <button
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="onDeliverOrder(ord.id)"
+                class="py-3 px-6 rounded-xl bg-emerald-700 hover:bg-[#08492d] disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Xác nhận đã giao tới nơi</span>
+              </button>
+            }
           </div>
         }
 
         @if (ord.status === 'shipped') {
           <p class="text-xs text-stone-600 pt-1">
-            Đơn hàng đã bàn giao tài xế xe lạnh. Người mua sẽ kiểm tra số lượng và chất lượng lúc nhận hàng tại kho.
+            Đơn hàng đã bàn giao đơn vị vận chuyển. Khi xe lạnh giao tới kho của Người mua, bấm <strong>Xác nhận đã giao tới nơi</strong> để Người mua tiến hành nghiệm thu.
           </p>
         }
 
         @if (ord.status === 'delivered') {
           <p class="text-xs text-emerald-800 font-semibold pt-1">
-            ✓ Đơn hàng đã hoàn tất giao hàng. Doanh thu đã được ghi nhận vào tài khoản Escrow của trang trại.
+            ✓ Đơn hàng đã giao tới nơi{{ ord.rawBackendStatus === 'COMPLETED' ? ' và đã được Người mua nghiệm thu (AP đã ghi nhận)' : ', đang chờ Người mua nghiệm thu' }}.
           </p>
         }
       </div>

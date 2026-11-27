@@ -3,9 +3,12 @@ import { Observable, of } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
 import {
   ParentOrder,
+  VendorOrder,
   OrderQueryParams,
   OrderStatusHistory,
-  DisputeRecord
+  DisputeRecord,
+  CreateOrderPayload,
+  AcceptDeliveryPayload,
 } from '../../../shared/models/order.model';
 import { OrderApiService } from '../../../core/services/order-api.service';
 import { StorageService } from '../../../core/services/storage.service';
@@ -69,9 +72,9 @@ export class OrderService {
    * Tạo đơn hàng từ CheckoutQuote (POST /api/v1/orders)
    * Yêu cầu Header Idempotency-Key
    */
-  createOrder(checkoutQuoteId: string, idempotencyKey?: string): Observable<ParentOrder> {
+  createOrder(quoteOrPayload: string | CreateOrderPayload, idempotencyKey?: string): Observable<ParentOrder> {
     this.isLoading.set(true);
-    return this.orderApi.createOrder(checkoutQuoteId, idempotencyKey).pipe(
+    return this.orderApi.createOrder(quoteOrPayload, idempotencyKey).pipe(
       tap((newOrder) => {
         this.isLoading.set(false);
         this.orders.set([newOrder, ...this.orders()]);
@@ -82,6 +85,20 @@ export class OrderService {
         this.isLoading.set(false);
         const msg = err.error?.error?.message || err.message || 'Không thể tạo đơn hàng từ báo giá';
         this.notification.error(msg, 'Lỗi đặt hàng');
+        throw err;
+      })
+    );
+  }
+
+  acceptVendorDelivery(vendorOrderId: string, payload?: AcceptDeliveryPayload): Observable<VendorOrder> {
+    return this.orderApi.acceptDelivery(vendorOrderId, payload).pipe(
+      tap(() => {
+        this.loadBuyerOrders();
+        this.notification.success('Đã xác nhận nghiệm thu hàng hóa thành công!', 'Nghiệm thu thành công');
+      }),
+      catchError((err) => {
+        const msg = err.error?.error?.message || err.message || 'Không thể xác nhận nghiệm thu';
+        this.notification.error(msg, 'Lỗi nghiệm thu');
         throw err;
       })
     );

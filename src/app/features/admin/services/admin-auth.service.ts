@@ -106,11 +106,21 @@ export class AdminAuthService {
       case 'transactions':
       case 'disputes':
       case 'settlements':
+      case 'finance':
+      case 'credit-applications':
+      case 'credit-accounts':
+      case 'finance-receivables':
+      case 'finance-payables':
+      case 'finance-extensions':
       case 'categories':
       case 'config':
       case 'audit':
       case 'notifications':
         return true; // All roles can at least view these
+
+      case 'finance-payouts':
+      case 'finance-adjustments':
+        return role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'COMP_ADMIN';
 
       case 'moderation':
         // Finance has NO access to moderation (Fix D2, Section 0.2)
@@ -154,7 +164,15 @@ export class AdminAuthService {
         return role === 'FIN_ADMIN'; // Rule D2: Finance executes refunds
 
       case 'settlements':
-        return role === 'FIN_ADMIN'; // Finance manages settlements
+      case 'finance':
+      case 'credit-applications':
+      case 'credit-accounts':
+      case 'finance-receivables':
+      case 'finance-payables':
+      case 'finance-payouts':
+      case 'finance-adjustments':
+      case 'finance-extensions':
+        return role === 'FIN_ADMIN'; // Finance manages credit, debts, settlements & payouts
 
       case 'transactions':
         return role === 'FIN_ADMIN'; // Finance manages gateway webhooks

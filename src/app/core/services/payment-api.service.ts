@@ -208,6 +208,22 @@ export class PaymentApiService {
     ).pipe(map(res => res.data));
   }
 
+  createPayosDebtCheckout(debtPaymentId: string): Observable<{
+    orderId: string;
+    orderCode: number;
+    checkoutUrl: string;
+    qrCode: string;
+    accountNumber: string;
+    accountName: string;
+    amount: number;
+    description: string;
+  }> {
+    return this.http.post<ApiResponse<any>>(
+      `${this.baseUrl}/payments/payos/debt-payments/${debtPaymentId}/checkout`,
+      {}
+    ).pipe(map(res => res.data));
+  }
+
   // ==============================================================
   // 3. DEV / MOCK PAYMENTS SIMULATOR (/api/v1/dev/mock-payments)
   // ==============================================================

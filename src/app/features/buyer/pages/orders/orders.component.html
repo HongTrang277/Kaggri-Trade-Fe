@@ -172,15 +172,20 @@
 
                   <!-- Type Column -->
                   <td class="py-4 px-4 whitespace-nowrap">
-                    @if (order.checkoutType === 'IN_STOCK') {
-                      <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200">
-                        Có sẵn (Kho)
+                    <div class="flex flex-col gap-1 items-start">
+                      @if (order.checkoutType === 'IN_STOCK') {
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200">
+                          Có sẵn (Kho)
+                        </span>
+                      } @else {
+                        <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 text-[10px] font-bold border border-blue-200">
+                          Đặt trước (24h)
+                        </span>
+                      }
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border" [ngClass]="getPaymentModeInfo(order.paymentMode).badgeClass">
+                        {{ getPaymentModeInfo(order.paymentMode).shortLabel }}
                       </span>
-                    } @else {
-                      <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 text-[10px] font-bold border border-blue-200">
-                        Đặt trước (24h)
-                      </span>
-                    }
+                    </div>
                   </td>
 
                   <!-- Vendor Column -->
@@ -200,25 +205,59 @@
 
                   <!-- Value Column -->
                   <td class="py-4 px-4 font-black text-stone-900 whitespace-nowrap text-right sm:text-left font-mono">
-                    {{ order.totalVnd | price }}
+                    <div>{{ order.totalVnd | price }}</div>
+                    @if ((order.creditAmountVnd ?? 0) > 0) {
+                      <div class="text-[10px] font-sans font-semibold text-stone-500 mt-0.5">
+                        Trả trước: <span class="font-mono text-[#0d623b]">{{ (order.requiredUpfrontTotalVnd ?? 0) | price }}</span> ·
+                        Còn lại: <span class="font-mono text-stone-700">{{ order.creditAmountVnd | price }}</span>
+                      </div>
+                    }
                   </td>
 
                   <!-- Status Column -->
                   <td class="py-4 px-4 text-center whitespace-nowrap">
-                    <div class="inline-flex items-center gap-1.5">
-                      <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold border" [ngClass]="status.class">
-                        {{ status.label }}
-                      </span>
-                      @if (canPay(order)) {
+                    <div class="inline-flex flex-col items-center gap-1.5">
+                      <div class="inline-flex items-center gap-1.5">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold border" [ngClass]="status.class">
+                          {{ status.label }}
+                        </span>
+                        @if (canPay(order)) {
+                          <button
+                            type="button"
+                            (click)="$event.stopPropagation(); payOrder(order)"
+                            class="px-2.5 py-1 bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white rounded-lg text-[10px] font-bold shadow-xs transition cursor-pointer flex items-center gap-1"
+                          >
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                            </svg>
+                            <span>Thanh toán</span>
+                          </button>
+                        }
+                      </div>
+
+                      @if (getFinancialStatusInfo(order.financialStatus); as fin) {
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="fin.badgeClass">
+                          {{ fin.label }}
+                        </span>
+                      }
+
+                      @if (getFirstAcceptableVendorOrder(order); as acceptVo) {
                         <button
                           type="button"
-                          (click)="$event.stopPropagation(); payOrder(order)"
-                          class="px-2.5 py-1 bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white rounded-lg text-[10px] font-bold shadow-xs transition cursor-pointer flex items-center gap-1"
+                          (click)="$event.stopPropagation(); openAcceptModal(order, acceptVo)"
+                          class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold shadow-xs transition cursor-pointer"
                         >
-                          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                          </svg>
-                          <span>Thanh toán</span>
+                          Xác nhận nghiệm thu
+                        </button>
+                      }
+
+                      @if (getOrderReceiptBalanceReceivable(order); as receiptAr) {
+                        <button
+                          type="button"
+                          (click)="$event.stopPropagation(); openReceiptPayModal(receiptAr)"
+                          class="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[10px] font-bold shadow-xs transition cursor-pointer"
+                        >
+                          Thanh toán phần còn lại ({{ receiptAr.collectableAmountVnd | price }})
                         </button>
                       }
                     </div>
@@ -286,6 +325,14 @@
               } @else {
                 <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">
                   Đơn đặt trước (All-or-Nothing)
+                </span>
+              }
+              <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold" [ngClass]="getPaymentModeInfo(ord.paymentMode).badgeClass">
+                {{ getPaymentModeInfo(ord.paymentMode).label }}
+              </span>
+              @if (getFinancialStatusInfo(ord.financialStatus); as fin) {
+                <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold" [ngClass]="fin.badgeClass">
+                  {{ fin.label }}
                 </span>
               }
             </div>
@@ -429,7 +476,7 @@
             <div class="p-4 bg-[#fbfaf6] rounded-2xl border border-stone-200/80 space-y-2.5 flex flex-col justify-between">
               <div>
                 <span class="text-stone-400 font-bold uppercase tracking-wider block text-[11px]">
-                  Tóm tắt thanh toán (100% Trả trước)
+                  Tóm tắt thanh toán & Công nợ ({{ getPaymentModeInfo(ord.paymentMode).label }})
                 </span>
                 <div class="space-y-1.5 mt-2">
                   <div class="flex justify-between text-stone-600">
@@ -445,9 +492,23 @@
                     <strong class="text-stone-900 font-mono">{{ ord.shippingFeeVnd | price }}</strong>
                   </div>
                   <div class="flex justify-between text-stone-600">
-                    <span>Trạng thái thanh toán:</span>
+                    <span>Cần trả trước (Upfront):</span>
+                    <strong class="text-[#0d623b] font-mono">{{ (ord.requiredUpfrontTotalVnd ?? ord.totalVnd) | price }}</strong>
+                  </div>
+                  <div class="flex justify-between text-stone-600">
+                    <span>Phần còn lại / Công nợ:</span>
+                    <strong class="text-stone-900 font-mono">{{ (ord.creditAmountVnd ?? 0) | price }}</strong>
+                  </div>
+                  @if (getFinancialStatusInfo(ord.financialStatus); as fin) {
+                    <div class="flex justify-between text-stone-600">
+                      <span>Xác nhận tài chính:</span>
+                      <span class="font-bold text-emerald-900">{{ fin.label }}</span>
+                    </div>
+                  }
+                  <div class="flex justify-between text-stone-600">
+                    <span>Trạng thái thanh toán upfront:</span>
                     <span class="font-bold" [class.text-emerald-800]="ord.paymentStatus === 'SUCCEEDED'" [class.text-amber-800]="ord.paymentStatus !== 'SUCCEEDED'">
-                      {{ ord.paymentStatus === 'SUCCEEDED' ? 'Đã thu tiền vào Escrow' : 'Chưa thanh toán' }}
+                      {{ ord.paymentStatus === 'SUCCEEDED' ? 'Đã thu tiền vào Escrow' : ((ord.requiredUpfrontTotalVnd ?? ord.totalVnd) === 0 ? 'Không yêu cầu trả trước' : 'Chưa thanh toán') }}
                     </span>
                   </div>
                 </div>
@@ -480,10 +541,66 @@
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-3">
+                  <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs font-bold px-3 py-1 rounded-full border w-fit bg-emerald-50 text-emerald-800 border-emerald-200">
                       {{ sub.status }}
                     </span>
+                    @if (canAcceptVendorOrder(sub)) {
+                      <button
+                        type="button"
+                        (click)="openAcceptModal(ord, sub)"
+                        class="px-3.5 py-1.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold shadow-xs transition cursor-pointer"
+                      >
+                        Xác nhận nghiệm thu
+                      </button>
+                    }
+                    @if (getReceiptBalanceReceivable(sub, ord); as ar) {
+                      <button
+                        type="button"
+                        (click)="openReceiptPayModal(ar)"
+                        class="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+                      >
+                        Thanh toán phần còn lại ({{ ar.collectableAmountVnd | price }})
+                      </button>
+                      <a
+                        [routerLink]="['/buyer/debts', ar.id]"
+                        class="px-3 py-1.5 rounded-xl border border-[#bbd2c2] bg-white hover:bg-emerald-50 text-[#08492d] text-xs font-bold transition"
+                      >
+                        Xem công nợ
+                      </a>
+                    }
+                    <a
+                      routerLink="/buyer/dispute"
+                      class="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 text-xs font-bold transition"
+                    >
+                      Khiếu nại
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Sub-order Debt / Acceptance Strip -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-white border border-stone-200/70 text-[11px]">
+                  <div>
+                    <span class="text-stone-400 block">Hình thức:</span>
+                    <strong class="text-stone-800">{{ getPaymentModeInfo(sub.paymentMode || ord.paymentMode).shortLabel }}</strong>
+                  </div>
+                  <div>
+                    <span class="text-stone-400 block">Trả trước:</span>
+                    <strong class="font-mono text-[#0d623b]">{{ (sub.requiredUpfrontTotalVnd ?? sub.totalVnd) | price }}</strong>
+                  </div>
+                  <div>
+                    <span class="text-stone-400 block">Phần còn lại / Ghi nợ:</span>
+                    <strong class="font-mono text-stone-800">{{ (sub.creditAmountVnd ?? 0) | price }}</strong>
+                  </div>
+                  <div>
+                    <span class="text-stone-400 block">Nghiệm thu:</span>
+                    <strong class="font-mono text-stone-800">
+                      @if (sub.acceptedAt) {
+                        {{ (sub.acceptedGoodsAmountVnd ?? sub.merchandiseSubtotalVnd) | price }} ({{ sub.acceptedAt | date: 'dd/MM' }})
+                      } @else {
+                        Chưa nghiệm thu
+                      }
+                    </strong>
                   </div>
                 </div>
 
@@ -545,27 +662,33 @@
                 ✓
               </div>
               <div>
-                <h4 class="font-extrabold text-stone-900 text-sm">Cơ chế Bảo chứng Ký quỹ Kaggri Escrow (100% Trả trước)</h4>
-                <p class="text-stone-500">Tiền được phong tỏa an toàn trên tài khoản trung gian, bảo đảm quyền lợi giao hàng và nghiệm thu nông sản.</p>
+                <h4 class="font-extrabold text-stone-900 text-sm">
+                  Cơ chế Thanh toán & Bảo chứng Kaggri ({{ getPaymentModeInfo(ord.paymentMode).label }})
+                </h4>
+                <p class="text-stone-500">
+                  {{ getPaymentModeInfo(ord.paymentMode).description }}
+                </p>
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <span class="text-stone-400 block">Hình thức thanh toán:</span>
-                <strong class="text-stone-800 uppercase font-mono">VietQR (PayOS)</strong>
+                <strong class="text-stone-800 font-bold">{{ getPaymentModeInfo(ord.paymentMode).label }}</strong>
               </div>
               <div>
-                <span class="text-stone-400 block">Trạng thái thanh toán:</span>
-                <strong class="text-emerald-800 font-bold uppercase font-mono">{{ ord.paymentStatus }}</strong>
+                <span class="text-stone-400 block">Trạng thái tài chính / upfront:</span>
+                <strong class="text-emerald-800 font-bold uppercase font-mono">
+                  {{ getFinancialStatusInfo(ord.financialStatus)?.label || ord.paymentStatus }}
+                </strong>
               </div>
               <div>
-                <span class="text-stone-400 block">Hạn thanh toán:</span>
-                <strong class="text-stone-800 font-mono">{{ ord.paymentExpiresAt ? (ord.paymentExpiresAt | date: 'dd/MM/yyyy HH:mm:ss') : 'Không giới hạn' }}</strong>
+                <span class="text-stone-400 block">Cần trả trước (Upfront):</span>
+                <strong class="text-[#0d623b] text-base font-black font-mono">{{ (ord.requiredUpfrontTotalVnd ?? ord.totalVnd) | price }}</strong>
               </div>
               <div>
-                <span class="text-stone-400 block">Số tiền thanh toán:</span>
-                <strong class="text-[#0d623b] text-base font-black font-mono">{{ ord.totalVnd | price }}</strong>
+                <span class="text-stone-400 block">Phần còn lại / Công nợ:</span>
+                <strong class="text-stone-900 text-base font-black font-mono">{{ (ord.creditAmountVnd ?? 0) | price }}</strong>
               </div>
             </div>
 
@@ -680,6 +803,176 @@
           >
             Xác nhận hủy đơn
           </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ============================================================== -->
+  <!-- ACCEPT DELIVERY MODAL (PER VENDOR ORDER)                       -->
+  <!-- ============================================================== -->
+  @if (acceptModalOpen() && acceptTargetVendorOrder(); as vo) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#dce9e0] space-y-4 text-xs">
+        <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
+          <div>
+            <h3 class="text-base font-extrabold text-[#08492d]">
+              Xác nhận nghiệm thu đơn con #{{ vo.orderNumber }}
+            </h3>
+            <p class="text-[11px] text-stone-500">NCC: {{ vo.vendorDisplayName }}</p>
+          </div>
+          <button type="button" (click)="closeAcceptModal()" class="w-8 h-8 rounded-xl border border-stone-200 font-bold cursor-pointer">✕</button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] grid grid-cols-2 gap-3">
+          <div>
+            <span class="text-stone-400 block">Tiền hàng đặt:</span>
+            <strong class="font-mono text-stone-900">{{ vo.merchandiseSubtotalVnd | price }}</strong>
+          </div>
+          <div>
+            <span class="text-stone-400 block">Hình thức thanh toán:</span>
+            <strong class="text-[#08492d]">{{ getPaymentModeInfo(vo.paymentMode || acceptTargetOrder()?.paymentMode).shortLabel }}</strong>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 cursor-pointer font-bold text-stone-800">
+          <input
+            type="checkbox"
+            [ngModel]="acceptFullDelivery()"
+            (ngModelChange)="onToggleFullDelivery($event)"
+            class="w-4 h-4 accent-[#0d623b]"
+          />
+          <span>Nghiệm thu đủ 100% giá trị tiền hàng ({{ vo.merchandiseSubtotalVnd | price }})</span>
+        </label>
+
+        @if (!acceptFullDelivery()) {
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">
+              Giá trị hàng thực tế nghiệm thu (VND, tối đa {{ vo.merchandiseSubtotalVnd | price }}) *
+            </label>
+            <input
+              type="number"
+              min="1"
+              [max]="vo.merchandiseSubtotalVnd"
+              [ngModel]="acceptGoodsAmountVnd()"
+              (ngModelChange)="acceptGoodsAmountVnd.set($event)"
+              class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono font-bold"
+            />
+            <p class="text-[11px] text-amber-800 mt-1">
+              Dùng khi giao thiếu / nghiệm thu một phần để máy chủ điều chỉnh công nợ AR/AP tương ứng.
+            </p>
+          </div>
+        }
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Số biên bản nghiệm thu (tùy chọn)</label>
+            <input
+              type="text"
+              [ngModel]="acceptRef()"
+              (ngModelChange)="acceptRef.set($event)"
+              placeholder="Ví dụ: BB-NT-2026-01"
+              class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Ghi chú nhận hàng</label>
+            <input
+              type="text"
+              [ngModel]="acceptNote()"
+              (ngModelChange)="acceptNote.set($event)"
+              placeholder="Hàng tươi đạt chuẩn..."
+              class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6]"
+            />
+          </div>
+        </div>
+
+        @if (acceptError()) {
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">{{ acceptError() }}</div>
+        }
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="closeAcceptModal()" class="px-4 py-2 rounded-xl border border-stone-300 font-bold text-stone-700 cursor-pointer">
+            Đóng
+          </button>
+          <button
+            type="button"
+            (click)="confirmAcceptDelivery()"
+            [disabled]="isSubmittingAccept()"
+            class="px-5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold cursor-pointer disabled:opacity-50"
+          >
+            {{ isSubmittingAccept() ? 'Đang xác nhận...' : 'Xác nhận nghiệm thu' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ============================================================== -->
+  <!-- REMAINING DEPOSIT PAYMENT MODAL (DEPOSIT_ON_RECEIPT)           -->
+  <!-- ============================================================== -->
+  @if (receiptPayModalOpen() && receiptPayTargetAr(); as ar) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#dce9e0] space-y-4 text-xs">
+        <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
+          <h3 class="text-base font-extrabold text-[#08492d]">
+            Thanh toán phần tiền hàng còn lại
+          </h3>
+          <button type="button" (click)="closeReceiptPayModal()" class="w-8 h-8 rounded-xl border border-stone-200 font-bold cursor-pointer">✕</button>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-2">
+          <div class="flex justify-between">
+            <span class="text-stone-500">Chứng từ AR:</span>
+            <strong class="font-mono">{{ ar.acceptanceRef }}</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stone-500">Hạn thanh toán:</span>
+            <strong class="font-mono">{{ ar.dueAt | date: 'dd/MM/yyyy' }}</strong>
+          </div>
+          <div class="flex justify-between pt-2 border-t border-[#edf1ea]">
+            <span class="font-bold text-stone-800">Số tiền cần thanh toán:</span>
+            <strong class="font-mono text-base text-[#0d623b]">{{ ar.collectableAmountVnd | price }}</strong>
+          </div>
+        </div>
+
+        @if (receiptPayError()) {
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">{{ receiptPayError() }}</div>
+        }
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#edf1ea]">
+          <a [routerLink]="['/buyer/debts', ar.id]" (click)="closeReceiptPayModal()" class="text-[#0d623b] font-bold underline">
+            Mở chi tiết công nợ
+          </a>
+          <div class="flex flex-wrap items-center gap-2">
+            @if (pendingReceiptPayment(); as pendingPay) {
+              <button
+                type="button"
+                (click)="resolveReceiptMock(pendingPay.id)"
+                [disabled]="isSubmittingReceiptPay()"
+                class="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold cursor-pointer"
+              >
+                Xác nhận mô phỏng (Sandbox)
+              </button>
+            } @else {
+              <button
+                type="button"
+                (click)="submitReceiptBalancePayment('MOCK')"
+                [disabled]="isSubmittingReceiptPay()"
+                class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold cursor-pointer"
+              >
+                Mô phỏng (Sandbox)
+              </button>
+            }
+            <button
+              type="button"
+              (click)="submitReceiptBalancePayment('PAYOS')"
+              [disabled]="isSubmittingReceiptPay()"
+              class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold cursor-pointer disabled:opacity-50"
+            >
+              {{ isSubmittingReceiptPay() ? 'Đang kết nối...' : 'Thanh toán PayOS' }}
+            </button>
+          </div>
         </div>
       </div>
     </div>

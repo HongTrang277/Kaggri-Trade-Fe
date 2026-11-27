@@ -13,7 +13,9 @@ import {
   VendorOrderQueryParams,
   ConfirmPreorderPayload,
   RejectPreorderPayload,
-  CancelOrderPayload
+  CancelOrderPayload,
+  CreateOrderPayload,
+  AcceptDeliveryPayload,
 } from '../../shared/models/order.model';
 
 @Injectable({
@@ -28,25 +30,45 @@ export class OrderApiService {
   // ==============================================================
 
   /**
-   * Tạo đơn hàng từ CheckoutQuote (Module 5)
+   * Tạo đơn hàng từ CheckoutQuote (Module 5 + Module Công nợ)
    * Yêu cầu truyền Header Idempotency-Key
    * POST /api/v1/orders
    */
-  createOrder(checkoutQuoteId: string, idempotencyKey?: string): Observable<ParentOrder> {
+  createOrder(
+    quoteOrPayload: string | CreateOrderPayload,
+    idempotencyKey?: string,
+  ): Observable<ParentOrder> {
     const key =
       idempotencyKey ||
       (typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
         : 'idemp-' + Math.random().toString(36).substring(2) + Date.now().toString(36));
     const headers = { 'Idempotency-Key': key };
+    const body: CreateOrderPayload =
+      typeof quoteOrPayload === 'string'
+        ? { checkoutQuoteId: quoteOrPayload }
+        : quoteOrPayload;
 
     return this.http.post<ApiResponse<ParentOrder>>(
       `${this.baseUrl}/orders`,
-      { checkoutQuoteId },
+      body,
       { headers }
     ).pipe(
       map(res => res.data)
     );
+  }
+
+  /**
+   * Buyer nghiệm thu đơn hàng con (DELIVERED/SHIPPED/READY_TO_SHIP -> COMPLETED, ghi AR/AP)
+   * POST /api/v1/orders/vendor-orders/:vendorOrderId/accept
+   */
+  acceptDelivery(vendorOrderId: string, payload?: AcceptDeliveryPayload): Observable<VendorOrder> {
+    return this.http
+      .post<ApiResponse<VendorOrder>>(
+        `${this.baseUrl}/orders/vendor-orders/${vendorOrderId}/accept`,
+        payload || {},
+      )
+      .pipe(map((res) => res.data));
   }
 
   /**
@@ -175,6 +197,18 @@ export class OrderApiService {
    */
   readyToShip(id: string): Observable<VendorOrder> {
     return this.http.post<ApiResponse<VendorOrder>>(`${this.baseUrl}/vendor/orders/${id}/ready-to-ship`, {}).pipe(
+      map(res => res.data)
+    );
+  }
+
+  shipOrder(id: string): Observable<VendorOrder> {
+    return this.http.post<ApiResponse<VendorOrder>>(`${this.baseUrl}/vendor/orders/${id}/ship`, {}).pipe(
+      map(res => res.data)
+    );
+  }
+
+  deliverOrder(id: string): Observable<VendorOrder> {
+    return this.http.post<ApiResponse<VendorOrder>>(`${this.baseUrl}/vendor/orders/${id}/deliver`, {}).pipe(
       map(res => res.data)
     );
   }
