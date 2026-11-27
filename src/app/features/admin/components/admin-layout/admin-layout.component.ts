@@ -142,7 +142,7 @@ export class AdminLayoutComponent {
         items: [
           {
             id: 'finance',
-            label: 'Tổng quan Công nợ AR/AP',
+            label: 'Tổng quan công nợ',
             route: '/admin/finance',
             visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN' || role === 'COMP_ADMIN'
           },
@@ -154,19 +154,19 @@ export class AdminLayoutComponent {
           },
           {
             id: 'credit-accounts',
-            label: 'Tài khoản tín dụng & Quỹ',
+            label: 'Tài khoản tín dụng',
             route: '/admin/credit-accounts',
             visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
           },
           {
             id: 'finance-receivables',
-            label: 'Khoản phải thu (AR)',
+            label: 'Khoản phải thu từ người mua',
             route: '/admin/finance/receivables',
             visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
           },
           {
             id: 'finance-payables',
-            label: 'Khoản phải trả NCC (AP)',
+            label: 'Khoản phải trả nhà cung cấp',
             route: '/admin/finance/payables',
             visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
           },
@@ -184,13 +184,13 @@ export class AdminLayoutComponent {
           },
           {
             id: 'finance-payouts',
-            label: 'Chi trả & Đối soát Payout',
+            label: 'Chi trả nhà cung cấp',
             route: '/admin/finance/payouts',
             visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'COMP_ADMIN'
           },
           {
             id: 'finance-adjustments',
-            label: 'Điều chỉnh công nợ AR/AP',
+            label: 'Điều chỉnh công nợ',
             route: '/admin/finance/adjustments',
             visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN'
           },

@@ -51,6 +51,24 @@ export const VENDOR_ROUTES: Routes = [
         loadComponent: () => import('./pages/settlement/settlement.component').then(m => m.VendorSettlementComponent)
       },
       {
+        path: 'credit-applications',
+        data: { creditScope: 'vendor' },
+        loadComponent: () => import('../admin/pages/credit-applications/credit-applications.component').then(m => m.AdminCreditApplicationsComponent)
+      },
+      {
+        path: 'credit-accounts',
+        data: { creditScope: 'vendor' },
+        loadComponent: () => import('../admin/pages/credit-accounts/credit-accounts.component').then(m => m.AdminCreditAccountsComponent)
+      },
+      {
+        path: 'payment-policy',
+        loadComponent: () => import('./pages/payment-policy/payment-policy.component').then(m => m.VendorPaymentPolicyComponent)
+      },
+      {
+        path: 'products/:id/payment-policy',
+        loadComponent: () => import('./pages/payment-policy/payment-policy.component').then(m => m.VendorPaymentPolicyComponent)
+      },
+      {
         path: 'onboarding',
         loadComponent: () => import('./pages/onboarding/onboarding.component').then(m => m.VendorOnboardingComponent)
       },

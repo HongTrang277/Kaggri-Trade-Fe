@@ -11,7 +11,6 @@ import {
   BuyerDebtSummary,
   CheckoutPaymentOptionsResponse,
   CreditApplicationItem,
-  CreditBudget,
   DebtAdjustmentReasonCode,
   DebtCollectionStrategy,
   DebtHoldItem,
@@ -66,7 +65,13 @@ export class DebtApiService {
       .pipe(map((r) => r.data));
   }
 
+  getBuyerCreditAccounts(): Observable<BuyerCreditAccount[]> {
+    return this.http.get<ApiResponse<BuyerCreditAccount[]>>(`${this.baseUrl}/buyer/credit-accounts`)
+      .pipe(map((r) => r.data));
+  }
+
   applyForCredit(payload: {
+    vendorId: string;
     requestedLimitVnd: number;
     purpose: string;
     verificationRef: string;
@@ -92,6 +97,7 @@ export class DebtApiService {
   }
 
   acceptCreditPolicy(payload: {
+    vendorId: string;
     policyVersionId: string;
     version: number;
     accepted: true;
@@ -145,6 +151,7 @@ export class DebtApiService {
   }
 
   previewDebtPayment(payload: {
+    vendorId: string;
     purpose: DebtPaymentPurpose;
     strategy: DebtCollectionStrategy;
     amountVnd: number;
@@ -161,6 +168,8 @@ export class DebtApiService {
 
   createDebtPayment(
     payload: {
+      vendorId: string;
+      quoteVersion: string;
       purpose: DebtPaymentPurpose;
       strategy: DebtCollectionStrategy;
       amountVnd: number;
@@ -347,22 +356,22 @@ export class DebtApiService {
   // 4. ADMIN CREDIT, BUDGET, AR/AP, HOLDS, ADJUSTMENTS, SETTLEMENTS, PAYOUTS, REPORTS
   // ==============================================================
 
-  listAdminCreditApplications(query?: {
+  listCreditApplications(scope: 'admin' | 'vendor', query?: {
     status?: string;
     page?: number;
     limit?: number;
   }): Observable<DebtPaginationResult<CreditApplicationItem>> {
     return this.http
       .get<ApiResponse<DebtPaginationResult<CreditApplicationItem>>>(
-        `${this.baseUrl}/admin/credit-applications`,
+        `${this.baseUrl}/${scope}/credit-applications`,
         { params: buildParams(query) },
       )
       .pipe(map((r) => r.data));
   }
 
-  getAdminCreditApplicationDetail(id: string): Observable<any> {
+  getCreditApplicationDetail(scope: 'admin' | 'vendor', id: string): Observable<any> {
     return this.http
-      .get<ApiResponse<any>>(`${this.baseUrl}/admin/credit-applications/${id}`)
+      .get<ApiResponse<any>>(`${this.baseUrl}/${scope}/credit-applications/${id}`)
       .pipe(map((r) => r.data));
   }
 
@@ -385,7 +394,7 @@ export class DebtApiService {
     },
   ): Observable<any> {
     return this.http
-      .post<ApiResponse<any>>(`${this.baseUrl}/admin/credit-applications/${id}/approve`, payload)
+      .post<ApiResponse<any>>(`${this.baseUrl}/vendor/credit-applications/${id}/approve`, payload)
       .pipe(map((r) => r.data));
   }
 
@@ -394,52 +403,35 @@ export class DebtApiService {
     payload: { version: number; reason: string },
   ): Observable<any> {
     return this.http
-      .post<ApiResponse<any>>(`${this.baseUrl}/admin/credit-applications/${id}/reject`, payload)
+      .post<ApiResponse<any>>(`${this.baseUrl}/vendor/credit-applications/${id}/reject`, payload)
       .pipe(map((r) => r.data));
   }
 
-  listAdminCreditAccounts(query?: {
+  listCreditAccounts(scope: 'admin' | 'vendor', query?: {
     status?: string;
     buyerId?: string;
     page?: number;
     limit?: number;
   }): Observable<DebtPaginationResult<any>> {
     return this.http
-      .get<ApiResponse<DebtPaginationResult<any>>>(`${this.baseUrl}/admin/credit-accounts`, {
+      .get<ApiResponse<DebtPaginationResult<any>>>(`${this.baseUrl}/${scope}/credit-accounts`, {
         params: buildParams(query),
       })
       .pipe(map((r) => r.data));
   }
 
-  getAdminCreditAccountDetail(id: string): Observable<any> {
+  getCreditAccountDetail(scope: 'admin' | 'vendor', id: string): Observable<any> {
     return this.http
-      .get<ApiResponse<any>>(`${this.baseUrl}/admin/credit-accounts/${id}`)
+      .get<ApiResponse<any>>(`${this.baseUrl}/${scope}/credit-accounts/${id}`)
       .pipe(map((r) => r.data));
   }
 
-  updateAdminCreditAccount(
+  updateVendorCreditAccount(
     id: string,
     payload: { version: number; action: 'SUSPEND' | 'REACTIVATE' | 'NEW_POLICY'; reason: string; policy?: any },
   ): Observable<any> {
     return this.http
-      .patch<ApiResponse<any>>(`${this.baseUrl}/admin/credit-accounts/${id}`, payload)
-      .pipe(map((r) => r.data));
-  }
-
-  getAdminCreditBudget(): Observable<CreditBudget> {
-    return this.http
-      .get<ApiResponse<CreditBudget>>(`${this.baseUrl}/admin/credit-budget`)
-      .pipe(map((r) => r.data));
-  }
-
-  updateAdminCreditBudget(payload: {
-    version: number;
-    limitAmountVnd: number;
-    enabled: boolean;
-    reason: string;
-  }): Observable<CreditBudget> {
-    return this.http
-      .patch<ApiResponse<CreditBudget>>(`${this.baseUrl}/admin/credit-budget`, payload)
+      .patch<ApiResponse<any>>(`${this.baseUrl}/vendor/credit-accounts/${id}`, payload)
       .pipe(map((r) => r.data));
   }
 

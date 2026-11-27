@@ -7,10 +7,12 @@ import { AdminAuthService } from '../../services/admin-auth.service';
 import { ReceivableDetail, ReceivableItem } from '../../../../shared/models/debt.model';
 import { PricePipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
+import { describeDebtEntryType, describeDebtReferenceType, formatDebtMessage } from '../../../buyer/utils/debt-labels';
 import { AdminForbiddenComponent } from '../../components/forbidden/forbidden.component';
 import {
   formatFinanceDate,
   formatFinanceDateTime,
+  getFinanceLabel,
   getStatusBadge,
   handleFinanceApiError,
 } from '../../utils/admin-finance.utils';
@@ -26,6 +28,10 @@ export class AdminReceivablesComponent implements OnInit {
   private readonly auth = inject(AdminAuthService);
   private readonly toast = inject(ToastService);
   private readonly platformId = inject(PLATFORM_ID);
+  readonly describeDebtEntryType = describeDebtEntryType;
+  readonly describeDebtReferenceType = describeDebtReferenceType;
+  readonly formatDebtMessage = formatDebtMessage;
+  readonly financeLabel = getFinanceLabel;
 
   readonly canAccess = computed(() => this.auth.canAccessModule('finance-receivables'));
   readonly canAdjust = computed(() => this.auth.canPerformAction('finance-adjustments'));
@@ -70,7 +76,7 @@ export class AdminReceivablesComponent implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
-          handleFinanceApiError(err, this.toast, 'Không thể tải danh sách khoản phải thu (AR).');
+          handleFinanceApiError(err, this.toast, 'Không thể tải danh sách khoản phải thu.');
         },
       });
   }

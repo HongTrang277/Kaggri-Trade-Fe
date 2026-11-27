@@ -4,14 +4,11 @@
   } @else {
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
       <div>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0d623b] block mb-1">
-          A02 – A03 • XÉT DUYỆT HẠN MỨC TÍN DỤNG
-        </span>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Hồ sơ xin hạn mức tín dụng Buyer
+          Hồ sơ xin hạn mức mua chịu
         </h1>
         <p class="text-xs text-stone-500 mt-1">
-          Thẩm định hồ sơ, cấp chính sách hạn mức (CreditPolicy) hoặc từ chối kèm lý do bắt buộc và khóa phiên bản (version guard).
+          Theo dõi hồ sơ xin hạn mức và kết quả xét duyệt.
         </p>
       </div>
 
@@ -22,10 +19,10 @@
           class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-white text-xs font-semibold text-stone-800"
         >
           <option value="">Tất cả trạng thái</option>
-          <option value="SUBMITTED">Chờ duyệt (SUBMITTED)</option>
-          <option value="UNDER_REVIEW">Đang rà soát (UNDER_REVIEW)</option>
-          <option value="APPROVED">Đã phê duyệt (APPROVED)</option>
-          <option value="REJECTED">Đã từ chối (REJECTED)</option>
+          <option value="SUBMITTED">Chờ duyệt</option>
+          <option value="UNDER_REVIEW">Đang rà soát</option>
+          <option value="APPROVED">Đã phê duyệt</option>
+          <option value="REJECTED">Đã từ chối</option>
         </select>
         <button type="button" (click)="loadList(page())" class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold cursor-pointer">
           Làm mới
@@ -42,7 +39,7 @@
               <tr>
                 <th class="py-3 px-4">Người mua / Doanh nghiệp</th>
                 <th class="py-3 px-4 text-right">Hạn mức đề xuất</th>
-                <th class="py-3 px-4">Tham chiếu KYC</th>
+                <th class="py-3 px-4">Mã xác minh hồ sơ</th>
                 <th class="py-3 px-4 text-center">Trạng thái</th>
                 <th class="py-3 px-4 text-right">Ngày gửi</th>
               </tr>
@@ -65,7 +62,7 @@
                     <td class="py-3 px-4 text-right font-mono font-bold text-[#08492d]">{{ app.requestedLimitVnd | price }}</td>
                     <td class="py-3 px-4 font-mono text-[11px] text-stone-600">{{ app.verificationRef }}</td>
                     <td class="py-3 px-4 text-center">
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ app.status }}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ badge.label }}</span>
                     </td>
                     <td class="py-3 px-4 text-right font-mono text-stone-500">{{ formatDate(app.createdAt) }}</td>
                   </tr>
@@ -105,8 +102,8 @@
           </div>
 
           <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea] space-y-2">
-            <div class="flex justify-between"><span class="text-stone-500">Buyer:</span><strong class="text-stone-900">{{ app.buyer?.fullName }} ({{ app.buyer?.email }})</strong></div>
-            <div class="flex justify-between"><span class="text-stone-500">Doanh nghiệp / MST:</span><strong class="text-stone-800">{{ app.buyer?.buyerProfile?.companyName || '—' }} • {{ app.buyer?.buyerProfile?.taxCode || '—' }}</strong></div>
+            <div class="flex justify-between"><span class="text-stone-500">Người mua</span><strong class="text-stone-900">{{ app.buyer?.fullName }} ({{ app.buyer?.email }})</strong></div>
+            <div class="flex justify-between"><span class="text-stone-500">Doanh nghiệp / mã số thuế:</span><strong class="text-stone-800">{{ app.buyer?.buyerProfile?.companyName || '—' }} • {{ app.buyer?.buyerProfile?.taxCode || '—' }}</strong></div>
             <div class="flex justify-between"><span class="text-stone-500">Hạn mức đề nghị:</span><strong class="font-mono text-sm text-[#08492d]">{{ app.requestedLimitVnd | price }}</strong></div>
             <div class="flex justify-between"><span class="text-stone-500">Mã tham chiếu xác minh:</span><strong class="font-mono">{{ app.verificationRef }}</strong></div>
             <div>
@@ -123,14 +120,14 @@
 
           @if (app.approvedPolicy) {
             <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
-              <strong class="text-emerald-900 font-extrabold block">Chính sách đã phê duyệt (Policy v{{ app.approvedPolicy.versionNo }})</strong>
+              <strong class="text-emerald-900 font-extrabold block">Chính sách đã phê duyệt</strong>
               <div class="grid grid-cols-2 gap-2 text-[11px]">
                 <span>Hạn mức: <strong>{{ app.approvedPolicy.creditLimitVnd | price }}</strong></span>
                 <span>Kỳ hạn: <strong>{{ app.approvedPolicy.termDays }} ngày</strong></span>
                 <span>Trả trước tối thiểu: <strong>{{ app.approvedPolicy.minUpfrontBps / 100 }}%</strong></span>
-                <span>Cọc khi nhận tối thiểu: <strong>{{ app.approvedPolicy.minReceiptDepositBps / 100 }}%</strong></span>
-                <span>Chế độ: <strong>{{ (app.approvedPolicy.allowedModes || []).join(', ') }}</strong></span>
-                <span>Chặn quá hạn: <strong>{{ app.approvedPolicy.overdueBlock ? 'Có' : 'Không' }}</strong></span>
+                <span>Tiền cọc tối thiểu: <strong>{{ app.approvedPolicy.minReceiptDepositBps / 100 }}%</strong></span>
+                <span>Cách thanh toán: <strong>{{ paymentModesLabel(app.approvedPolicy.allowedModes) }}</strong></span>
+                <span>Tạm dừng mua chịu khi có nợ quá hạn: <strong>{{ app.approvedPolicy.overdueBlock ? 'Có' : 'Không' }}</strong></span>
               </div>
             </div>
           }
@@ -149,12 +146,12 @@
                   <input type="number" [ngModel]="termDays()" (ngModelChange)="termDays.set(+$event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
                 </div>
                 <div>
-                  <label class="block font-bold text-stone-700 mb-1">Trả trước tối thiểu (bps: {{ minUpfrontBps() / 100 }}%)</label>
-                  <input type="number" min="0" max="10000" [ngModel]="minUpfrontBps()" (ngModelChange)="minUpfrontBps.set(+$event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+                  <label class="block font-bold text-stone-700 mb-1">Trả trước tối thiểu (%)</label>
+                  <input type="number" min="0" max="100" step="0.01" [ngModel]="minUpfrontBps() / 100" (ngModelChange)="minUpfrontBps.set(toBasisPoints($event))" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
                 </div>
                 <div>
-                  <label class="block font-bold text-stone-700 mb-1">Cọc khi nhận tối thiểu (bps: {{ minReceiptDepositBps() / 100 }}%)</label>
-                  <input type="number" min="0" max="10000" [ngModel]="minReceiptDepositBps()" (ngModelChange)="minReceiptDepositBps.set(+$event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+                  <label class="block font-bold text-stone-700 mb-1">Tiền cọc tối thiểu (%)</label>
+                  <input type="number" min="0" max="100" step="0.01" [ngModel]="minReceiptDepositBps() / 100" (ngModelChange)="minReceiptDepositBps.set(toBasisPoints($event))" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
                 </div>
                 <div>
                   <label class="block font-bold text-stone-700 mb-1">Hiệu lực từ ngày *</label>
@@ -165,32 +162,32 @@
                   <input type="date" [ngModel]="effectiveTo()" (ngModelChange)="effectiveTo.set($event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2]" />
                 </div>
                 <div>
-                  <label class="block font-bold text-stone-700 mb-1">Ân hạn quá hạn (phút - graceMinutes)</label>
+                  <label class="block font-bold text-stone-700 mb-1">Thời gian gia hạn tự động (phút)</label>
                   <input type="number" min="0" [ngModel]="graceMinutes()" (ngModelChange)="graceMinutes.set(+$event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
                 </div>
                 <div class="flex flex-col justify-center gap-1.5 pt-2">
                   <label class="flex items-center gap-2 font-semibold cursor-pointer">
                     <input type="checkbox" [ngModel]="depositOnReceiptAllowed()" (ngModelChange)="depositOnReceiptAllowed.set($event)" />
-                    <span>Cho phép DEPOSIT_ON_RECEIPT</span>
+                    <span>Cho phép đặt cọc, trả phần còn lại khi nhận hàng</span>
                   </label>
                   <label class="flex items-center gap-2 font-semibold cursor-pointer">
                     <input type="checkbox" [ngModel]="partialCreditAllowed()" (ngModelChange)="partialCreditAllowed.set($event)" />
-                    <span>Cho phép PARTIAL_CREDIT</span>
+                    <span>Cho phép mua chịu một phần</span>
                   </label>
                   <label class="flex items-center gap-2 font-semibold cursor-pointer">
                     <input type="checkbox" [ngModel]="fullCreditAllowed()" (ngModelChange)="fullCreditAllowed.set($event)" />
-                    <span>Cho phép FULL_CREDIT</span>
+                    <span>Cho phép mua chịu toàn bộ</span>
                   </label>
                   <label class="flex items-center gap-2 font-semibold cursor-pointer">
                     <input type="checkbox" [ngModel]="overdueBlock()" (ngModelChange)="overdueBlock.set($event)" />
-                    <span>Khóa đặt đơn công nợ khi quá hạn (overdueBlock)</span>
+                    <span>Tạm dừng mua chịu khi có nợ quá hạn</span>
                   </label>
                 </div>
               </div>
 
               <div>
                 <label class="block font-bold text-stone-700 mb-1">Ghi chú thẩm định (tuỳ chọn)</label>
-                <input type="text" [ngModel]="approveReason()" (ngModelChange)="approveReason.set($event)" placeholder="VD: Đủ điều kiện tín dụng B2B theo lịch sử thanh toán..." class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2]" />
+                <input type="text" [ngModel]="approveReason()" (ngModelChange)="approveReason.set($event)" placeholder="VD: Đủ điều kiện theo lịch sử thanh toán" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2]" />
               </div>
 
               <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
@@ -204,7 +201,7 @@
             </div>
           } @else if (!canManage() && (app.status === 'SUBMITTED' || app.status === 'UNDER_REVIEW')) {
             <div class="p-3 rounded-xl bg-stone-100 text-stone-600 text-[11px] font-semibold">
-              Vai trò hiện tại chỉ có quyền xem. Vui lòng chuyển sang FIN_ADMIN hoặc SUPER_ADMIN để phê duyệt/từ chối.
+              Hồ sơ này do nhà cung cấp xét duyệt.
             </div>
           }
         </div>
@@ -218,13 +215,13 @@
       <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs">
         <h3 class="text-base font-extrabold text-[#08492d]">Xác nhận phê duyệt hạn mức tín dụng</h3>
         <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-1.5">
-          <div class="flex justify-between"><span class="text-stone-500">Buyer:</span><strong>{{ app.buyer?.fullName }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Người mua</span><strong>{{ app.buyer?.fullName }}</strong></div>
           <div class="flex justify-between"><span class="text-stone-500">Phiên bản hồ sơ:</span><strong class="font-mono">v{{ app.version }}</strong></div>
           <div class="flex justify-between"><span class="text-stone-500">Hạn mức cấp:</span><strong class="font-mono text-[#08492d]">{{ creditLimitVnd() | price }}</strong></div>
           <div class="flex justify-between"><span class="text-stone-500">Kỳ hạn nợ:</span><strong>{{ termDays() }} ngày</strong></div>
         </div>
         <p class="text-stone-600">
-          Sau khi phê duyệt, tài khoản tín dụng của Buyer sẽ chuyển sang trạng thái chờ Buyer chấp thuận điều khoản (PENDING_ACCEPTANCE).
+          Người mua cần chấp thuận điều khoản để sử dụng hạn mức.
         </p>
         <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
           <button type="button" (click)="approveConfirmOpen.set(false)" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>
@@ -247,7 +244,7 @@
             [ngModel]="rejectReason()"
             (ngModelChange)="rejectReason.set($event)"
             rows="3"
-            placeholder="Nêu rõ lý do từ chối để thông báo tới Buyer..."
+            placeholder="Nêu rõ lý do từ chối để thông báo cho người mua"
             class="w-full p-3 rounded-xl border border-rose-300 bg-rose-50/30 focus:outline-none focus:border-rose-500"
           ></textarea>
         </div>

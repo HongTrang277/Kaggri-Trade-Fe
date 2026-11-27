@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { DebtApiService } from '../../../../core/services/debt-api.service';
 import {
   BuyerCreditAccount,
@@ -25,6 +25,9 @@ import {
 export class BuyerCreditApplyComponent implements OnInit {
   private readonly debtApi = inject(DebtApiService);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  readonly vendorId = this.route.snapshot.queryParamMap.get('vendorId');
+  readonly vendorName = this.route.snapshot.queryParamMap.get('vendorName');
 
   readonly accountStatusLabels = CREDIT_ACCOUNT_STATUS_LABELS;
   readonly appStatusLabels = CREDIT_APPLICATION_STATUS_LABELS;
@@ -39,7 +42,7 @@ export class BuyerCreditApplyComponent implements OnInit {
 
   // Application form
   requestedLimitVnd = signal<number>(50000000);
-  purpose = signal<string>('Mua sỉ nông sản định kỳ cho chuỗi cửa hàng & bếp ăn B2B');
+  purpose = signal<string>('Mua sỉ nông sản định kỳ cho cửa hàng và bếp ăn');
   verificationRef = signal<string>('');
 
   ngOnInit(): void {
@@ -48,14 +51,14 @@ export class BuyerCreditApplyComponent implements OnInit {
 
   loadData(): void {
     this.isLoading.set(true);
-    this.debtApi.getBuyerCreditAccount().subscribe({
-      next: (acc) => this.creditAccount.set(acc),
-      error: () => {},
+    this.debtApi.getBuyerCreditAccounts().subscribe({
+      next: (accounts) => this.creditAccount.set(accounts.find((acc) => acc.vendorId === this.vendorId) ?? null),
+      error: (err) => this.formError.set(extractApiError(err, 'Không thể tải hạn mức.').message),
     });
 
     this.debtApi.listBuyerCreditApplications().subscribe({
       next: (apps) => {
-        this.applications.set(apps || []);
+        this.applications.set(this.vendorId ? apps.filter((app) => app.vendorId === this.vendorId) : apps);
         this.isLoading.set(false);
       },
       error: () => {
@@ -69,6 +72,7 @@ export class BuyerCreditApplyComponent implements OnInit {
   }
 
   submitApplication(): void {
+    if (!this.vendorId || this.isSubmitting()) return;
     const limit = Number(this.requestedLimitVnd());
     const purpose = this.purpose().trim();
     const verificationRef = this.verificationRef().trim();
@@ -82,7 +86,7 @@ export class BuyerCreditApplyComponent implements OnInit {
       return;
     }
     if (verificationRef.length < 3) {
-      this.formError.set('Vui lòng nhập mã hồ sơ / số GPKD / MST / hợp đồng tham chiếu.');
+      this.formError.set('Vui lòng nhập số giấy phép kinh doanh, mã số thuế hoặc số hợp đồng.');
       return;
     }
 
@@ -91,6 +95,7 @@ export class BuyerCreditApplyComponent implements OnInit {
 
     this.debtApi
       .applyForCredit({
+        vendorId: this.vendorId,
         requestedLimitVnd: limit,
         purpose,
         verificationRef,
@@ -100,7 +105,7 @@ export class BuyerCreditApplyComponent implements OnInit {
           this.isSubmitting.set(false);
           this.verificationRef.set('');
           this.toast.success(
-            'Đã gửi hồ sơ đề nghị cấp hạn mức tín dụng B2B thành công!',
+            'Đã gửi hồ sơ đăng ký hạn mức mua chịu.',
             'Đã nộp hồ sơ',
           );
           this.loadData();
@@ -118,6 +123,7 @@ export class BuyerCreditApplyComponent implements OnInit {
     this.isAccepting.set(true);
     this.debtApi
       .acceptCreditPolicy({
+        vendorId: acc.vendorId,
         policyVersionId: acc.policy.id,
         version: acc.version,
         accepted: true,
@@ -126,7 +132,7 @@ export class BuyerCreditApplyComponent implements OnInit {
         next: (updated) => {
           this.creditAccount.set(updated);
           this.isAccepting.set(false);
-          this.toast.success('Đã chấp nhận chính sách tín dụng và kích hoạt hạn mức thành công!', 'Thành công');
+          this.toast.success('Hạn mức mua chịu đã được kích hoạt.', 'Thành công');
           this.loadData();
         },
         error: (err) => {

@@ -112,6 +112,7 @@ export class CatalogApiService {
     return {
       id: raw.id,
       vendorId: raw.vendorId,
+      publicPaymentPolicy: raw.publicPaymentPolicy,
       sku: raw.sku || '',
       slug: raw.slug || '',
       name: raw.name || '',

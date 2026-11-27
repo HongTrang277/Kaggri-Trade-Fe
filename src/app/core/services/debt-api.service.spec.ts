@@ -95,6 +95,8 @@ describe('DebtApiService', () => {
 
   it('sends explicit or auto-generated Idempotency-Key header on createDebtPayment', () => {
     const payload = {
+      vendorId: 'vendor-1',
+      quoteVersion: 'payment-quote-1',
       purpose: 'RECEIPT_BALANCE' as const,
       strategy: 'SELECTED' as const,
       amountVnd: 7_000_000,
@@ -174,20 +176,13 @@ describe('DebtApiService', () => {
     expect(recRes).toEqual({ id: 'po-1', status: 'REVERSED' });
   });
 
-  it('uses PATCH on updateAdminCreditAccount and updateAdminCreditBudget, and handles blob CSV downloads', () => {
+  it('updates credit through the vendor API and handles blob CSV downloads', () => {
     service
-      .updateAdminCreditAccount('ca-1', { version: 1, action: 'SUSPEND', reason: 'Overdue' })
+      .updateVendorCreditAccount('ca-1', { version: 1, action: 'SUSPEND', reason: 'Overdue' })
       .subscribe();
-    const reqAcc = httpMock.expectOne(`${baseUrl}/admin/credit-accounts/ca-1`);
+    const reqAcc = httpMock.expectOne(`${baseUrl}/vendor/credit-accounts/ca-1`);
     expect(reqAcc.request.method).toBe('PATCH');
     reqAcc.flush({ data: { id: 'ca-1', status: 'SUSPENDED' }, meta: {} });
-
-    service
-      .updateAdminCreditBudget({ version: 2, limitAmountVnd: 200_000_000, enabled: true, reason: 'Scale' })
-      .subscribe();
-    const reqBudget = httpMock.expectOne(`${baseUrl}/admin/credit-budget`);
-    expect(reqBudget.request.method).toBe('PATCH');
-    reqBudget.flush({ data: { id: 'b-1', limitAmountVnd: 200_000_000 }, meta: {} });
 
     let csvBlob: Blob | undefined;
     service.downloadBuyerStatementCsv({ from: '2026-11-01', to: '2026-11-30' }).subscribe((b) => (csvBlob = b));

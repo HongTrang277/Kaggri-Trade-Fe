@@ -19,6 +19,12 @@
     </div>
   </div>
 
+  @if (productId(); as id) {
+    <a [routerLink]="['/vendor/products', id, 'payment-policy']" class="text-sm font-bold text-[#0d623b] underline">
+      Chính sách thanh toán của sản phẩm
+    </a>
+  }
+
   <form (ngSubmit)="onSubmit()" class="space-y-6 text-xs">
     
     <!-- 1. General Info & Image (Fix VND-01) -->

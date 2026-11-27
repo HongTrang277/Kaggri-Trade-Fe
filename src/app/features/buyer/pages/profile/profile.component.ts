@@ -52,14 +52,14 @@ export class ProfileComponent implements OnInit {
   loadCreditAccount(): void {
     this.isLoadingCredit.set(true);
     this.creditLoadError.set(null);
-    this.debtApi.getBuyerCreditAccount().subscribe({
-      next: (acc) => {
-        this.creditAccount.set(acc);
+    this.debtApi.getBuyerCreditAccounts().subscribe({
+      next: (accounts) => {
+        this.creditAccount.set(accounts.find((acc) => acc.status === 'PENDING_ACCEPTANCE') ?? accounts[0] ?? null);
         this.isLoadingCredit.set(false);
       },
       error: (err) => {
         this.isLoadingCredit.set(false);
-        this.creditLoadError.set(extractApiError(err, 'Không thể tải thông tin hạn mức tín dụng.').message);
+        this.creditLoadError.set(extractApiError(err, 'Không thể tải thông tin hạn mức mua chịu.').message);
       }
     });
   }
@@ -110,7 +110,7 @@ export class ProfileComponent implements OnInit {
     this.authService.updateProfile(dto).subscribe({
       next: () => {
         this.isSaving.set(false);
-        this.notification.success('Thông tin doanh nghiệp đã được cập nhật thành công từ máy chủ.', 'Đã lưu');
+        this.notification.success('Đã cập nhật thông tin doanh nghiệp.', 'Đã lưu');
       },
       error: (err) => {
         this.isSaving.set(false);

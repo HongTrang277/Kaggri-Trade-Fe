@@ -13,13 +13,19 @@
         <span>Quay lại Cổng Công Nợ</span>
       </a>
       <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
-        Đăng Ký Hạn Mức Tín Dụng B2B
+        Đăng ký hạn mức mua chịu
       </h1>
       <p class="text-xs text-stone-500 mt-1">
         Gửi hồ sơ thẩm định hạn mức công nợ để sử dụng Đặt cọc khi nhận hàng hoặc Mua chịu theo kỳ hạn.
       </p>
     </div>
   </div>
+
+  @if (vendorId) {
+    <p class="text-sm text-stone-700">Nhà cung cấp <strong>{{ vendorName || creditAccount()?.vendorName || vendorId }}</strong></p>
+  } @else {
+    <p class="text-sm text-stone-700">Chọn nhà cung cấp ở bước thanh toán để gửi hồ sơ mua chịu.</p>
+  }
 
   <!-- Current Credit Account Status / Pending Acceptance -->
   @if (creditAccount(); as acc) {
@@ -31,7 +37,7 @@
               ĐÃ ĐƯỢC DUYỆT · CHỜ CHẤP NHẬN CHÍNH SÁCH
             </span>
             <h2 class="text-base font-extrabold text-amber-950">
-              Hạn mức được cấp: {{ acc.policy.creditLimitVnd | price }} (NET {{ acc.policy.termDays }} ngày)
+              Hạn mức được cấp: {{ acc.policy.creditLimitVnd | price }} (kỳ hạn {{ acc.policy.termDays }} ngày)
             </h2>
             <p class="text-xs text-amber-900 mt-0.5">
               Trả trước tối thiểu {{ acc.policy.minUpfrontBps / 100 }}% • Đặt cọc khi nhận tối thiểu {{ acc.policy.minReceiptDepositBps / 100 }}%
@@ -43,7 +49,7 @@
             [disabled]="isAccepting()"
             class="px-5 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold shadow-sm transition cursor-pointer disabled:opacity-50"
           >
-            {{ isAccepting() ? 'Đang kích hoạt...' : 'Chấp nhận chính sách tín dụng' }}
+            {{ isAccepting() ? 'Đang kích hoạt...' : 'Chấp nhận điều khoản mua chịu' }}
           </button>
         </div>
       </div>
@@ -72,7 +78,7 @@
     <!-- Left: Application Form (5 cols) -->
     <div class="lg:col-span-5 bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4 text-xs">
       <div class="pb-3 border-b border-[#edf1ea]">
-        <h2 class="text-sm font-extrabold text-[#08492d]">Đơn đề nghị cấp hạn mức tín dụng</h2>
+        <h2 class="text-sm font-extrabold text-[#08492d]">Đơn đăng ký hạn mức mua chịu</h2>
         <p class="text-[11px] text-stone-500 mt-0.5">Thông tin sẽ được Admin Kaggri-Trade thẩm định và phê duyệt chính sách.</p>
       </div>
 
@@ -101,12 +107,12 @@
       </div>
 
       <div>
-        <label class="block font-bold text-stone-700 mb-1">Mã tham chiếu xác minh (GPKD / MST / Hợp đồng) *</label>
+        <label class="block font-bold text-stone-700 mb-1">Số giấy phép kinh doanh, mã số thuế hoặc số hợp đồng *</label>
         <input
           type="text"
           [ngModel]="verificationRef()"
           (ngModelChange)="verificationRef.set($event)"
-          placeholder="Ví dụ: GPKD-0312345678 / HDNT-2026-01"
+          placeholder="Ví dụ: 0312345678"
           class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono focus:bg-white focus:border-emerald-600 focus:outline-none"
         />
       </div>
@@ -126,7 +132,7 @@
       <button
         type="button"
         (click)="submitApplication()"
-        [disabled]="isSubmitting() || hasPendingApplication()"
+        [disabled]="!vendorId || isSubmitting() || hasPendingApplication()"
         class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:opacity-95 text-white font-bold shadow-sm transition cursor-pointer disabled:opacity-50"
       >
         {{ isSubmitting() ? 'Đang gửi hồ sơ...' : 'Gửi hồ sơ đăng ký hạn mức' }}
@@ -160,7 +166,7 @@
                 <div>
                   <strong class="font-mono text-sm text-[#08492d]">{{ app.requestedLimitVnd | price }}</strong>
                   <span class="text-[11px] text-stone-500 block font-mono">
-                    Ref: {{ app.verificationRef }} • Gửi lúc {{ app.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                    Số giấy tờ: {{ app.verificationRef }} • Gửi lúc {{ app.createdAt | date: 'dd/MM/yyyy HH:mm' }}
                   </span>
                 </div>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [ngClass]="statusInfo.badgeClass">
@@ -205,7 +211,7 @@
                 <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <strong class="text-[#08492d] block">
-                      Chính sách duyệt (v{{ pol.versionNo }}): Hạn mức {{ pol.creditLimitVnd | price }} · NET {{ pol.termDays }} ngày
+                      Hạn mức đã duyệt {{ pol.creditLimitVnd | price }} · Kỳ hạn {{ pol.termDays }} ngày
                     </strong>
                     <span class="text-[11px] text-emerald-800">
                       {{ pol.acceptedAt ? 'Đã chấp nhận chính sách lúc ' + (pol.acceptedAt | date: 'dd/MM/yyyy HH:mm') : 'Chờ bạn xác nhận chấp nhận chính sách' }}
@@ -226,7 +232,7 @@
             </div>
           } @empty {
             <div class="py-10 text-center text-stone-400">
-              Bạn chưa gửi hồ sơ đăng ký hạn mức tín dụng nào.
+              Bạn chưa gửi hồ sơ đăng ký hạn mức mua chịu nào.
             </div>
           }
         </div>

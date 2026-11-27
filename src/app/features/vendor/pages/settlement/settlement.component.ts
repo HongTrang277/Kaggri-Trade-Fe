@@ -14,6 +14,12 @@ import {
 } from '../../../../shared/models/debt.model';
 import { PricePipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
+import {
+  describeDebtEntryType,
+  describeDebtReferenceType,
+  extractApiError,
+  formatDebtMessage,
+} from '../../../buyer/utils/debt-labels';
 
 export type VendorFinanceTab = 'overview' | 'payables' | 'holds' | 'settlements' | 'payouts';
 
@@ -92,6 +98,40 @@ export class VendorSettlementComponent implements OnInit {
   newAccountNumber = signal('');
   newBankIsDefault = signal(true);
 
+  readonly describeDebtEntryType = describeDebtEntryType;
+  readonly describeDebtReferenceType = describeDebtReferenceType;
+  readonly formatDebtMessage = formatDebtMessage;
+
+  readonly payableStatusLabels: Record<string, string> = {
+    OPEN: 'Đang theo dõi',
+    CLOSED: 'Đã hoàn tất',
+    VOIDED: 'Đã hủy',
+  };
+
+  readonly bucketLabels: Record<string, string> = {
+    PENDING: 'Chờ đủ điều kiện đối soát',
+    HELD: 'Đang tạm giữ',
+    AVAILABLE: 'Sẵn sàng đối soát',
+    FINALIZED_UNPAID: 'Đã chốt, chờ chi trả',
+    PAID: 'Đã chi trả',
+  };
+
+  readonly agreementStatusLabels: Record<string, string> = {
+    DRAFT: 'Bản nháp',
+    PENDING_SIGNATURE: 'Chờ ký xác nhận',
+    EFFECTIVE: 'Có hiệu lực',
+    CANCELLED: 'Đã hủy',
+  };
+
+  readonly ledgerEntryTypes = [
+    'AP_RECOGNIZED',
+    'AP_BUCKET_TRANSFER',
+    'AP_ADJUSTMENT_INCREASE',
+    'AP_ADJUSTMENT_DECREASE',
+    'AP_PAYOUT_APPLIED',
+    'AP_PAYOUT_REVERSED',
+  ];
+
   readonly hasUnknownPayout = computed(() =>
     this.payouts().some((p) => p.status === 'UNKNOWN'),
   );
@@ -134,7 +174,7 @@ export class VendorSettlementComponent implements OnInit {
       },
       error: (err) => {
         this.summaryLoading.set(false);
-        this.summaryError.set(err?.error?.message || 'Không thể tải tổng quan tài chính NCC.');
+        this.summaryError.set(extractApiError(err, 'Không thể tải tổng quan công nợ.').message);
       },
     });
   }
@@ -161,7 +201,7 @@ export class VendorSettlementComponent implements OnInit {
         },
         error: (err) => {
           this.payablesLoading.set(false);
-          this.toast.error(err?.error?.message || 'Không thể tải danh sách khoản phải trả.');
+          this.toast.error(extractApiError(err, 'Không thể tải danh sách khoản phải trả.').message);
         },
       });
   }
@@ -187,7 +227,7 @@ export class VendorSettlementComponent implements OnInit {
         },
         error: (err) => {
           this.ledgerLoading.set(false);
-          this.toast.error(err?.error?.message || 'Không thể tải sổ chi tiết công nợ.');
+          this.toast.error(extractApiError(err, 'Không thể tải lịch sử thay đổi công nợ.').message);
         },
       });
   }
@@ -213,7 +253,7 @@ export class VendorSettlementComponent implements OnInit {
       },
       error: (err) => {
         this.holdsLoading.set(false);
-        this.toast.error(err?.error?.message || 'Không thể tải danh sách tạm giữ.');
+        this.toast.error(extractApiError(err, 'Không thể tải danh sách tạm giữ.').message);
       },
     });
   }
@@ -240,7 +280,7 @@ export class VendorSettlementComponent implements OnInit {
         },
         error: (err) => {
           this.settlementsLoading.set(false);
-          this.toast.error(err?.error?.message || 'Không thể tải danh sách kỳ đối soát.');
+          this.toast.error(extractApiError(err, 'Không thể tải danh sách kỳ đối soát.').message);
         },
       });
   }
@@ -254,7 +294,7 @@ export class VendorSettlementComponent implements OnInit {
       },
       error: (err) => {
         this.settlementDetailLoading.set(false);
-        this.toast.error(err?.error?.message || 'Không thể tải chi tiết bảng kê đối soát.');
+        this.toast.error(extractApiError(err, 'Không thể tải chi tiết bảng kê đối soát.').message);
       },
     });
   }
@@ -296,7 +336,7 @@ export class VendorSettlementComponent implements OnInit {
         this.selectedSettlement.set(updated);
         this.loadSettlements(this.settlementsPage());
         this.toast.success(
-          `Đã xác nhận đồng ý bảng kê đối soát (revision ${updated.revision}).`,
+          'Đã xác nhận bảng kê đối soát.',
           'Xác nhận thành công',
         );
       },
@@ -361,7 +401,7 @@ export class VendorSettlementComponent implements OnInit {
     if (err?.status === 409 || code === 'STALE_VERSION') {
       closeModal();
       this.toast.warning(
-        'Bảng kê vừa được cập nhật ở phiên khác (409 STALE_VERSION). Đang tải lại phiên bản mới nhất.',
+        'Bảng kê vừa thay đổi. Đang tải phiên bản mới nhất.',
         'Dữ liệu đã thay đổi',
       );
       this.openSettlementDetail(settlementId);
@@ -369,10 +409,10 @@ export class VendorSettlementComponent implements OnInit {
       return;
     }
     if (err?.status === 403 || code === 'FORBIDDEN') {
-      this.toast.error('Bạn không có quyền thực hiện thao tác này (403 Forbidden).', 'Không đủ quyền');
+      this.toast.error('Bạn không có quyền thực hiện thao tác này.', 'Không đủ quyền');
       return;
     }
-    this.toast.error(err?.error?.message || 'Không thể xử lý yêu cầu đối soát.');
+    this.toast.error(extractApiError(err, 'Không thể xử lý yêu cầu đối soát.').message);
   }
 
   // ==============================================================
@@ -397,7 +437,7 @@ export class VendorSettlementComponent implements OnInit {
         },
         error: (err) => {
           this.payoutsLoading.set(false);
-          this.toast.error(err?.error?.message || 'Không thể tải lịch sử chi trả.');
+          this.toast.error(extractApiError(err, 'Không thể tải lịch sử chi trả.').message);
         },
       });
   }
@@ -452,11 +492,11 @@ export class VendorSettlementComponent implements OnInit {
           this.newAccountNumber.set('');
           this.showAddBankModal.set(false);
           this.loadBankAccounts();
-          this.toast.success('Đã lưu tài khoản ngân hàng nhận chi trả (số tài khoản được che ẩn an toàn).');
+          this.toast.success('Đã lưu tài khoản ngân hàng nhận chi trả.');
         },
         error: (err) => {
           this.bankSaving.set(false);
-          this.toast.error(err?.error?.message || 'Không thể thêm tài khoản ngân hàng.');
+          this.toast.error(extractApiError(err, 'Không thể thêm tài khoản ngân hàng.').message);
         },
       });
   }
@@ -492,7 +532,7 @@ export class VendorSettlementComponent implements OnInit {
       case 'CALCULATED':
         return { label: 'Đã tính toán', cls: 'bg-sky-50 text-sky-800 border-sky-200' };
       case 'UNDER_REVIEW':
-        return { label: 'Chờ NCC xác nhận', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+        return { label: 'Chờ nhà cung cấp xác nhận', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
       case 'FINALIZED':
         return { label: 'Đã chốt kỳ', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' };
       case 'PAID':
@@ -500,7 +540,7 @@ export class VendorSettlementComponent implements OnInit {
       case 'RECONCILED':
         return { label: 'Đã đối soát xong', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
       default:
-        return { label: status, cls: 'bg-stone-100 text-stone-700 border-stone-200' };
+        return { label: 'Chưa xác định', cls: 'bg-stone-100 text-stone-700 border-stone-200' };
     }
   }
 
@@ -515,13 +555,13 @@ export class VendorSettlementComponent implements OnInit {
       case 'FAILED':
         return { label: 'Thất bại', cls: 'bg-rose-50 text-rose-800 border-rose-200' };
       case 'UNKNOWN':
-        return { label: 'UNKNOWN (Chờ đối soát)', cls: 'bg-amber-100 text-amber-900 border-amber-300' };
+        return { label: 'Chờ ngân hàng xác nhận', cls: 'bg-amber-100 text-amber-900 border-amber-300' };
       case 'CANCELLED':
         return { label: 'Đã hủy', cls: 'bg-stone-100 text-stone-600 border-stone-200' };
       case 'REVERSED':
-        return { label: 'Hoàn trả / Đảo lệnh', cls: 'bg-rose-100 text-rose-800 border-rose-200' };
+        return { label: 'Đã hoàn lại', cls: 'bg-rose-100 text-rose-800 border-rose-200' };
       default:
-        return { label: status, cls: 'bg-stone-100 text-stone-700 border-stone-200' };
+        return { label: 'Chưa xác định', cls: 'bg-stone-100 text-stone-700 border-stone-200' };
     }
   }
 
@@ -536,22 +576,23 @@ export class VendorSettlementComponent implements OnInit {
         return { label: 'Đã giải tỏa', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
       case 'FORFEITED':
       case 'DEDUCTED':
+      case 'APPLIED_TO_ADJUSTMENT':
         return { label: 'Đã khấu trừ bồi hoàn', cls: 'bg-rose-50 text-rose-800 border-rose-200' };
       default:
-        return { label: status, cls: 'bg-stone-100 text-stone-700 border-stone-200' };
+        return { label: 'Chưa xác định', cls: 'bg-stone-100 text-stone-700 border-stone-200' };
     }
   }
 
   getAgreementTypeLabel(type: string): string {
     switch (type) {
       case 'G3_A':
-        return 'G3-A: Biên bản đối soát đồng thuận';
+        return 'Biên bản xác nhận đối soát';
       case 'G3_B':
-        return 'G3-B: Biên bản điều chỉnh / bù trừ';
+        return 'Biên bản điều chỉnh công nợ';
       case 'G3_C':
-        return 'G3-C: Thỏa thuận tạm giữ / giải tỏa sau tranh chấp';
+        return 'Thỏa thuận xử lý khoản tạm giữ';
       default:
-        return type;
+        return 'Biên bản công nợ';
     }
   }
 

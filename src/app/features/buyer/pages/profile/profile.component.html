@@ -5,7 +5,7 @@
       Hồ Sơ Doanh Nghiệp Người Mua
     </h1>
     <p class="text-xs text-stone-500 mt-1">
-      Thông tin pháp nhân xuất hóa đơn và hạn mức công nợ B2B trên sàn Kaggri-Trade.
+      Thông tin xuất hóa đơn và hạn mức mua chịu của doanh nghiệp.
     </p>
   </div>
 
@@ -14,7 +14,7 @@
     <!-- Real Credit Account Card -->
     <div class="bg-gradient-to-br from-[#08492d] to-[#0d623b] text-white rounded-3xl p-6 sm:p-8 shadow-xl space-y-4">
       @if (isLoadingCredit()) {
-        <div class="py-6 text-xs text-emerald-100/80">Đang tải hạn mức công nợ từ máy chủ...</div>
+        <div class="py-6 text-xs text-emerald-100/80">Đang tải hạn mức mua chịu...</div>
       } @else if (creditLoadError()) {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <span class="text-emerald-100">{{ creditLoadError() }}</span>
@@ -25,7 +25,7 @@
       } @else if (creditAccount(); as acc) {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-bold uppercase tracking-wider text-emerald-200">
-            Hạn Mức Công Nợ Doanh Nghiệp (B2B Credit)
+            Hạn mức mua chịu của doanh nghiệp
           </span>
           <span class="px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold text-white">
             {{ accountStatusLabels[acc.status].label }}
@@ -35,14 +35,14 @@
         @if (acc.status === 'NOT_APPLIED') {
           <div class="space-y-3">
             <p class="text-xs text-emerald-100/90">
-              Doanh nghiệp chưa kích hoạt hạn mức công nợ B2B. Đăng ký hạn mức để được đặt cọc khi nhận hàng hoặc mua chịu theo kỳ hạn.
+              Doanh nghiệp chưa kích hoạt hạn mức mua chịu. Đăng ký hạn mức để được đặt cọc khi nhận hàng hoặc mua chịu theo kỳ hạn.
             </p>
             <div class="flex flex-wrap gap-2">
               <a
                 routerLink="/buyer/credit/apply"
                 class="px-4 py-2 rounded-xl bg-white text-[#08492d] hover:bg-emerald-50 text-xs font-bold transition shadow-xs"
               >
-                {{ acc.applicationStatus ? 'Xem trạng thái hồ sơ (' + acc.applicationStatus + ')' : 'Đăng ký hạn mức tín dụng' }}
+                {{ acc.applicationStatus ? 'Xem trạng thái hồ sơ' : 'Đăng ký hạn mức mua chịu' }}
               </a>
               <a
                 routerLink="/buyer/debts"
@@ -67,13 +67,13 @@
               </strong>
             </div>
             <div>
-              <span class="text-emerald-200 block">Đang giữ chỗ:</span>
+              <span class="text-emerald-200 block">Hạn mức dành cho đơn chưa nghiệm thu:</span>
               <strong class="text-lg font-bold text-emerald-100 block mt-1 font-mono">
                 {{ acc.reservedAmountVnd | price }}
               </strong>
             </div>
             <div>
-              <span class="text-emerald-200 block">Tổng định mức cấp:</span>
+              <span class="text-emerald-200 block">Hạn mức được cấp:</span>
               <strong class="text-lg font-bold text-emerald-100 block mt-1 font-mono">
                 {{ acc.creditLimitVnd | price }}
               </strong>
@@ -84,7 +84,7 @@
             <div class="text-emerald-100/90 space-y-1">
               @if (acc.policy; as pol) {
                 <p>
-                  Điều khoản: <strong>NET {{ pol.termDays }} ngày từ khi nghiệm thu</strong> •
+                  Điều khoản: <strong>{{ pol.termDays }} ngày từ khi nghiệm thu</strong> •
                   Trả trước tối thiểu {{ pol.minUpfrontBps / 100 }}%
                 </p>
               }
@@ -105,7 +105,7 @@
                 routerLink="/buyer/credit/apply"
                 class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold transition whitespace-nowrap"
               >
-                Hồ sơ tín dụng
+                Hồ sơ hạn mức mua chịu
               </a>
             </div>
           </div>

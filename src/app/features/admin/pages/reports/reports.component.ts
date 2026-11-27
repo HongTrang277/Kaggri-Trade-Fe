@@ -79,12 +79,13 @@ export class AdminReportsComponent implements OnInit {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `kaggri-debt-${type.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
+          const reportName = type === 'AR' ? 'khoan-phai-thu' : 'khoan-phai-tra';
+          a.download = `kaggri-${reportName}-${new Date().toISOString().slice(0, 10)}.csv`;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-          this.toast.success(`Đã tải xuống báo cáo CSV (${type}).`, 'Xuất CSV thành công');
+          this.toast.success('Đã tải xuống báo cáo công nợ.');
         },
         error: (err) => {
           this.exporting.set(false);

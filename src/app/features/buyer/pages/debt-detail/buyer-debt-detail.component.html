@@ -10,14 +10,14 @@
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
         </svg>
-        <span>Quay lại Cổng Công Nợ</span>
+        <span>Quay lại công nợ</span>
       </a>
       <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
-        Chi Tiết Khoản Phải Trả (AR)
+        Chi tiết khoản nợ
       </h1>
       @if (detail(); as d) {
         <p class="text-xs text-stone-500 mt-0.5 font-mono">
-          Chứng từ: <strong>{{ d.acceptanceRef }}</strong> • Đơn con: {{ d.vendorOrderNumber || d.vendorOrderId }}
+          Chứng từ: <strong>{{ d.acceptanceRef }}</strong> • Đơn hàng: {{ d.vendorOrderNumber || d.vendorOrderId }}
         </p>
       }
     </div>
@@ -68,7 +68,7 @@
           {{ d.outstandingAmountVnd | price }}
         </strong>
         <span class="text-[11px] text-stone-500 block">
-          Có thể thu ngay: <strong class="font-mono text-[#0d623b]">{{ d.collectableAmountVnd | price }}</strong>
+          Có thể trả ngay: <strong class="font-mono text-[#0d623b]">{{ d.collectableAmountVnd | price }}</strong>
         </span>
       </div>
 
@@ -113,39 +113,38 @@
       <h2 class="text-sm font-extrabold text-[#08492d]">Dòng giá trị công nợ (Value Waterfall)</h2>
       <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center text-xs">
         <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0]">
-          <span class="text-stone-400 block">1. Giá trị nợ gốc ban đầu</span>
+          <span class="text-stone-400 block">Số tiền nợ ban đầu</span>
           <strong class="text-lg font-black text-stone-900 font-mono mt-1 block">{{ d.originalAmountVnd | price }}</strong>
           <span class="text-[11px] text-stone-500">Ghi nhận: {{ d.recognizedAt | date: 'dd/MM/yyyy' }}</span>
         </div>
 
         <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0]">
-          <span class="text-stone-400 block">2. Điều chỉnh (Adjustments)</span>
+          <span class="text-stone-400 block">Điều chỉnh</span>
           <strong class="text-lg font-black font-mono mt-1 block"
                   [class.text-rose-700]="netAdjustmentsVnd() > 0"
                   [class.text-emerald-700]="netAdjustmentsVnd() < 0"
                   [class.text-stone-700]="netAdjustmentsVnd() === 0">
             {{ netAdjustmentsVnd() > 0 ? '+' : '' }}{{ netAdjustmentsVnd() | price }}
           </strong>
-          <span class="text-[11px] text-stone-500">{{ adjustmentsList().length }} bút toán điều chỉnh</span>
+          <span class="text-[11px] text-stone-500">{{ adjustmentsList().length }} lần điều chỉnh</span>
         </div>
 
         <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0]">
-          <span class="text-stone-400 block">3. Đã thanh toán (Paid)</span>
+          <span class="text-stone-400 block">Đã thanh toán</span>
           <strong class="text-lg font-black text-emerald-700 font-mono mt-1 block">-{{ totalAppliedPaidVnd() | price }}</strong>
-          <span class="text-[11px] text-stone-500">{{ appliedPaymentsList().length }} lần phân bổ gạch nợ</span>
+          <span class="text-[11px] text-stone-500">{{ appliedPaymentsList().length }} lần thanh toán</span>
         </div>
 
         <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
-          <span class="text-emerald-800 font-bold block">4. Dư nợ còn lại (Outstanding)</span>
+          <span class="text-emerald-800 font-bold block">Còn phải trả</span>
           <strong class="text-lg font-black text-[#08492d] font-mono mt-1 block">{{ d.outstandingAmountVnd | price }}</strong>
-          <span class="text-[11px] text-emerald-700">Trạng thái hồ sơ: {{ d.recordStatus }}</span>
         </div>
       </div>
 
       @if (d.pendingPayment; as pending) {
         <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
           <span>
-            Đang có giao dịch chờ xử lý (<strong>{{ pending.amountVnd | price }}</strong> · {{ pending.provider }} · {{ pending.status }}).
+            Đang có giao dịch chờ xử lý (<strong>{{ pending.amountVnd | price }}</strong> · {{ describePaymentProvider(pending.provider) }}).
           </span>
           @if (pending.checkoutUrl) {
             <a [href]="pending.checkoutUrl" class="px-3 py-1.5 rounded-lg bg-amber-700 text-white font-bold">
@@ -169,7 +168,7 @@
           [class.text-stone-500]="activeTab() !== 'ledger'"
           class="pb-2.5 border-b-2 transition whitespace-nowrap cursor-pointer"
         >
-          Sổ cái (Ledger · {{ d.ledgerEntries?.length || 0 }})
+          Thay đổi khoản nợ
         </button>
 
         <button
@@ -182,7 +181,7 @@
           [class.text-stone-500]="activeTab() !== 'payments'"
           class="pb-2.5 border-b-2 transition whitespace-nowrap cursor-pointer"
         >
-          Thanh toán đã áp dụng ({{ appliedPaymentsList().length }})
+          Các lần thanh toán ({{ appliedPaymentsList().length }})
         </button>
 
         <button
@@ -219,8 +218,7 @@
             <thead>
               <tr class="border-b border-stone-200 text-[11px] font-bold uppercase text-stone-400">
                 <th class="py-2.5 px-3">Thời gian</th>
-                <th class="py-2.5 px-3">Loại bút toán</th>
-                <th class="py-2.5 px-3">Chuyển nhóm</th>
+                <th class="py-2.5 px-3">Thay đổi</th>
                 <th class="py-2.5 px-3 text-right">Số tiền</th>
                 <th class="py-2.5 px-3">Lý do</th>
               </tr>
@@ -229,17 +227,16 @@
               @for (entry of d.ledgerEntries || []; track entry.id) {
                 <tr>
                   <td class="py-2.5 px-3 font-mono text-stone-600">{{ entry.effectiveAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td class="py-2.5 px-3 font-mono font-bold text-stone-800">{{ entry.entryType }}</td>
-                  <td class="py-2.5 px-3 font-mono text-stone-500">{{ entry.fromBucket || '—' }} → {{ entry.toBucket || '—' }}</td>
+                  <td class="py-2.5 px-3 font-mono font-bold text-stone-800">{{ describeEntryType(entry.entryType) }}</td>
                   <td class="py-2.5 px-3 text-right font-mono font-bold"
                       [class.text-rose-700]="entry.signedAmountVnd > 0"
                       [class.text-emerald-700]="entry.signedAmountVnd < 0">
                     {{ entry.signedAmountVnd > 0 ? '+' : '' }}{{ entry.signedAmountVnd | price }}
                   </td>
-                  <td class="py-2.5 px-3 text-stone-600">{{ entry.reason || '—' }}</td>
+                  <td class="py-2.5 px-3 text-stone-600">{{ formatMessage(entry.reason, '—') }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="5" class="py-8 text-center text-stone-400">Chưa có bút toán sổ cái nào.</td></tr>
+                <tr><td colspan="4" class="py-8 text-center text-stone-400">Chưa có thay đổi công nợ.</td></tr>
               }
             </tbody>
           </table>
@@ -252,9 +249,9 @@
           <table class="w-full text-left text-xs border-collapse">
             <thead>
               <tr class="border-b border-stone-200 text-[11px] font-bold uppercase text-stone-400">
-                <th class="py-2.5 px-3">Mã phân bổ</th>
-                <th class="py-2.5 px-3">Kênh / Trạng thái</th>
-                <th class="py-2.5 px-3 text-right">Số tiền gạch nợ</th>
+                <th class="py-2.5 px-3">Mã giao dịch</th>
+                <th class="py-2.5 px-3">Cách thanh toán</th>
+                <th class="py-2.5 px-3 text-right">Số tiền đã trả</th>
                 <th class="py-2.5 px-3">Thời gian</th>
               </tr>
             </thead>
@@ -262,7 +259,7 @@
               @for (item of appliedPaymentsList(); track $index) {
                 <tr>
                   <td class="py-2.5 px-3 font-mono font-bold text-stone-800">{{ item.debtPaymentId || item.id || '—' }}</td>
-                  <td class="py-2.5 px-3 font-mono">{{ item.provider || '—' }} · {{ item.status || 'APPLIED' }}</td>
+                  <td class="py-2.5 px-3 font-mono">{{ describePaymentProvider(item.provider) }}</td>
                   <td class="py-2.5 px-3 text-right font-mono font-bold text-[#0d623b]">
                     {{ (item.amountVnd ?? item.appliedAmountVnd ?? 0) | price }}
                   </td>
@@ -271,7 +268,7 @@
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="py-8 text-center text-stone-400">Chưa có thanh toán nào được áp dụng cho khoản nợ này.</td></tr>
+                <tr><td colspan="4" class="py-8 text-center text-stone-400">Chưa có lần thanh toán nào cho khoản nợ này.</td></tr>
               }
             </tbody>
           </table>
@@ -285,8 +282,8 @@
             <thead>
               <tr class="border-b border-stone-200 text-[11px] font-bold uppercase text-stone-400">
                 <th class="py-2.5 px-3">Quyết định</th>
-                <th class="py-2.5 px-3">Mã lý do</th>
-                <th class="py-2.5 px-3">Trách nhiệm</th>
+                <th class="py-2.5 px-3">Lý do điều chỉnh</th>
+                <th class="py-2.5 px-3">Bên chịu trách nhiệm</th>
                 <th class="py-2.5 px-3 text-right">Số tiền điều chỉnh</th>
                 <th class="py-2.5 px-3">Diễn giải</th>
               </tr>
@@ -295,8 +292,8 @@
               @for (adj of adjustmentsList(); track $index) {
                 <tr>
                   <td class="py-2.5 px-3 font-mono font-bold">{{ adj.decisionRef || adj.id || '—' }}</td>
-                  <td class="py-2.5 px-3 font-mono">{{ adj.reasonCode || '—' }}</td>
-                  <td class="py-2.5 px-3">{{ adj.responsibility || '—' }}</td>
+                  <td class="py-2.5 px-3 font-mono">{{ describeAdjustmentReason(adj.reasonCode) }}</td>
+                  <td class="py-2.5 px-3">{{ adjustmentResponsibilityLabels[adj.responsibility] || '—' }}</td>
                   <td class="py-2.5 px-3 text-right font-mono font-bold"
                       [class.text-rose-700]="adj.signedAmountVnd > 0"
                       [class.text-emerald-700]="adj.signedAmountVnd < 0">
@@ -358,9 +355,10 @@
           <div class="flex gap-2">
             <input
               type="number"
-              min="1000"
+              min="1"
               [ngModel]="payAmountVnd()"
-              (ngModelChange)="payAmountVnd.set($event)"
+              (ngModelChange)="payAmountVnd.set($event); payPreview.set(null)"
+              [disabled]="isSubmittingPay() || !!pendingCreatedPayment()"
               class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono font-bold"
             />
             <button type="button" (click)="previewPay()" [disabled]="isPreviewingPay()" class="px-3.5 py-2 rounded-xl border border-[#0d623b] text-[#0d623b] font-bold cursor-pointer">
@@ -376,11 +374,11 @@
         @if (payPreview(); as pv) {
           <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-1.5">
             <div class="flex justify-between">
-              <span class="text-stone-500">Số tiền có thể thu:</span>
+              <span class="text-stone-500">Số tiền có thể trả:</span>
               <strong class="font-mono">{{ pv.totalCollectableVnd | price }}</strong>
             </div>
             <div class="flex justify-between">
-              <span class="text-stone-500">Dự kiến phân bổ:</span>
+              <span class="text-stone-500">Dự kiến sẽ trả:</span>
               <strong class="font-mono text-[#0d623b]">{{ pv.totalAllocatedVnd | price }}</strong>
             </div>
           </div>
@@ -390,18 +388,20 @@
           <button type="button" (click)="closePayModal()" class="px-4 py-2 rounded-xl border border-stone-300 font-bold text-stone-700 cursor-pointer">
             Hủy
           </button>
-          @if (pendingCreatedPayment(); as pendingPay) {
-            <button type="button" (click)="resolveMock(pendingPay.id)" [disabled]="isSubmittingPay()" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold cursor-pointer">
-              Xác nhận mô phỏng (Sandbox)
+          @if (pendingCreatedPayment()?.provider === 'MOCK') {
+            <button type="button" (click)="resolveMock(pendingCreatedPayment()!.id)" [disabled]="isSubmittingPay()" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold cursor-pointer">
+              Xác nhận thanh toán thử
             </button>
-          } @else {
-            <button type="button" (click)="submitPay('MOCK')" [disabled]="isSubmittingPay()" class="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold cursor-pointer">
-              Mô phỏng (Sandbox)
+          } @else if (!pendingCreatedPayment() && payPreview()?.mockEnabled) {
+            <button type="button" (click)="submitPay('MOCK')" [disabled]="isSubmittingPay() || !payPreview()" class="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold cursor-pointer">
+              Thử thanh toán
             </button>
           }
-          <button type="button" (click)="submitPay('PAYOS')" [disabled]="isSubmittingPay()" class="px-5 py-2 rounded-xl bg-[#0d623b] text-white font-bold cursor-pointer">
-            {{ isSubmittingPay() ? 'Đang xử lý...' : 'Thanh toán PayOS' }}
-          </button>
+          @if (payPreview()?.payosEnabled) {
+            <button type="button" (click)="submitPay('PAYOS')" [disabled]="isSubmittingPay() || pendingCreatedPayment()?.provider === 'MOCK'" class="px-5 py-2 rounded-xl bg-[#0d623b] text-white font-bold cursor-pointer">
+              {{ isSubmittingPay() ? 'Đang xử lý...' : 'Thanh toán PayOS' }}
+            </button>
+          }
         </div>
       </div>
     </div>
@@ -434,7 +434,7 @@
             rows="3"
             [ngModel]="extReason()"
             (ngModelChange)="extReason.set($event)"
-            placeholder="Ví dụ: Đang đối soát chứng từ hóa đơn VAT cuối tháng..."
+            placeholder="Ví dụ: Cần thêm thời gian kiểm tra hóa đơn"
             class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6]"
           ></textarea>
         </div>

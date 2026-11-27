@@ -16,30 +16,27 @@ export class BuyerDataService {
   private readonly paymentMethods: PaymentMethod[] = [
     {
       id: 'vietqr',
-      title: 'Thanh toán trực tuyến VietQR (PayOS)',
-      name: 'Thanh toán trực tuyến VietQR (PayOS)',
-      description: 'Quét mã VietQR chuyển khoản nhanh 24/7 từ mọi ngân hàng. Hệ thống tự động xác nhận sau 3 giây.',
+      title: 'Chuyển khoản qua PayOS',
+      name: 'Chuyển khoản qua PayOS',
+      description: 'Quét mã QR để chuyển khoản từ ứng dụng ngân hàng.',
       type: 'escrow',
-      isDefault: true,
-      badge: 'Khuyên dùng · Tự động duyệt'
+      isDefault: true
     },
     {
       id: 'escrow_bank_transfer',
-      title: 'Chuyển khoản ký quỹ sàn Kaggri-Trade',
-      name: 'Chuyển khoản ký quỹ sàn Kaggri-Trade',
-      description: 'Tiền được phong tỏa an toàn qua hệ thống Escrow và chỉ giải ngân sau khi nhận hàng',
+      title: 'Chuyển khoản qua Kaggri-Trade',
+      name: 'Chuyển khoản qua Kaggri-Trade',
+      description: 'Khoản tiền được giữ đến khi xác nhận đã nhận hàng.',
       type: 'escrow',
-      isDefault: false,
-      badge: 'Bảo vệ kép 100%'
+      isDefault: false
     },
     {
       id: 'b2b_credit_line',
-      title: 'Hạn mức công nợ doanh nghiệp (B2B Credit)',
-      name: 'Hạn mức công nợ doanh nghiệp (B2B Credit)',
-      description: 'Thanh toán trả chậm theo chu kỳ NET 15 hoặc NET 30 dành cho pháp nhân đã thẩm định',
+      title: 'Mua chịu theo hạn mức',
+      name: 'Mua chịu theo hạn mức',
+      description: 'Doanh nghiệp có hạn mức có thể thanh toán theo kỳ hạn đã được duyệt.',
       type: 'credit',
-      isDefault: false,
-      badge: 'NET 15 / NET 30'
+      isDefault: false
     }
   ];
 

@@ -5,23 +5,20 @@
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
       <div>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0d623b] block mb-1">
-          A01 • TÀI CHÍNH &amp; TÍN DỤNG TOÀN SÀN
-        </span>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Tổng quan Công nợ AR / AP &amp; Tín dụng
+          Tổng quan công nợ và hạn mức
         </h1>
         <p class="text-xs text-stone-500 mt-1">
-          Giám sát phải thu Người mua (AR), phải trả Nhà cung cấp (AP), hạn mức giữ chỗ, mức độ phơi nhiễm rủi ro và dòng tiền dự kiến.
+          Theo dõi tiền cần thu từ người mua, tiền cần trả nhà cung cấp và lịch thu chi dự kiến.
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
         <a routerLink="/admin/credit-applications" class="px-3.5 py-2 rounded-xl border border-[#bbd2c2] bg-white hover:bg-[#fbfaf6] text-xs font-bold text-[#08492d]">
-          Duyệt hạn mức
+          Hồ sơ xin hạn mức
         </a>
         <a routerLink="/admin/settlements" class="px-3.5 py-2 rounded-xl border border-[#bbd2c2] bg-white hover:bg-[#fbfaf6] text-xs font-bold text-[#08492d]">
-          Đối soát NCC
+          Đối soát nhà cung cấp
         </a>
         <button type="button" (click)="loadAll()" class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold cursor-pointer">
           Làm mới số liệu
@@ -31,7 +28,7 @@
 
     @if (loading()) {
       <div class="bg-white rounded-3xl border border-[#dce9e0] p-10 text-center text-xs text-stone-500">
-        Đang tải dữ liệu công nợ từ máy chủ...
+        Đang tải dữ liệu công nợ ...
       </div>
     } @else if (error()) {
       <div class="bg-rose-50 border border-rose-200 rounded-2xl p-5 flex items-center justify-between text-xs text-rose-800">
@@ -43,41 +40,41 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <a routerLink="/admin/finance/receivables" class="bg-white p-5 rounded-2xl border border-[#dce9e0] hover:border-emerald-500 transition shadow-2xs space-y-1.5 block">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase text-stone-500">Tổng phải thu (AR)</span>
+            <span class="text-[11px] font-bold uppercase text-stone-500">Tổng tiền phải thu</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
               Quá hạn: {{ s.overdueAR | price }}
             </span>
           </div>
           <div class="text-2xl font-extrabold text-[#08492d] font-mono">{{ s.totalAR | price }}</div>
-          <p class="text-[11px] text-stone-500">Công nợ Buyer cần thu hồi</p>
+          <p class="text-[11px] text-stone-500">Người mua còn phải trả</p>
         </a>
 
         <a routerLink="/admin/finance/payables" class="bg-white p-5 rounded-2xl border border-[#dce9e0] hover:border-emerald-500 transition shadow-2xs space-y-1.5 block">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase text-stone-500">Tổng phải trả NCC (AP)</span>
+            <span class="text-[11px] font-bold uppercase text-stone-500">Tổng tiền phải trả nhà cung cấp</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
               Quá hạn: {{ s.overdueAP | price }}
             </span>
           </div>
           <div class="text-2xl font-extrabold text-stone-900 font-mono">{{ s.totalAP | price }}</div>
-          <p class="text-[11px] text-stone-500">Nghĩa vụ trả Vendor (độc lập với nợ Buyer)</p>
+          <p class="text-[11px] text-stone-500">Đủ điều kiện trả cho nhà cung cấp</p>
         </a>
 
         <a routerLink="/admin/credit-accounts" class="bg-white p-5 rounded-2xl border border-[#dce9e0] hover:border-emerald-500 transition shadow-2xs space-y-1.5 block">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase text-stone-500">Hạn mức giữ chỗ &amp; Rủi ro sàn</span>
+            <span class="text-[11px] font-bold uppercase text-stone-500">Hạn mức mua chịu đã sử dụng</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
-              Reserved: {{ s.reservedCredit | price }}
+              Đang giữ chỗ: {{ s.reservedCredit | price }}
             </span>
           </div>
           <div class="text-2xl font-extrabold text-indigo-800 font-mono">{{ s.platformExposure | price }}</div>
-          <p class="text-[11px] text-stone-500">Tổng phơi nhiễm tín dụng (Exposure)</p>
+          <p class="text-[11px] text-stone-500">Gồm dư nợ và hạn mức đang giữ chỗ</p>
         </a>
 
         <a routerLink="/admin/credit-accounts" class="bg-gradient-to-br from-[#08492d] to-[#0d623b] text-white p-5 rounded-2xl shadow-xs space-y-1.5 block">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold uppercase text-emerald-100">Ngân sách tín dụng khả dụng</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15">Global Budget</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15">Toàn sàn</span>
           </div>
           <div class="text-2xl font-extrabold font-mono">{{ s.creditBudgetAvailable | price }}</div>
           <p class="text-[11px] text-emerald-100">Trần ngân sách: {{ s.creditBudgetLimit | price }}</p>
@@ -88,15 +85,15 @@
       <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <h2 class="text-base font-extrabold text-[#08492d]">Dự báo dòng tiền thu / chi (Dự kiến)</h2>
+            <h2 class="text-base font-extrabold text-[#08492d]">Dự báo thu chi</h2>
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 uppercase">
-              Dự kiến (Forecast)
+              Dự kiến
             </span>
           </div>
           <span class="text-[11px] text-stone-500 font-mono">Cập nhật lúc: {{ formatDateTime(s.asOf) }}</span>
         </div>
         <p class="text-xs text-stone-500">
-          * Lưu ý: Số liệu <strong>Dự kiến</strong> được ước tính dựa trên ngày đến hạn AR và lịch chi trả AP hiện hành, không phải dòng tiền thực thu/thực chi đã ghi nhận.
+          Dự báo dựa trên hạn thanh toán của người mua và lịch chi trả cho nhà cung cấp.
         </p>
 
         <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
@@ -104,9 +101,9 @@
             <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
               <tr>
                 <th class="py-3 px-4">Kỳ dự kiến</th>
-                <th class="py-3 px-4 text-right">Thu AR dự kiến</th>
-                <th class="py-3 px-4 text-right">Chi AP dự kiến</th>
-                <th class="py-3 px-4 text-right">Chênh lệch ròng dự kiến</th>
+                <th class="py-3 px-4 text-right">Dự kiến thu</th>
+                <th class="py-3 px-4 text-right">Dự kiến chi</th>
+                <th class="py-3 px-4 text-right">Chênh lệch dự kiến</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[#edf1ea]">
@@ -133,10 +130,10 @@
           <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
             <div class="flex items-center justify-between">
               <div>
-                <h3 class="text-sm font-extrabold text-[#08492d]">Phân tích tuổi nợ phải thu (AR Aging)</h3>
+                <h3 class="text-sm font-extrabold text-[#08492d]">Khoản phải thu theo số ngày quá hạn</h3>
                 <p class="text-[11px] text-stone-500">Tổng: {{ ar.total | price }} • Quá hạn: {{ ar.overdue | price }}</p>
               </div>
-              <a routerLink="/admin/finance/receivables" class="text-xs font-bold text-[#0d623b] hover:underline">Xem AR →</a>
+              <a routerLink="/admin/finance/receivables" class="text-xs font-bold text-[#0d623b] hover:underline">Xem khoản phải thu →</a>
             </div>
             <div class="space-y-3">
               @for (b of ar.buckets; track b.key) {
@@ -158,10 +155,10 @@
           <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
             <div class="flex items-center justify-between">
               <div>
-                <h3 class="text-sm font-extrabold text-[#08492d]">Phân tích tuổi nợ phải trả NCC (AP Aging)</h3>
+                <h3 class="text-sm font-extrabold text-[#08492d]">Khoản phải trả theo số ngày quá hạn</h3>
                 <p class="text-[11px] text-stone-500">Tổng: {{ ap.total | price }} • Quá hạn: {{ ap.overdue | price }}</p>
               </div>
-              <a routerLink="/admin/finance/payables" class="text-xs font-bold text-[#0d623b] hover:underline">Xem AP →</a>
+              <a routerLink="/admin/finance/payables" class="text-xs font-bold text-[#0d623b] hover:underline">Xem khoản phải trả →</a>
             </div>
             <div class="space-y-3">
               @for (b of ap.buckets; track b.key) {

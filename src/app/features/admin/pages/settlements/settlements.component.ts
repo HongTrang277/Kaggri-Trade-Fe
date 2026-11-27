@@ -10,6 +10,7 @@ import { AdminForbiddenComponent } from '../../components/forbidden/forbidden.co
 import {
   formatFinanceDate,
   formatFinanceDateTime,
+  getFinanceLabel,
   getStatusBadge,
   handleFinanceApiError,
   toIsoDateInput,
@@ -34,6 +35,7 @@ export class AdminSettlementsComponent implements OnInit {
   readonly auth = inject(AdminAuthService);
   private readonly toast = inject(ToastService);
   private readonly platformId = inject(PLATFORM_ID);
+  readonly financeLabel = getFinanceLabel;
 
   readonly canAccess = computed(() => this.auth.canAccessModule('settlements'));
   readonly canManage = computed(() => this.auth.canPerformAction('settlements'));
@@ -136,7 +138,7 @@ export class AdminSettlementsComponent implements OnInit {
   submitCreatePeriod(): void {
     const vendorId = this.createVendorId().trim();
     if (!vendorId || !this.createPeriodStart() || !this.createPeriodEnd()) {
-      this.toast.warning('Vui lòng nhập Vendor ID, ngày bắt đầu và ngày kết thúc kỳ.');
+      this.toast.warning('Vui lòng nhập mã nhà cung cấp, ngày bắt đầu và ngày kết thúc kỳ.');
       return;
     }
     this.creating.set(true);
@@ -150,7 +152,7 @@ export class AdminSettlementsComponent implements OnInit {
         next: (created) => {
           this.creating.set(false);
           this.createModalOpen.set(false);
-          this.toast.success('Đã tạo kỳ đối soát mới (DRAFT).');
+          this.toast.success('Đã tạo bản nháp kỳ đối soát.');
           this.loadList(1);
           if (created?.id) this.selectSettlement(created.id);
         },
@@ -210,7 +212,7 @@ export class AdminSettlementsComponent implements OnInit {
         this.toast.success(
           this.stepAction() === 'CALCULATE'
             ? 'Đã tính toán số liệu kỳ đối soát.'
-            : 'Đã chốt kỳ đối soát (FINALIZED) và khóa snapshot.',
+            : 'Đã chốt kỳ đối soát.',
         );
       },
       error: (err) => {
@@ -300,13 +302,13 @@ export class AdminSettlementsComponent implements OnInit {
         next: () => {
           this.actionBusy.set(false);
           this.agreementModalOpen.set(false);
-          this.toast.success(`Đã tạo biên bản thỏa thuận ${this.agreementType()}.`);
+          this.toast.success('Đã tạo biên bản đối soát.');
           this.selectSettlement(d.id);
         },
         error: (err) => {
           this.actionBusy.set(false);
           this.agreementModalOpen.set(false);
-          handleFinanceApiError(err, this.toast, 'Không thể tạo biên bản G3.', () => {
+          handleFinanceApiError(err, this.toast, 'Không thể tạo biên bản đối soát.', () => {
             this.selectSettlement(d.id);
           });
         },

@@ -1,17 +1,19 @@
 import { Component, OnInit, PLATFORM_ID, inject, signal, computed } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DebtApiService } from '../../../../core/services/debt-api.service';
 import { AdminAuthService } from '../../services/admin-auth.service';
-import { CreditBudget } from '../../../../shared/models/debt.model';
 import { PricePipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 import { AdminForbiddenComponent } from '../../components/forbidden/forbidden.component';
 import {
   formatFinanceDate,
   formatFinanceDateTime,
+  getPaymentModesLabel,
   getStatusBadge,
   handleFinanceApiError,
+  percentToBasisPoints,
   toIsoDateInput,
 } from '../../utils/admin-finance.utils';
 
@@ -26,11 +28,12 @@ export class AdminCreditAccountsComponent implements OnInit {
   private readonly auth = inject(AdminAuthService);
   private readonly toast = inject(ToastService);
   private readonly platformId = inject(PLATFORM_ID);
+  readonly paymentModesLabel = getPaymentModesLabel;
+  readonly toBasisPoints = percentToBasisPoints;
 
-  readonly canAccess = computed(() => this.auth.canAccessModule('credit-accounts'));
-  readonly canManage = computed(() => this.auth.canPerformAction('credit-accounts'));
-
-  activeTab = signal<'accounts' | 'budget'>('accounts');
+  private readonly scope: 'admin' | 'vendor' = inject(ActivatedRoute).snapshot.data['creditScope'] === 'vendor' ? 'vendor' : 'admin';
+  readonly canManage = computed(() => this.scope === 'vendor');
+  readonly canAccess = computed(() => this.canManage() || this.auth.canAccessModule('credit-accounts'));
 
   // Accounts list
   accounts = signal<any[]>([]);
@@ -64,33 +67,16 @@ export class AdminCreditAccountsComponent implements OnInit {
   policyOverdueBlock = signal(true);
   policyGraceMinutes = signal(0);
 
-  // Global Budget (A05)
-  budget = signal<CreditBudget | null>(null);
-  budgetLoading = signal(false);
-  budgetLimitInput = signal(0);
-  budgetEnabledInput = signal(true);
-  budgetReasonInput = signal('');
-  budgetConfirmOpen = signal(false);
-  budgetSaving = signal(false);
-
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) return;
     this.loadAccounts(1);
-    this.loadBudget();
-  }
-
-  switchTab(tab: 'accounts' | 'budget'): void {
-    this.activeTab.set(tab);
-    if (tab === 'budget' && isPlatformBrowser(this.platformId)) {
-      this.loadBudget();
-    }
   }
 
   loadAccounts(page = 1): void {
     this.page.set(page);
     this.loading.set(true);
     this.debtApi
-      .listAdminCreditAccounts({
+      .listCreditAccounts(this.scope, {
         status: this.statusFilter() || undefined,
         buyerId: this.buyerIdFilter().trim() || undefined,
         page,
@@ -112,7 +98,7 @@ export class AdminCreditAccountsComponent implements OnInit {
 
   openDetail(id: string): void {
     this.detailLoading.set(true);
-    this.debtApi.getAdminCreditAccountDetail(id).subscribe({
+    this.debtApi.getCreditAccountDetail(this.scope, id).subscribe({
       next: (detail) => {
         this.selectedAccount.set(detail);
         this.detailLoading.set(false);
@@ -184,11 +170,11 @@ export class AdminCreditAccountsComponent implements OnInit {
     }
 
     this.submitting.set(true);
-    this.debtApi.updateAdminCreditAccount(acc.id, payload).subscribe({
+    this.debtApi.updateVendorCreditAccount(acc.id, payload).subscribe({
       next: () => {
         this.submitting.set(false);
         this.actionModalOpen.set(false);
-        this.toast.success(`Đã cập nhật tài khoản tín dụng (${this.actionType()}).`);
+        this.toast.success('Đã cập nhật tài khoản tín dụng.');
         this.openDetail(acc.id);
         this.loadAccounts(this.page());
       },
@@ -201,61 +187,6 @@ export class AdminCreditAccountsComponent implements OnInit {
         });
       },
     });
-  }
-
-  // A05: Global Credit Budget
-  loadBudget(): void {
-    this.budgetLoading.set(true);
-    this.debtApi.getAdminCreditBudget().subscribe({
-      next: (res) => {
-        this.budget.set(res);
-        this.budgetLimitInput.set(Number(res.limitAmountVnd) || 0);
-        this.budgetEnabledInput.set(Boolean(res.enabled));
-        this.budgetReasonInput.set('');
-        this.budgetLoading.set(false);
-      },
-      error: (err) => {
-        this.budgetLoading.set(false);
-        handleFinanceApiError(err, this.toast, 'Không thể tải ngân sách tín dụng toàn sàn.');
-      },
-    });
-  }
-
-  openBudgetConfirm(): void {
-    if (this.budgetReasonInput().trim().length < 5) {
-      this.toast.warning('Vui lòng nhập lý do điều chỉnh ngân sách (tối thiểu 5 ký tự).');
-      return;
-    }
-    this.budgetConfirmOpen.set(true);
-  }
-
-  submitUpdateBudget(): void {
-    const b = this.budget();
-    if (!b) return;
-    this.budgetSaving.set(true);
-    this.debtApi
-      .updateAdminCreditBudget({
-        version: Number(b.version),
-        limitAmountVnd: Number(this.budgetLimitInput()),
-        enabled: this.budgetEnabledInput(),
-        reason: this.budgetReasonInput().trim(),
-      })
-      .subscribe({
-        next: (updated) => {
-          this.budgetSaving.set(false);
-          this.budgetConfirmOpen.set(false);
-          this.budget.set(updated);
-          this.budgetReasonInput.set('');
-          this.toast.success('Đã cập nhật ngân sách tín dụng toàn sàn.');
-        },
-        error: (err) => {
-          this.budgetSaving.set(false);
-          this.budgetConfirmOpen.set(false);
-          handleFinanceApiError(err, this.toast, 'Không thể cập nhật ngân sách tín dụng.', () => {
-            this.loadBudget();
-          });
-        },
-      });
   }
 
   policyList(acc: any): any[] {

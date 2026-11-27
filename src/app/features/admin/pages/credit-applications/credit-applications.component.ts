@@ -1,5 +1,6 @@
 import { Component, OnInit, PLATFORM_ID, inject, signal, computed } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DebtApiService } from '../../../../core/services/debt-api.service';
 import { AdminAuthService } from '../../services/admin-auth.service';
@@ -10,8 +11,10 @@ import { AdminForbiddenComponent } from '../../components/forbidden/forbidden.co
 import {
   formatFinanceDate,
   formatFinanceDateTime,
+  getPaymentModesLabel,
   getStatusBadge,
   handleFinanceApiError,
+  percentToBasisPoints,
   toIsoDateInput,
 } from '../../utils/admin-finance.utils';
 
@@ -26,9 +29,12 @@ export class AdminCreditApplicationsComponent implements OnInit {
   private readonly auth = inject(AdminAuthService);
   private readonly toast = inject(ToastService);
   private readonly platformId = inject(PLATFORM_ID);
+  readonly paymentModesLabel = getPaymentModesLabel;
+  readonly toBasisPoints = percentToBasisPoints;
 
-  readonly canAccess = computed(() => this.auth.canAccessModule('credit-applications'));
-  readonly canManage = computed(() => this.auth.canPerformAction('credit-applications'));
+  private readonly scope: 'admin' | 'vendor' = inject(ActivatedRoute).snapshot.data['creditScope'] === 'vendor' ? 'vendor' : 'admin';
+  readonly canManage = computed(() => this.scope === 'vendor');
+  readonly canAccess = computed(() => this.canManage() || this.auth.canAccessModule('credit-applications'));
 
   items = signal<CreditApplicationItem[]>([]);
   total = signal(0);
@@ -70,7 +76,7 @@ export class AdminCreditApplicationsComponent implements OnInit {
     this.page.set(page);
     this.loading.set(true);
     this.debtApi
-      .listAdminCreditApplications({
+      .listCreditApplications(this.scope, {
         status: this.statusFilter() || undefined,
         page,
         limit: 12,
@@ -91,7 +97,7 @@ export class AdminCreditApplicationsComponent implements OnInit {
 
   openDetail(id: string): void {
     this.detailLoading.set(true);
-    this.debtApi.getAdminCreditApplicationDetail(id).subscribe({
+    this.debtApi.getCreditApplicationDetail(this.scope, id).subscribe({
       next: (detail) => {
         this.selectedApp.set(detail);
         this.creditLimitVnd.set(Number(detail?.requestedLimitVnd) || 100000000);
@@ -131,7 +137,7 @@ export class AdminCreditApplicationsComponent implements OnInit {
       return;
     }
     if (!this.termDays() || this.termDays() <= 0) {
-      this.toast.warning('Kỳ hạn nợ (termDays) phải lớn hơn 0.');
+      this.toast.warning('Kỳ hạn nợ phải lớn hơn 0.');
       return;
     }
     this.approveConfirmOpen.set(true);
@@ -161,7 +167,7 @@ export class AdminCreditApplicationsComponent implements OnInit {
         next: () => {
           this.submitting.set(false);
           this.approveConfirmOpen.set(false);
-          this.toast.success('Đã phê duyệt hồ sơ và ban hành chính sách hạn mức cho Buyer.');
+          this.toast.success('Đã phê duyệt hồ sơ và cấp hạn mức cho người mua.');
           this.openDetail(app.id);
           this.loadList(this.page());
         },

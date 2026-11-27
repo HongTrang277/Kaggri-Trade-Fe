@@ -7,6 +7,11 @@ import { VendorOrder, VendorOrderStatus } from '../../models/vendor.model';
 import { BuyerOrder, SubOrderStatus } from '../../../../shared/models/order.model';
 import { PricePipe, NumberDotPipe } from '../../../../shared/pipes/price.pipe';
 import { OrderProgressStepperComponent } from '../../../buyer/components/order-progress-stepper/order-progress-stepper.component';
+import {
+  FINANCIAL_STATUS_LABELS,
+  formatDebtMessage,
+  getPaymentModeLabel,
+} from '../../../buyer/utils/debt-labels';
 
 export type VendorOrderFilter = 'all' | 'pending_confirmation' | 'confirmed' | 'preparing' | 'shipped' | 'delivered' | 'rejected';
 
@@ -22,6 +27,9 @@ export class VendorOrdersComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly platformId = inject(PLATFORM_ID);
   readonly vendorData = inject(VendorDataService);
+  readonly financialStatusLabels = FINANCIAL_STATUS_LABELS;
+  readonly formatDebtMessage = formatDebtMessage;
+  readonly getPaymentModeLabel = getPaymentModeLabel;
   actionLoading = signal(false);
 
   // Selected order for detail view (null means viewing the orders table)
@@ -90,7 +98,7 @@ export class VendorOrdersComponent implements OnInit {
 
     return {
       id: ord.id,
-      paymentId: 'ESCROW-' + ord.id,
+      paymentId: '',
       createdAt: ord.createdAt,
       totalAmount: ord.totalAmount,
       paymentMethod: 'vietqr',
@@ -182,7 +190,7 @@ export class VendorOrdersComponent implements OnInit {
   // Status badge matching Buyer orders design system
   getOrderStatusInfo(order: VendorOrder): { label: string; class: string } {
     if (order.rawBackendStatus && order.statusLabel && order.statusBadgeClass) {
-      return { label: order.statusLabel, class: order.statusBadgeClass };
+      return { label: formatDebtMessage(order.statusLabel, 'Đang xử lý'), class: order.statusBadgeClass };
     }
     switch (order.status) {
       case 'pending_confirmation':
@@ -198,7 +206,7 @@ export class VendorOrdersComponent implements OnInit {
       case 'rejected':
         return { label: 'Từ chối', class: 'bg-rose-100 text-rose-800 border-rose-200' };
       default:
-        return { label: order.statusLabel || 'Đang xử lý', class: 'bg-stone-100 text-stone-700 border-stone-200' };
+        return { label: formatDebtMessage(order.statusLabel, 'Đang xử lý'), class: 'bg-stone-100 text-stone-700 border-stone-200' };
     }
   }
 

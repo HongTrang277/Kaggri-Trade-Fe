@@ -8,7 +8,8 @@ import { DebtAdjustmentReasonCode, DebtResponsibility } from '../../../../shared
 import { PricePipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 import { AdminForbiddenComponent } from '../../components/forbidden/forbidden.component';
-import { handleFinanceApiError } from '../../utils/admin-finance.utils';
+import { describeDebtAdjustmentReason } from '../../../buyer/utils/debt-labels';
+import { getFinanceLabel, handleFinanceApiError } from '../../utils/admin-finance.utils';
 
 @Component({
   selector: 'app-admin-adjustments',
@@ -22,19 +23,21 @@ export class AdminAdjustmentsComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly platformId = inject(PLATFORM_ID);
+  readonly financeLabel = getFinanceLabel;
+  readonly describeDebtAdjustmentReason = describeDebtAdjustmentReason;
 
   readonly canAccess = computed(() => this.auth.canAccessModule('finance-adjustments'));
   readonly canManage = computed(() => this.auth.canPerformAction('finance-adjustments'));
 
-  readonly reasonCodes: { value: DebtAdjustmentReasonCode; label: string }[] = [
-    { value: 'DISPUTE_GOODS_REDUCTION', label: 'DISPUTE_GOODS_REDUCTION (Giảm tiền hàng theo tranh chấp)' },
-    { value: 'SHORT_DELIVERY', label: 'SHORT_DELIVERY (Giao thiếu số lượng)' },
-    { value: 'QUALITY_DEFECT', label: 'QUALITY_DEFECT (Lỗi chất lượng nông sản)' },
-    { value: 'VENDOR_FAULT', label: 'VENDOR_FAULT (Lỗi từ Nhà cung cấp)' },
-    { value: 'CARRIER_FAULT', label: 'CARRIER_FAULT (Lỗi từ Đơn vị vận chuyển)' },
-    { value: 'KAGGRI_POLICY', label: 'KAGGRI_POLICY (Hỗ trợ theo chính sách Kaggri)' },
-    { value: 'SHIPPING_VARIANCE', label: 'SHIPPING_VARIANCE (Chênh lệch cước vận chuyển)' },
-    { value: 'MANUAL_CORRECTION', label: 'MANUAL_CORRECTION (Điều chỉnh thủ công)' },
+  readonly reasonCodes: DebtAdjustmentReasonCode[] = [
+    'DISPUTE_GOODS_REDUCTION',
+    'SHORT_DELIVERY',
+    'QUALITY_DEFECT',
+    'VENDOR_FAULT',
+    'CARRIER_FAULT',
+    'KAGGRI_POLICY',
+    'SHIPPING_VARIANCE',
+    'MANUAL_CORRECTION',
   ];
 
   readonly responsibilities: DebtResponsibility[] = ['VENDOR', 'KAGGRI', 'CARRIER', 'BUYER', 'OTHER'];
@@ -79,7 +82,7 @@ export class AdminAdjustmentsComponent implements OnInit {
   loadObligationDetail(): void {
     const id = this.obligationId().trim();
     if (!id) {
-      this.toast.warning('Vui lòng nhập Obligation ID (Receivable ID hoặc Payable ID).');
+      this.toast.warning('Vui lòng nhập mã khoản công nợ.');
       return;
     }
     this.lookupLoading.set(true);
@@ -107,15 +110,15 @@ export class AdminAdjustmentsComponent implements OnInit {
   openConfirmModal(): void {
     if (!this.canManage()) return;
     if (!this.obligationId().trim()) {
-      this.toast.warning('Vui lòng nhập Obligation ID.');
+      this.toast.warning('Vui lòng nhập mã khoản công nợ.');
       return;
     }
     if (!this.decisionRef().trim()) {
-      this.toast.warning('Vui lòng nhập Mã quyết định / Tham chiếu (decisionRef).');
+      this.toast.warning('Vui lòng nhập mã quyết định hoặc mã tham chiếu.');
       return;
     }
     if (!this.signedAmountVnd() || Number(this.signedAmountVnd()) === 0) {
-      this.toast.warning('Số tiền điều chỉnh (signedAmountVnd) phải khác 0 (âm để giảm, dương để tăng).');
+      this.toast.warning('Nhập số âm để giảm hoặc số dương để tăng khoản công nợ.');
       return;
     }
     if (this.reason().trim().length < 5) {
@@ -146,7 +149,7 @@ export class AdminAdjustmentsComponent implements OnInit {
           this.submitting.set(false);
           this.confirmOpen.set(false);
           this.lastResult.set(res);
-          this.toast.success('Đã ghi nhận bút toán điều chỉnh công nợ thành công.');
+          this.toast.success('Đã ghi nhận điều chỉnh công nợ.');
           this.loadObligationDetail();
         },
         error: (err) => {

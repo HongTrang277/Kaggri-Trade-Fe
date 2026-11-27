@@ -90,6 +90,8 @@ export interface CreditPolicySummary {
 
 export interface BuyerCreditAccount {
   id: string | null;
+  vendorId: string;
+  vendorName: string | null;
   status: CreditAccountStatus;
   applicationStatus: CreditApplicationStatus | null;
   creditLimitVnd: number;
@@ -106,6 +108,7 @@ export interface BuyerCreditAccount {
 export interface CreditApplicationItem {
   id: string;
   buyerId: string;
+  vendorId: string;
   requestedLimitVnd: number;
   purpose: string;
   verificationRef: string;
@@ -145,6 +148,7 @@ export interface CreditBudget {
 
 export interface CheckoutPaymentOptionItem {
   mode: DebtPaymentMode;
+  supported: boolean;
   eligible: boolean;
   blockedReasons: string[];
   minUpfrontBps: number;
@@ -156,19 +160,32 @@ export interface CheckoutPaymentOptionItem {
   remainingGoodsVnd: number;
   dueLabel: string;
   policyVersionId: string | null;
+  policyFingerprint: string;
+}
+
+export interface CheckoutVendorPaymentGroup {
+  vendorGroupId: string;
+  vendorId: string;
+  vendorName: string;
+  goodsAmountVnd: number;
+  shippingFeeVnd: number;
+  availableCreditVnd: number;
+  options: CheckoutPaymentOptionItem[];
 }
 
 export interface CheckoutPaymentOptionsResponse {
+  mockEnabled: boolean;
+  payosEnabled: boolean;
   checkoutQuoteId: string;
   goodsAmountVnd: number;
   shippingFeeVnd: number;
   totalVnd: number;
-  availableCreditVnd: number;
   expiresAt: string;
-  options: CheckoutPaymentOptionItem[];
+  vendorGroups: CheckoutVendorPaymentGroup[];
 }
 
 export interface BuyerDebtSummary {
+  byVendor: Array<{ vendorId: string; vendorName: string | null; outstandingAmount: number; availableCredit: number }>;
   creditLimit: number;
   reservedAmount: number;
   outstandingAmount: number;
@@ -183,6 +200,8 @@ export interface BuyerDebtSummary {
 export interface ReceivableItem {
   id: string;
   buyerId: string;
+  creditorVendorId: string;
+  vendorName?: string | null;
   vendorOrderId: string;
   vendorOrderNumber?: string;
   parentOrderId?: string;
@@ -232,6 +251,11 @@ export interface DebtAllocationPreviewItem {
 }
 
 export interface DebtPaymentPreviewResponse {
+  mockEnabled: boolean;
+  payosEnabled: boolean;
+  vendorId: string;
+  quoteVersion: string;
+  expiresAt: string;
   purpose: DebtPaymentPurpose;
   strategy: DebtCollectionStrategy;
   requestedAmountVnd: number;

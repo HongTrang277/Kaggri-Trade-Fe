@@ -12,7 +12,7 @@ import { CheckoutQuote, DeliveryAddress } from '../../../../shared/models/checko
 import {
   CheckoutPaymentOptionItem,
   CheckoutPaymentOptionsResponse,
-  DebtPaymentMode,
+  CheckoutVendorPaymentGroup,
 } from '../../../../shared/models/debt.model';
 import { BuyerOrder, CreateOrderPayload, ParentOrder, PaymentMethod, PaymentMethodId } from '../../../../shared/models/order.model';
 import { NumberDotPipe, PricePipe } from '../../../../shared/pipes/price.pipe';
@@ -23,6 +23,11 @@ import {
   describeBlockedReason,
   extractApiError,
 } from '../../utils/debt-labels';
+
+interface PaymentSelection {
+  option: CheckoutPaymentOptionItem;
+  upfrontBps: number;
+}
 
 @Component({
   selector: 'app-checkout',
@@ -82,8 +87,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   paymentOptions = signal<CheckoutPaymentOptionsResponse | null>(null);
   isLoadingOptions = signal<boolean>(false);
   optionsError = signal<string | null>(null);
-  selectedPaymentMode = signal<DebtPaymentMode>('FULL_PAYMENT');
-  selectedUpfrontPct = signal<number>(100);
+  selections = signal<Partial<Record<string, PaymentSelection>>>({});
 
   // Order creation conflict / error state (409 QUOTE_EXPIRED / SNAPSHOT_CHANGED / CREDIT_LIMIT_EXCEEDED / OVERDUE_DEBT)
   checkoutConflictError = signal<{ code?: string; message: string } | null>(null);
@@ -99,26 +103,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return list[idx] || list[0] || null;
   });
 
-  readonly selectedModeOption = computed<CheckoutPaymentOptionItem | null>(() => {
-    const opts = this.paymentOptions()?.options || [];
-    return opts.find((o) => o.mode === this.selectedPaymentMode()) || opts[0] || null;
-  });
-
-  readonly canAdjustUpfront = computed<boolean>(() => {
-    const opt = this.selectedModeOption();
-    if (!opt || !opt.eligible) return false;
-    return (
-      (opt.mode === 'DEPOSIT_ON_RECEIPT' || opt.mode === 'PARTIAL_CREDIT') &&
-      opt.maxUpfrontBps > opt.minUpfrontBps
-    );
-  });
-
-  readonly selectedUpfrontBps = computed<number>(() => {
-    const opt = this.selectedModeOption();
-    if (!opt) return 10000;
-    if (!this.canAdjustUpfront()) return opt.defaultUpfrontBps;
-    const raw = Math.round(Number(this.selectedUpfrontPct()) * 100);
-    return Math.min(opt.maxUpfrontBps, Math.max(opt.minUpfrontBps, raw));
+  readonly totalRemaining = computed(() => {
+    const selections = this.selections();
+    return this.paymentOptions()?.vendorGroups.reduce((total, group) => {
+      const selection = selections[group.vendorGroupId];
+      return total + (selection ? this.remainingGoods(group, selection) : 0);
+    }, 0) ?? 0;
   });
 
   createdOrder = signal<ParentOrder | BuyerOrder | null>(null);
@@ -186,12 +176,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
             if (res.quotes.length > 1) {
               this.notification.info(
-                'Đơn hàng chứa cả sản phẩm có sẵn (IN_STOCK) và đặt trước (PREORDER). Hệ thống đã tự động tách thành 2 báo giá độc lập.',
+                'Hàng có sẵn và hàng đặt trước được tách thành hai báo giá.',
                 'Tách báo giá hỗn hợp',
               );
             } else {
               this.notification.success(
-                'Báo giá xem trước thanh toán đã được tạo thành công từ server.',
+                'Báo giá đã sẵn sàng.',
                 'Đã tạo báo giá',
               );
             }
@@ -221,27 +211,30 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private resetCountdownForQuote(quote: CheckoutQuote): void {
     const exp = new Date(quote.expiresAt).getTime();
     const remainingSecs = Math.max(0, Math.floor((exp - Date.now()) / 1000));
-    this.timeLeftSeconds.set(remainingSecs > 0 ? remainingSecs : 15 * 60);
+    this.timeLeftSeconds.set(remainingSecs);
     this.startTimer();
   }
 
   loadPaymentOptions(quoteId: string): void {
     this.isLoadingOptions.set(true);
     this.optionsError.set(null);
+    this.paymentOptions.set(null);
     this.debtApi.getCheckoutPaymentOptions(quoteId).subscribe({
       next: (res) => {
+        if (this.activeQuote()?.id !== quoteId) return;
         this.paymentOptions.set(res);
         this.isLoadingOptions.set(false);
-
-        const eligibleCurrent = res.options.find(
-          (o) => o.mode === this.selectedPaymentMode() && o.eligible,
-        );
-        const fallback = eligibleCurrent || res.options.find((o) => o.eligible) || res.options[0];
-        if (fallback) {
-          this.selectPaymentMode(fallback);
+        const previous = this.selections();
+        const selections: Record<string, PaymentSelection> = {};
+        for (const group of res.vendorGroups) {
+          const option = group.options.find((o) => o.mode === previous[group.vendorGroupId]?.option.mode && o.eligible)
+            ?? group.options.find((o) => o.eligible);
+          if (option) selections[group.vendorGroupId] = { option, upfrontBps: option.defaultUpfrontBps };
         }
+        this.selections.set(selections);
       },
       error: (err) => {
+        if (this.activeQuote()?.id !== quoteId) return;
         this.isLoadingOptions.set(false);
         const parsed = extractApiError(err, 'Không thể tải các phương thức thanh toán công nợ.');
         this.optionsError.set(parsed.message);
@@ -249,23 +242,26 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     });
   }
 
-  selectPaymentMode(option: CheckoutPaymentOptionItem): void {
+  selectPaymentMode(groupId: string, option: CheckoutPaymentOptionItem): void {
     if (!option.eligible) return;
-    this.selectedPaymentMode.set(option.mode);
-    this.selectedUpfrontPct.set(option.defaultUpfrontBps / 100);
+    this.selections.update((previous) => ({ ...previous, [groupId]: { option, upfrontBps: option.defaultUpfrontBps } }));
     this.checkoutConflictError.set(null);
   }
 
-  onUpfrontPctChange(pct: number): void {
-    const opt = this.selectedModeOption();
-    if (!opt) return;
-    const minPct = opt.minUpfrontBps / 100;
-    const maxPct = opt.maxUpfrontBps / 100;
-    const clamped = Math.min(maxPct, Math.max(minPct, Math.round(Number(pct) || minPct)));
-    this.selectedUpfrontPct.set(clamped);
+  onUpfrontPctChange(groupId: string, pct: number): void {
+    const selection = this.selections()[groupId];
+    if (!selection) return;
+    const { defaultUpfrontBps, maxUpfrontBps } = selection.option;
+    const upfrontBps = Math.min(maxUpfrontBps, Math.max(defaultUpfrontBps, Math.round(pct * 100)));
+    this.selections.update((previous) => ({ ...previous, [groupId]: { ...selection, upfrontBps } }));
+  }
+
+  remainingGoods(group: CheckoutVendorPaymentGroup, selection: PaymentSelection): number {
+    return group.goodsAmountVnd - Number(BigInt(group.goodsAmountVnd) * BigInt(selection.upfrontBps) / 10000n);
   }
 
   onProceedToPayment(): void {
+    if (this.isCreatingOrder()) return;
     const quote = this.activeQuote();
     if (!quote) {
       this.notification.warning('Chưa có báo giá thanh toán hợp lệ.', 'Thông báo');
@@ -280,17 +276,24 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const opt = this.selectedModeOption();
-    if (opt && !opt.eligible) {
-      this.notification.warning('Hình thức thanh toán đã chọn hiện không khả dụng.', 'Không hợp lệ');
-      return;
+    const options = this.paymentOptions();
+    if (!options || options.checkoutQuoteId !== quote.id) return;
+    const vendorSelections: NonNullable<CreateOrderPayload['vendorSelections']> = [];
+    for (const group of options.vendorGroups) {
+      const selection = this.selections()[group.vendorGroupId];
+      if (!selection?.option.eligible) return;
+      vendorSelections.push({
+        vendorGroupId: group.vendorGroupId,
+        paymentMode: selection.option.mode,
+        upfrontBps: selection.upfrontBps,
+        policyVersionId: selection.option.policyVersionId ?? undefined,
+        policyFingerprint: selection.option.policyFingerprint,
+      });
     }
 
     const payload: CreateOrderPayload = {
       checkoutQuoteId: quote.id,
-      paymentMode: this.selectedPaymentMode(),
-      upfrontBps: opt ? this.selectedUpfrontBps() : undefined,
-      policyVersionId: opt?.policyVersionId ?? undefined,
+      vendorSelections,
     };
 
     this.isCreatingOrder.set(true);
@@ -325,9 +328,21 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           return;
         }
 
-        // 3. PENDING_PAYMENT -> PayOS for requiredUpfrontTotalVnd
+        if (!options.payosEnabled && options.mockEnabled) {
+          this.paymentService.initiatePayment(order.id, idempKey).subscribe((attempt) => {
+            if (!attempt) {
+              this.finishSandboxPayment(false);
+              return;
+            }
+            this.paymentService.resolveMockPayment(attempt.attemptId).subscribe((result) => {
+              this.finishSandboxPayment(result?.orderPaymentStatus === 'SUCCEEDED');
+            });
+          });
+          return;
+        }
+
         this.notification.info(
-          'Đang kết nối cổng thanh toán PayOS (VietQR)...',
+          'Đang mở trang thanh toán PayOS...',
           'Chuyển hướng',
         );
 
@@ -337,7 +352,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
             if (res && res.checkoutUrl && this.isBrowser) {
               window.location.href = res.checkoutUrl;
             } else {
-              this.notification.error('Không nhận được link thanh toán từ PayOS.', 'Lỗi PayOS');
+              this.notification.error('Không mở được trang thanh toán PayOS.', 'Lỗi PayOS');
               this.router.navigate(['/buyer/orders']);
             }
           },
@@ -351,23 +366,21 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isCreatingOrder.set(false);
-        this.orderIdempotencyKey = createIdempotencyKey('create-order');
         const parsed = extractApiError(err, 'Không thể tạo đơn hàng.');
-        if (
-          parsed.status === 409 ||
-          ['QUOTE_EXPIRED', 'SNAPSHOT_CHANGED', 'CREDIT_LIMIT_EXCEEDED', 'OVERDUE_DEBT', 'PLATFORM_BUDGET_EXCEEDED', 'POLICY_NOT_ACCEPTED'].includes(
-            parsed.code || '',
-          )
-        ) {
-          this.checkoutConflictError.set({
-            code: parsed.code,
-            message: parsed.message,
-          });
-          // Reload options in case credit limit or debt state changed
+        this.checkoutConflictError.set({ code: parsed.code, message: parsed.message });
+        if (parsed.status === 409) {
+          this.orderIdempotencyKey = createIdempotencyKey('create-order');
           this.loadPaymentOptions(quote.id);
         }
       },
     });
+  }
+
+  private finishSandboxPayment(success: boolean): void {
+    this.isCreatingOrder.set(false);
+    if (success) this.notification.success('Khoản trả trước của đơn thử đã được xác nhận.');
+    else this.notification.warning('Khoản trả trước chưa được xác nhận. Vui lòng kiểm tra trạng thái đơn.');
+    void this.router.navigate(['/buyer/orders']);
   }
 
   startTimer(): void {

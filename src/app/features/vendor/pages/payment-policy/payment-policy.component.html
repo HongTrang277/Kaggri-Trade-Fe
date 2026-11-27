@@ -1,0 +1,78 @@
+<section class="max-w-3xl space-y-5">
+  <nav class="flex flex-wrap gap-4 text-sm font-bold text-[#0d623b]">
+    @if (productId) {
+      <a routerLink="/vendor/payment-policy" class="underline">Chính sách cửa hàng</a>
+      <a [routerLink]="['/vendor/products/edit', productId]" class="underline">Quay lại sản phẩm</a>
+    } @else {
+      <a routerLink="/vendor/credit-applications" class="underline">Hồ sơ mua chịu</a>
+      <a routerLink="/vendor/credit-accounts" class="underline">Hạn mức người mua</a>
+      <a routerLink="/vendor/settlement" class="underline">Công nợ và đối soát</a>
+    }
+  </nav>
+  <h1 class="text-2xl font-extrabold text-[#08492d]">
+    {{ productId ? 'Chính sách thanh toán của sản phẩm' : 'Chính sách thanh toán của cửa hàng' }}
+  </h1>
+  @if (loading()) {
+    <p role="status">Đang tải chính sách…</p>
+  }
+  @if (error()) {
+    <div role="alert" class="rounded-xl bg-rose-50 p-3 text-sm text-rose-900">
+      {{ error() }}
+      <button type="button" (click)="load()" [disabled]="saving()" class="font-bold underline">Tải lại</button>
+    </div>
+  }
+  @if (saved()) {
+    <p role="status" class="text-sm font-bold text-[#0d623b]">Đã lưu phiên bản {{ version }}.</p>
+  }
+  @if (store && !loading()) {
+    <form #policyForm="ngForm" (ngSubmit)="save()" class="space-y-4 rounded-2xl border border-[#dce9e0] bg-white p-5 text-sm">
+      @if (productId) {
+        <label class="block font-semibold">
+          Chính sách áp dụng
+          <select name="inheritanceMode" [(ngModel)]="inheritanceMode" class="ml-2 rounded border border-stone-300 p-2">
+            <option value="INHERIT">Kế thừa cửa hàng</option>
+            <option value="OVERRIDE">Điều chỉnh cho sản phẩm</option>
+          </select>
+        </label>
+      }
+      <p>Phương thức bắt buộc: thanh toán toàn bộ và đặt cọc, trả phần còn lại khi nghiệm thu.</p>
+      @if (!productId || inheritanceMode === 'OVERRIDE') {
+        <fieldset class="space-y-3" [disabled]="saving()">
+          <label class="block">Đặt cọc tối thiểu (%)
+            <input type="number" name="depositPercent" [(ngModel)]="depositPercent" required
+              [min]="productId ? (store.receiptDepositMinBps ?? 1) / 100 : 0.01" max="99.99" step="0.01"
+              class="ml-2 w-24 rounded border border-stone-300 p-2" />
+          </label>
+          <label class="flex items-center gap-2">
+            <input type="checkbox" name="partialEnabled" [(ngModel)]="partialEnabled" [disabled]="!!productId && !store.partialCreditEnabled" />
+            Hỗ trợ mua chịu một phần
+          </label>
+          @if (partialEnabled) {
+            <label class="block">Trả trước tối thiểu (%)
+              <input type="number" name="partialPercent" [(ngModel)]="partialPercent" required
+                [min]="productId ? (store.partialMinUpfrontBps ?? 1) / 100 : 0.01" max="99.99" step="0.01"
+                class="ml-2 w-24 rounded border border-stone-300 p-2" />
+            </label>
+            <label class="block">Kỳ hạn tối đa (ngày)
+              <input type="number" name="partialDays" [(ngModel)]="partialDays" required min="1"
+                [max]="productId ? store.partialMaxTermDays : null" class="ml-2 w-24 rounded border border-stone-300 p-2" />
+            </label>
+          }
+          <label class="flex items-center gap-2">
+            <input type="checkbox" name="fullEnabled" [(ngModel)]="fullEnabled" [disabled]="!!productId && !store.fullCreditEnabled" />
+            Hỗ trợ mua chịu toàn bộ
+          </label>
+          @if (fullEnabled) {
+            <label class="block">Kỳ hạn tối đa (ngày)
+              <input type="number" name="fullDays" [(ngModel)]="fullDays" required min="1"
+                [max]="productId ? store.fullMaxTermDays : null" class="ml-2 w-24 rounded border border-stone-300 p-2" />
+            </label>
+          }
+        </fieldset>
+      }
+      <button type="submit" [disabled]="policyForm.invalid || saving()" class="rounded-xl bg-[#0d623b] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+        {{ saving() ? 'Đang lưu…' : 'Lưu chính sách thanh toán' }}
+      </button>
+    </form>
+  }
+</section>

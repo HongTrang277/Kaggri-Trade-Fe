@@ -7,6 +7,7 @@ import { PaymentApiService } from '../../../../core/services/payment-api.service
 import {
   DebtPaymentItem,
   DebtPaymentPreviewResponse,
+  DebtResponsibility,
   ReceivableDetail,
 } from '../../../../shared/models/debt.model';
 import { PricePipe } from '../../../../shared/pipes/price.pipe';
@@ -17,6 +18,10 @@ import {
   RECEIVABLE_PAYMENT_STATUS_LABELS,
   createIdempotencyKey,
   extractApiError,
+  describeDebtAdjustmentReason,
+  describeDebtEntryType,
+  describeDebtPaymentProvider,
+  formatDebtMessage,
 } from '../../utils/debt-labels';
 
 @Component({
@@ -36,6 +41,17 @@ export class BuyerDebtDetailComponent implements OnInit {
   readonly modeLabels = PAYMENT_MODE_LABELS;
   readonly dueStatusLabels = DUE_STATUS_LABELS;
   readonly paymentStatusLabels = RECEIVABLE_PAYMENT_STATUS_LABELS;
+  readonly describeAdjustmentReason = describeDebtAdjustmentReason;
+  readonly describeEntryType = describeDebtEntryType;
+  readonly describePaymentProvider = describeDebtPaymentProvider;
+  readonly formatMessage = formatDebtMessage;
+  readonly adjustmentResponsibilityLabels: Record<string, string> = {
+    VENDOR: 'Nhà cung cấp',
+    KAGGRI: 'Kaggri-Trade',
+    CARRIER: 'Đơn vị vận chuyển',
+    BUYER: 'Người mua',
+    OTHER: 'Bên khác',
+  } satisfies Record<DebtResponsibility, string>;
 
   receivableId = signal<string>('');
   detail = signal<ReceivableDetail | null>(null);
@@ -87,22 +103,24 @@ export class BuyerDebtDetailComponent implements OnInit {
   isSubmittingExt = signal<boolean>(false);
 
   ngOnInit(): void {
+    const openPayment = this.route.snapshot.queryParamMap.get('pay') === 'true';
     this.route.paramMap.subscribe((params) => {
       const id = params.get('id') || '';
       this.receivableId.set(id);
       if (id) {
-        this.loadDetail(id);
+        this.loadDetail(id, openPayment);
       }
     });
   }
 
-  loadDetail(id: string): void {
+  loadDetail(id: string, openPayment = false): void {
     this.isLoading.set(true);
     this.loadError.set(null);
     this.debtApi.getBuyerDebtDetail(id).subscribe({
       next: (data) => {
         this.detail.set(data);
         this.isLoading.set(false);
+        if (openPayment && this.isBrowser) this.openPayModal();
       },
       error: (err) => {
         this.isLoading.set(false);
@@ -144,16 +162,18 @@ export class BuyerDebtDetailComponent implements OnInit {
 
   previewPay(): void {
     const d = this.detail();
-    if (!d) return;
+    if (!d || this.isPreviewingPay() || this.isSubmittingPay() || this.pendingCreatedPayment()) return;
     const amt = Number(this.payAmountVnd());
-    if (!amt || amt <= 0) {
+    if (!Number.isSafeInteger(amt) || amt <= 0) {
       this.payError.set('Số tiền thanh toán phải lớn hơn 0.');
       return;
     }
     this.isPreviewingPay.set(true);
+    this.payPreview.set(null);
     this.payError.set(null);
     this.debtApi
       .previewDebtPayment({
+        vendorId: d.creditorVendorId,
         purpose: d.paymentMode === 'DEPOSIT_ON_RECEIPT' ? 'RECEIPT_BALANCE' : 'DEBT_COLLECTION',
         strategy: 'SELECTED',
         amountVnd: amt,
@@ -161,22 +181,23 @@ export class BuyerDebtDetailComponent implements OnInit {
       })
       .subscribe({
         next: (p) => {
-          this.payPreview.set(p);
+          if (this.payModalOpen() && this.payAmountVnd() === amt) this.payPreview.set(p);
           this.isPreviewingPay.set(false);
         },
         error: (err) => {
           this.isPreviewingPay.set(false);
-          this.payError.set(extractApiError(err, 'Không thể xem trước phân bổ.').message);
+          this.payError.set(extractApiError(err, 'Không thể xem trước số tiền thanh toán.').message);
         },
       });
   }
 
   submitPay(provider: 'PAYOS' | 'MOCK'): void {
     const d = this.detail();
-    if (!d) return;
+    if (!d || this.isSubmittingPay() || this.isPreviewingPay()) return;
+    const preview = this.payPreview();
     const amt = Number(this.payAmountVnd());
-    if (!amt || amt <= 0) {
-      this.payError.set('Số tiền thanh toán không hợp lệ.');
+    if (!preview || preview.requestedAmountVnd !== amt || Date.parse(preview.expiresAt) <= Date.now()) {
+      this.payError.set('Vui lòng xem trước số tiền thanh toán.');
       return;
     }
 
@@ -188,6 +209,8 @@ export class BuyerDebtDetailComponent implements OnInit {
     this.debtApi
       .createDebtPayment(
         {
+          vendorId: d.creditorVendorId,
+          quoteVersion: preview.quoteVersion,
           purpose: d.paymentMode === 'DEPOSIT_ON_RECEIPT' ? 'RECEIPT_BALANCE' : 'DEBT_COLLECTION',
           strategy: 'SELECTED',
           amountVnd: amt,
@@ -209,7 +232,7 @@ export class BuyerDebtDetailComponent implements OnInit {
               if (res?.checkoutUrl && this.isBrowser) {
                 window.location.href = res.checkoutUrl;
               } else {
-                this.payError.set('Không nhận được liên kết PayOS. Vui lòng thử mô phỏng Sandbox hoặc kiểm tra lại.');
+                this.payError.set('Không nhận được liên kết PayOS. Vui lòng kiểm tra trong lịch sử giao dịch.');
               }
             },
             error: (err) => {
@@ -220,24 +243,28 @@ export class BuyerDebtDetailComponent implements OnInit {
         },
         error: (err) => {
           this.isSubmittingPay.set(false);
-          this.payError.set(extractApiError(err, 'Không thể tạo giao dịch thanh toán.').message);
-          this.payIdempotencyKey = createIdempotencyKey('debt-detail-pay');
+          const parsed = extractApiError(err, 'Không thể tạo giao dịch thanh toán.');
+          this.payError.set(parsed.message);
+          if (parsed.status && parsed.status >= 400 && parsed.status < 500) {
+            this.payPreview.set(null);
+            this.payIdempotencyKey = createIdempotencyKey('debt-detail-pay');
+          }
         },
       });
   }
 
   resolveMock(paymentId: string): void {
     this.isSubmittingPay.set(true);
-    this.debtApi.resolveMockDebtPayment(paymentId, 'SUCCEEDED', 'Buyer Detail Sandbox').subscribe({
+    this.debtApi.resolveMockDebtPayment(paymentId, 'SUCCEEDED', 'Thanh toán thử').subscribe({
       next: () => {
         this.isSubmittingPay.set(false);
         this.payModalOpen.set(false);
-        this.toast.success('Đã thanh toán khoản nợ thành công!', 'Gạch nợ thành công');
+        this.toast.success('Thanh toán thử đã được xác nhận.', 'Đã ghi nhận');
         this.loadDetail(this.receivableId());
       },
       error: (err) => {
         this.isSubmittingPay.set(false);
-        this.payError.set(extractApiError(err, 'Không thể xác nhận mô phỏng.').message);
+        this.payError.set(extractApiError(err, 'Không thể xác nhận thanh toán thử.').message);
       },
     });
   }

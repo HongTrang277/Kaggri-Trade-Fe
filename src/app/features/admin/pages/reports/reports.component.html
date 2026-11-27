@@ -5,14 +5,11 @@
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
       <div>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0d623b] block mb-1">
-          A13 • BÁO CÁO TUỔI NỢ &amp; XUẤT DỮ LIỆU CSV
-        </span>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Báo cáo Công nợ AR/AP, Tuổi nợ &amp; Dự báo Dòng tiền
+          Báo cáo công nợ và dự báo thu chi
         </h1>
         <p class="text-xs text-stone-500 mt-1">
-          Dữ liệu thời gian thực từ sổ cái AR/AP và xuất báo cáo chuẩn CSV phục vụ kiểm toán tài chính.
+          Xem số tiền cần thu, cần trả và tải báo cáo theo khoảng thời gian.
         </p>
       </div>
 
@@ -23,13 +20,13 @@
 
     <!-- CSV Export Bar -->
     <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 shadow-xs space-y-3 text-xs">
-      <h2 class="text-sm font-extrabold text-[#08492d]">Xuất báo cáo công nợ (CSV Export)</h2>
+      <h2 class="text-sm font-extrabold text-[#08492d]">Tải báo cáo công nợ</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
         <div>
-          <label class="block font-bold text-stone-700 mb-1">Loại sổ công nợ</label>
+          <label class="block font-bold text-stone-700 mb-1">Loại công nợ</label>
           <select [ngModel]="exportType()" (ngModelChange)="exportType.set($event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-bold">
-            <option value="AR">AR — Khoản phải thu Buyer</option>
-            <option value="AP">AP — Khoản phải trả Vendor</option>
+            <option value="AR">Khoản phải thu từ người mua</option>
+            <option value="AP">Khoản phải trả nhà cung cấp</option>
           </select>
         </div>
         <div>
@@ -41,30 +38,30 @@
           <input type="date" [ngModel]="exportTo()" (ngModelChange)="exportTo.set($event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6]" />
         </div>
         <button type="button" [disabled]="exporting()" (click)="exportCsv()" class="py-2.5 px-4 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white font-bold cursor-pointer">
-          {{ exporting() ? 'Đang tạo CSV...' : 'Tải báo cáo CSV' }}
+          {{ exporting() ? 'Đang tạo báo cáo...' : 'Tải báo cáo (.csv)' }}
         </button>
       </div>
     </div>
 
     @if (loading()) {
       <div class="bg-white rounded-3xl border border-[#dce9e0] p-10 text-center text-xs text-stone-500">
-        Đang tải số liệu báo cáo từ máy chủ...
+        Đang tải số liệu báo cáo ...
       </div>
     } @else if (summary(); as s) {
       <!-- Summary KPIs -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-2xl border border-[#dce9e0] shadow-2xs">
-          <span class="text-[11px] font-bold uppercase text-stone-500 block">Tổng phải thu (AR)</span>
+          <span class="text-[11px] font-bold uppercase text-stone-500 block">Tổng tiền phải thu</span>
           <strong class="text-xl font-extrabold font-mono text-[#08492d] mt-1 block">{{ s.totalAR | price }}</strong>
           <span class="text-[11px] text-rose-700 font-semibold">Quá hạn: {{ s.overdueAR | price }}</span>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-[#dce9e0] shadow-2xs">
-          <span class="text-[11px] font-bold uppercase text-stone-500 block">Tổng phải trả NCC (AP)</span>
+          <span class="text-[11px] font-bold uppercase text-stone-500 block">Tổng tiền phải trả nhà cung cấp</span>
           <strong class="text-xl font-extrabold font-mono text-stone-900 mt-1 block">{{ s.totalAP | price }}</strong>
           <span class="text-[11px] text-amber-800 font-semibold">Quá hạn: {{ s.overdueAP | price }}</span>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-[#dce9e0] shadow-2xs">
-          <span class="text-[11px] font-bold uppercase text-stone-500 block">Phơi nhiễm tín dụng (Exposure)</span>
+          <span class="text-[11px] font-bold uppercase text-stone-500 block">Hạn mức mua chịu đã sử dụng</span>
           <strong class="text-xl font-extrabold font-mono text-indigo-800 mt-1 block">{{ s.platformExposure | price }}</strong>
           <span class="text-[11px] text-stone-500">Đang giữ chỗ: {{ s.reservedCredit | price }}</span>
         </div>
@@ -80,7 +77,7 @@
         @if (arAging(); as ar) {
           <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-[#08492d]">Báo cáo tuổi nợ Phải thu (AR Aging)</h3>
+              <h3 class="text-sm font-extrabold text-[#08492d]">Khoản phải thu theo số ngày quá hạn</h3>
               <span class="text-xs font-mono text-stone-500">Tổng: {{ ar.total | price }}</span>
             </div>
             <div class="space-y-3">
@@ -102,7 +99,7 @@
         @if (apAging(); as ap) {
           <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-[#08492d]">Báo cáo tuổi nợ Phải trả NCC (AP Aging)</h3>
+              <h3 class="text-sm font-extrabold text-[#08492d]">Khoản phải trả theo số ngày quá hạn</h3>
               <span class="text-xs font-mono text-stone-500">Tổng: {{ ap.total | price }}</span>
             </div>
             <div class="space-y-3">
@@ -126,19 +123,19 @@
       <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <h3 class="text-sm font-extrabold text-[#08492d]">Dự báo dòng tiền (Dự kiến)</h3>
+            <h3 class="text-sm font-extrabold text-[#08492d]">Dự báo thu chi</h3>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">DỰ KIẾN</span>
           </div>
-          <span class="text-[11px] font-mono text-stone-500">As of: {{ formatDateTime(s.asOf) }}</span>
+          <span class="text-[11px] font-mono text-stone-500">Cập nhật lúc {{ formatDateTime(s.asOf) }}</span>
         </div>
         <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
           <table class="w-full text-left text-xs">
             <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
               <tr>
                 <th class="py-3 px-4">Kỳ (Dự kiến)</th>
-                <th class="py-3 px-4 text-right">Thu AR dự kiến</th>
-                <th class="py-3 px-4 text-right">Chi AP dự kiến</th>
-                <th class="py-3 px-4 text-right">Chênh lệch ròng dự kiến</th>
+                <th class="py-3 px-4 text-right">Dự kiến thu</th>
+                <th class="py-3 px-4 text-right">Dự kiến chi</th>
+                <th class="py-3 px-4 text-right">Chênh lệch dự kiến</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[#edf1ea]">

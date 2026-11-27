@@ -139,6 +139,13 @@ export interface VendorOrderPaginationResponse {
 
 export interface CreateOrderPayload {
   checkoutQuoteId: string;
+  vendorSelections?: Array<{
+    vendorGroupId: string;
+    paymentMode: DebtPaymentMode;
+    upfrontBps: number;
+    policyVersionId?: string;
+    policyFingerprint: string;
+  }>;
   paymentMode?: DebtPaymentMode;
   upfrontBps?: number;
   policyVersionId?: string;

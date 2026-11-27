@@ -1,6 +1,6 @@
 import { Component, Input, signal, computed, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { BuyerOrder, SubOrder } from '../../../../shared/models/order.model';
+import { BuyerOrder } from '../../../../shared/models/order.model';
 
 export interface ProgressStepInfo {
   index: number;
@@ -14,7 +14,7 @@ export interface ProgressStepInfo {
 }
 
 export interface TimelineEvent {
-  time: string;
+  time?: string;
   title: string;
   detail: string;
   type: 'order' | 'payment' | 'vendor' | 'prep' | 'logistics' | 'delivery';
@@ -49,16 +49,16 @@ export class OrderProgressStepperComponent implements OnChanges {
     {
       index: 2,
       label: 'Thanh toán',
-      shortDesc: 'Ký quỹ Escrow',
-      fullDesc: 'Khoản tiền đặt hàng được khóa bảo đảm trong tài khoản ký quỹ trung gian (Kaggri Escrow), chỉ giải ngân sau khi kiểm hàng đạt chuẩn.',
-      role: 'Người mua & Ngân hàng'
+      shortDesc: 'Xác nhận thanh toán',
+      fullDesc: 'Khoản tiền cần trả được xác định theo phương thức thanh toán đã chọn cho đơn hàng.',
+      role: 'Người mua'
     },
     {
       index: 3,
-      label: 'NCC xác nhận',
+      label: 'Nhà cung cấp xác nhận',
       shortDesc: 'Cam kết nguồn hàng',
       fullDesc: 'Các Người bán / Hợp tác xã thành viên đã tiếp nhận thông tin đơn hàng và xác nhận cam kết đủ số lượng, quy cách VietGAP.',
-      role: 'Nhà cung cấp (NCC)'
+      role: 'Nhà cung cấp'
     },
     {
       index: 4,
@@ -77,9 +77,9 @@ export class OrderProgressStepperComponent implements OnChanges {
     {
       index: 6,
       label: 'Hoàn tất',
-      shortDesc: 'Nghiệm thu & bàn giao',
-      fullDesc: 'Kho nhận hàng đã kiểm tra số lượng, ngoại quan và độ tươi đạt chuẩn VietGAP. Tiền ký quỹ được tự động giải ngân cho Người bán.',
-      role: 'Kho Người mua & Escrow'
+      shortDesc: 'Xác nhận đã nhận hàng',
+      fullDesc: 'Người mua kiểm tra số lượng và chất lượng hàng rồi xác nhận đã nhận.',
+      role: 'Người mua'
     }
   ];
 
@@ -139,15 +139,15 @@ export class OrderProgressStepperComponent implements OnChanges {
       if (meta.index < active) {
         status = 'completed';
         if (meta.index === 1) timestamp = ord.createdAt;
-        if (meta.index === 2) timestamp = ord.paymentStatus === 'paid' ? 'Đã thanh toán Escrow' : undefined;
-        if (meta.index === 3) timestamp = 'Đã chốt slot nông sản';
+        if (meta.index === 2 && ord.paymentStatus === 'paid' && ord.paymentId) timestamp = 'Đã ghi nhận khoản thanh toán';
+        if (meta.index === 3) timestamp = 'Đã xác nhận nguồn hàng';
         if (meta.index === 4) timestamp = 'Đã kiểm định & đóng thùng';
         if (meta.index === 5) timestamp = 'Đã xuất bến xe lạnh';
       } else if (meta.index === active) {
         status = 'current';
         badge = 'Đang xử lý';
-        if (meta.index === 2) timestamp = 'Chờ quét mã VietQR';
-        if (meta.index === 3) timestamp = 'Đang đợi NCC xác nhận';
+        if (meta.index === 2) timestamp = 'Chờ xác nhận thanh toán';
+        if (meta.index === 3) timestamp = 'Chờ nhà cung cấp xác nhận';
         if (meta.index === 4) timestamp = 'Thu hoạch & đóng đá gel';
         if (meta.index === 5) timestamp = 'Xe lạnh đang trên đường';
         if (meta.index === 6) timestamp = 'Kiểm nhận tại kho';
@@ -186,12 +186,11 @@ export class OrderProgressStepperComponent implements OnChanges {
       type: 'order'
     });
 
-    // Step 2: Ký quỹ
-    if (ord.paymentStatus === 'paid' || step >= 2) {
+    // Step 2: Thanh toán
+    if (ord.paymentStatus === 'paid' && ord.paymentId) {
       events.push({
-        time: ord.createdAt.split(' ')[0] + ' 09:35',
-        title: 'Ký quỹ Escrow bảo đảm thành công',
-        detail: `Khoản thanh toán qua ${ord.paymentMethod.toUpperCase()} (Mã GD: ${ord.paymentId}) đã được khóa an toàn tại tài khoản Kaggri Escrow.`,
+        title: 'Đã ghi nhận khoản thanh toán',
+        detail: `Mã giao dịch ${ord.paymentId}`,
         type: 'payment'
       });
     }
@@ -235,8 +234,8 @@ export class OrderProgressStepperComponent implements OnChanges {
     if (step >= 6) {
       events.push({
         time: ord.createdAt.split(' ')[0] + ' 05:30 (Hôm sau)',
-        title: 'Giao hàng thành công & nghiệm thu đạt 100%',
-        detail: 'Đại diện kho đã đối soát số lượng, kiểm tra độ tươi và ký nhận biên bản bàn giao. Escrow mở lệnh giải ngân cho người bán.',
+        title: 'Đã giao hàng',
+        detail: 'Hàng đã được giao đến địa điểm nhận.',
         type: 'delivery',
         location: ord.deliveryAddress.companyName
       });

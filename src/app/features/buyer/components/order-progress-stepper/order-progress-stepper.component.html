@@ -22,7 +22,7 @@
           @if (currentStepIndex() === 1) {
             Đơn mua đã được tạo thành công
           } @else if (currentStepIndex() === 2) {
-            Chờ đối soát thanh toán ký quỹ Escrow
+            Chờ xác nhận thanh toán
           } @else if (currentStepIndex() === 3) {
             Nhà cung cấp đã tiếp nhận & cam kết sản lượng
           } @else if (currentStepIndex() === 4) {
@@ -30,7 +30,7 @@
           } @else if (currentStepIndex() === 5) {
             Xe tải lạnh đang vận chuyển về kho nhận hàng
           } @else {
-            Đơn hàng đã giao thành công & nghiệm thu hoàn tất
+            Đơn hàng đã được giao đến nơi nhận
           }
         </h3>
 
@@ -60,14 +60,6 @@
           <span class="text-stone-400 block font-medium">Dự kiến giao hàng:</span>
           <strong class="text-stone-800 font-bold block truncate">
             {{ order.subOrders[0]?.estimatedDelivery || '18/09/2026 05:30' }}
-          </strong>
-        </div>
-
-        <div class="p-2.5 rounded-xl bg-white/90 border border-emerald-100 shadow-2xs space-y-0.5">
-          <span class="text-stone-400 block font-medium">Bảo đảm Ký quỹ:</span>
-          <strong class="text-[#0d623b] font-bold flex items-center gap-1">
-            <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-            <span>100% Escrow an toàn</span>
           </strong>
         </div>
       </div>
@@ -256,7 +248,7 @@
 
     @if (showTimelineLog()) {
       <div class="relative pl-6 space-y-4 pt-2 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-emerald-200">
-        @for (ev of timelineEvents(); track ev.time; let isFirst = $first) {
+        @for (ev of timelineEvents(); track ev.type; let isFirst = $first) {
           <div class="relative text-xs group">
             
             <!-- Checkpoint Node Dot -->
@@ -280,9 +272,11 @@
                 <strong class="font-extrabold text-stone-900" [class.text-[#08492d]]="isFirst">
                   {{ ev.title }}
                 </strong>
-                <span class="text-[11px] font-mono text-stone-500 font-medium">
-                  {{ ev.time }}
-                </span>
+                @if (ev.time) {
+                  <span class="text-[11px] font-mono text-stone-500 font-medium">
+                    {{ ev.time }}
+                  </span>
+                }
               </div>
 
               <p class="text-stone-600 leading-relaxed">

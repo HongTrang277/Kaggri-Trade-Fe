@@ -11,6 +11,7 @@ import { AdminForbiddenComponent } from '../../components/forbidden/forbidden.co
 import {
   formatFinanceDate,
   formatFinanceDateTime,
+  getFinanceLabel,
   handleFinanceApiError,
 } from '../../utils/admin-finance.utils';
 
@@ -25,6 +26,7 @@ export class AdminPayablesComponent implements OnInit {
   private readonly auth = inject(AdminAuthService);
   private readonly toast = inject(ToastService);
   private readonly platformId = inject(PLATFORM_ID);
+  readonly financeLabel = getFinanceLabel;
 
   readonly canAccess = computed(() => this.auth.canAccessModule('finance-payables'));
   readonly canManage = computed(() => this.auth.canPerformAction('finance-payables'));
@@ -81,7 +83,7 @@ export class AdminPayablesComponent implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
-          handleFinanceApiError(err, this.toast, 'Không thể tải danh sách khoản phải trả NCC (AP).');
+          handleFinanceApiError(err, this.toast, 'Không thể tải danh sách khoản phải trả nhà cung cấp.');
         },
       });
   }
@@ -104,7 +106,7 @@ export class AdminPayablesComponent implements OnInit {
         },
         error: (err) => {
           this.holdsLoading.set(false);
-          handleFinanceApiError(err, this.toast, 'Không thể tải danh sách tạm giữ (Holds).');
+          handleFinanceApiError(err, this.toast, 'Không thể tải danh sách khoản tạm giữ.');
         },
       });
   }
@@ -142,7 +144,7 @@ export class AdminPayablesComponent implements OnInit {
     const reason = this.holdReason().trim();
 
     if (!disputeId || amount <= 0 || reason.length < 5) {
-      this.toast.warning('Vui lòng nhập Dispute ID, số tiền tạm giữ > 0 và lý do (tối thiểu 5 ký tự).');
+      this.toast.warning('Vui lòng nhập mã tranh chấp, số tiền tạm giữ lớn hơn 0 và lý do (tối thiểu 5 ký tự).');
       return;
     }
 
@@ -158,7 +160,7 @@ export class AdminPayablesComponent implements OnInit {
         next: () => {
           this.holdSubmitting.set(false);
           this.holdModalOpen.set(false);
-          this.toast.success('Đã tạo lệnh tạm giữ (Hold) cho khoản phải trả NCC.');
+          this.toast.success('Đã ghi nhận khoản tiền tạm giữ.');
           this.openDetail(detail.id);
           this.loadPayables(this.page());
           this.loadHolds(1);

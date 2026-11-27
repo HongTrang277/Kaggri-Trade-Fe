@@ -1,26 +1,25 @@
 import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { OrderService } from '../../services/order.service';
 import { PaymentService } from '../../../../core/services/payment.service';
 import { DebtApiService } from '../../../../core/services/debt-api.service';
-import { PaymentApiService } from '../../../../core/services/payment-api.service';
 import {
   AcceptDeliveryPayload,
   OrderStatusHistory,
   ParentOrder,
-  ParentOrderStatus,
+  PaymentStatus,
   VendorOrder,
 } from '../../../../shared/models/order.model';
-import { DebtPaymentItem, ReceivableItem } from '../../../../shared/models/debt.model';
+import { ReceivableItem } from '../../../../shared/models/debt.model';
 import { NumberDotPipe, PricePipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 import {
   FINANCIAL_STATUS_LABELS,
   PAYMENT_MODE_LABELS,
-  createIdempotencyKey,
   extractApiError,
+  formatDebtMessage,
 } from '../../utils/debt-labels';
 
 export type OrderFilterType =
@@ -43,7 +42,7 @@ export class OrdersComponent implements OnInit {
   readonly orderService = inject(OrderService);
   readonly paymentService = inject(PaymentService);
   private readonly debtApi = inject(DebtApiService);
-  private readonly paymentApi = inject(PaymentApiService);
+  private readonly router = inject(Router);
   private readonly notification = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly platformId = inject(PLATFORM_ID);
@@ -51,6 +50,23 @@ export class OrdersComponent implements OnInit {
 
   readonly modeLabels = PAYMENT_MODE_LABELS;
   readonly financialStatusLabels = FINANCIAL_STATUS_LABELS;
+  readonly formatMessage = formatDebtMessage;
+  readonly orderPaymentLabels: Record<PaymentStatus, string> = {
+    NOT_REQUESTED: 'Chưa yêu cầu thanh toán',
+    PENDING: 'Chờ thanh toán',
+    PARTIALLY_PAID: 'Đã thanh toán một phần',
+    SUCCEEDED: 'Đã thanh toán phần trả trước',
+    FAILED: 'Thanh toán thất bại',
+    EXPIRED: 'Đã quá hạn thanh toán',
+    REFUND_REQUIRED: 'Chờ hoàn tiền',
+    REFUNDED: 'Đã hoàn tiền',
+  };
+  readonly orderHistoryActorLabels: Record<string, string> = {
+    BUYER: 'Người mua',
+    VENDOR: 'Nhà cung cấp',
+    ADMIN: 'Quản trị viên',
+    SYSTEM: 'Hệ thống',
+  };
 
   readonly orders = this.orderService.orders;
   selectedOrder = signal<ParentOrder | null>(null);
@@ -83,12 +99,6 @@ export class OrdersComponent implements OnInit {
   isSubmittingAccept = signal<boolean>(false);
 
   // Remaining Deposit Payment Modal (RECEIPT_BALANCE)
-  receiptPayModalOpen = signal<boolean>(false);
-  receiptPayTargetAr = signal<ReceivableItem | null>(null);
-  receiptPayError = signal<string | null>(null);
-  isSubmittingReceiptPay = signal<boolean>(false);
-  pendingReceiptPayment = signal<DebtPaymentItem | null>(null);
-  private receiptPayIdempKey: string | null = null;
 
   ngOnInit(): void {
     this.orderService.loadBuyerOrders();
@@ -219,32 +229,37 @@ export class OrdersComponent implements OnInit {
     });
   }
 
-  getOrderStatusInfo(status: ParentOrderStatus): { label: string; class: string } {
+  getOrderStatusInfo(status: string): { label: string; class: string } {
     switch (status) {
       case 'PENDING_PAYMENT':
         return { label: 'Chờ thanh toán', class: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' };
+      case 'AWAITING_CONFIRMATION':
       case 'AWAITING_VENDOR_CONFIRMATION':
         return {
-          label: 'Chờ NCC xác nhận (24h)',
+          label: 'Chờ nhà cung cấp xác nhận',
           class: 'bg-blue-50 text-blue-800 border-blue-200',
         };
       case 'READY_FOR_PAYMENT':
         return {
-          label: 'NCC đã xác nhận · Chờ thanh toán',
+          label: 'Nhà cung cấp đã xác nhận, đang chờ thanh toán',
           class: 'bg-emerald-50 text-emerald-800 border-emerald-300',
         };
+      case 'CONFIRMED':
+        return { label: 'Nhà cung cấp đã xác nhận', class: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
       case 'FINANCIAL_AUTHORIZED':
         return {
-          label: 'Đã xác nhận thanh toán công nợ',
+          label: 'Đã duyệt thanh toán theo hạn mức',
           class: 'bg-indigo-50 text-indigo-800 border-indigo-200',
         };
       case 'PAID':
         return {
-          label: 'Đã thanh toán Escrow',
+          label: 'Đã thanh toán phần trả trước',
           class: 'bg-emerald-100 text-emerald-900 border-emerald-300',
         };
       case 'PROCESSING':
         return { label: 'Đang xử lý đơn', class: 'bg-teal-50 text-teal-800 border-teal-200' };
+      case 'PREPARING':
+        return { label: 'Đang chuẩn bị hàng', class: 'bg-teal-50 text-teal-800 border-teal-200' };
       case 'READY_TO_SHIP':
         return {
           label: 'Đã đóng gói · Chờ giao',
@@ -266,21 +281,36 @@ export class OrdersComponent implements OnInit {
         return { label: 'Đã hủy', class: 'bg-rose-50 text-rose-800 border-rose-200' };
       case 'PAYMENT_EXPIRED':
         return {
-          label: 'Quá hạn thanh toán 15p',
+          label: 'Quá hạn thanh toán',
           class: 'bg-stone-100 text-stone-700 border-stone-200',
         };
       case 'CONFIRMATION_EXPIRED':
         return {
-          label: 'Quá hạn xác nhận 24h',
+          label: 'Quá hạn xác nhận',
           class: 'bg-stone-100 text-stone-700 border-stone-200',
         };
+      case 'PAYMENT_ATTEMPT':
+        return { label: 'Đang thử thanh toán', class: 'bg-stone-100 text-stone-700 border-stone-200' };
+      case 'PAYMENT_FAILED':
+        return { label: 'Thanh toán thất bại', class: 'bg-rose-50 text-rose-800 border-rose-200' };
+      case 'NONE':
+        return { label: 'Chưa đặt đơn', class: 'bg-stone-100 text-stone-700 border-stone-200' };
       default:
-        return { label: status, class: 'bg-stone-100 text-stone-700 border-stone-200' };
+        return { label: this.orderPaymentLabels[status as PaymentStatus] || 'Chưa rõ', class: 'bg-stone-100 text-stone-700 border-stone-200' };
     }
   }
 
   getPaymentModeInfo(mode?: ParentOrder['paymentMode']) {
     return this.modeLabels[mode || 'FULL_PAYMENT'];
+  }
+
+  getOrderPaymentModeInfo(order: ParentOrder) {
+    const modes = new Set(order.vendorOrders?.map((group) => group.paymentMode ?? order.paymentMode));
+    return modes.size > 1
+      ? { label: 'Theo nhà cung cấp', shortLabel: 'Nhiều phương thức',
+          description: 'Xem điều kiện và số tiền ở từng đơn của nhà cung cấp.',
+          badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+      : this.getPaymentModeInfo(order.paymentMode);
   }
 
   getFinancialStatusInfo(status?: ParentOrder['financialStatus']) {
@@ -292,7 +322,7 @@ export class OrdersComponent implements OnInit {
     if (!order.vendorOrders || order.vendorOrders.length === 0) return 'Đang kết nối';
     const names = order.vendorOrders.map((s) => s.vendorDisplayName);
     if (names.length <= 2) return names.join(', ');
-    return `${names[0]}, ${names[1]} (+${names.length - 2} NCC)`;
+    return `${names[0]}, ${names[1]} (+${names.length - 2} nhà cung cấp khác)`;
   }
 
   getProductSummary(order: ParentOrder): string {
@@ -460,91 +490,7 @@ export class OrdersComponent implements OnInit {
     });
   }
 
-  // Remaining Deposit Payment (RECEIPT_BALANCE)
   openReceiptPayModal(ar: ReceivableItem): void {
-    this.receiptPayTargetAr.set(ar);
-    this.receiptPayError.set(null);
-    this.pendingReceiptPayment.set(null);
-    this.receiptPayIdempKey = createIdempotencyKey('receipt-bal');
-    this.receiptPayModalOpen.set(true);
-  }
-
-  closeReceiptPayModal(): void {
-    this.receiptPayModalOpen.set(false);
-    this.receiptPayTargetAr.set(null);
-  }
-
-  submitReceiptBalancePayment(provider: 'PAYOS' | 'MOCK'): void {
-    const ar = this.receiptPayTargetAr();
-    if (!ar) return;
-
-    this.isSubmittingReceiptPay.set(true);
-    this.receiptPayError.set(null);
-    const idempKey = this.receiptPayIdempKey || createIdempotencyKey('receipt-bal');
-    this.receiptPayIdempKey = idempKey;
-
-    this.debtApi
-      .createDebtPayment(
-        {
-          purpose: 'RECEIPT_BALANCE',
-          strategy: 'SELECTED',
-          amountVnd: ar.collectableAmountVnd,
-          receivableIds: [ar.id],
-          provider,
-        },
-        idempKey,
-      )
-      .subscribe({
-        next: (payment) => {
-          this.pendingReceiptPayment.set(payment);
-          if (provider === 'MOCK') {
-            this.resolveReceiptMock(payment.id);
-            return;
-          }
-          this.paymentApi.createPayosDebtCheckout(payment.id).subscribe({
-            next: (res) => {
-              this.isSubmittingReceiptPay.set(false);
-              if (res?.checkoutUrl && this.isBrowser) {
-                window.location.href = res.checkoutUrl;
-              } else {
-                this.receiptPayError.set(
-                  'Không nhận được liên kết PayOS. Bạn có thể dùng "Xác nhận mô phỏng (Sandbox)" bên dưới.',
-                );
-              }
-            },
-            error: (err) => {
-              this.isSubmittingReceiptPay.set(false);
-              this.receiptPayError.set(
-                `${extractApiError(err, 'Lỗi kết nối PayOS').message} — Bạn có thể dùng nút Mô phỏng (Sandbox) bên dưới.`,
-              );
-            },
-          });
-        },
-        error: (err) => {
-          this.isSubmittingReceiptPay.set(false);
-          this.receiptPayError.set(extractApiError(err, 'Không thể tạo thanh toán phần còn lại.').message);
-          this.receiptPayIdempKey = createIdempotencyKey('receipt-bal');
-        },
-      });
-  }
-
-  resolveReceiptMock(paymentId: string): void {
-    this.isSubmittingReceiptPay.set(true);
-    this.debtApi.resolveMockDebtPayment(paymentId, 'SUCCEEDED', 'Order Receipt Balance Sandbox').subscribe({
-      next: () => {
-        this.isSubmittingReceiptPay.set(false);
-        this.closeReceiptPayModal();
-        this.notification.success(
-          'Đã thanh toán phần tiền hàng còn lại thành công!',
-          'Hoàn tất thanh toán',
-        );
-        this.loadOpenReceivables();
-        this.orderService.loadBuyerOrders();
-      },
-      error: (err) => {
-        this.isSubmittingReceiptPay.set(false);
-        this.receiptPayError.set(extractApiError(err, 'Không thể mô phỏng thanh toán.').message);
-      },
-    });
+    void this.router.navigate(['/buyer/debts', ar.id], { queryParams: { pay: 'true' } });
   }
 }

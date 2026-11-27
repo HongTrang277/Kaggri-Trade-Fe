@@ -1,4 +1,5 @@
 import { PriceTier } from '../../../shared/models/product.model';
+import type { DebtPaymentMode, OrderFinancialStatus } from '../../../shared/models/debt.model';
 
 export type VendorProductStatus = 'active' | 'hidden';
 
@@ -56,8 +57,8 @@ export interface VendorOrder {
   parentOrderId: string; // e.g. "PO-20260917-8831"
   orderNumber?: string; // Module 5 hierarchical order number
   rawBackendStatus?: string; // Module 5 VendorOrderStatus enum
-  paymentMode?: string;
-  financialStatus?: string;
+  paymentMode?: DebtPaymentMode;
+  financialStatus?: OrderFinancialStatus;
   shippedAt?: string | null;
   deliveredAt?: string | null;
   acceptedAt?: string | null;

@@ -71,7 +71,7 @@ export class AdminPayoutsComponent implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
-          handleFinanceApiError(err, this.toast, 'Không thể tải danh sách lệnh chi trả (Payouts).');
+          handleFinanceApiError(err, this.toast, 'Không thể tải danh sách lệnh chi trả.');
         },
       });
   }
@@ -116,7 +116,7 @@ export class AdminPayoutsComponent implements OnInit {
         next: () => {
           this.submitting.set(false);
           this.reconcileTarget.set(null);
-          this.toast.success(`Đã đối soát lệnh chi trả sang trạng thái ${this.reconcileOutcome()}.`);
+          this.toast.success('Đã cập nhật kết quả chi trả.');
           this.loadPayouts(this.page());
         },
         error: (err) => {

@@ -63,6 +63,13 @@ export interface ProductCategory {
 export interface Product {
   id: string;
   vendorId: string;
+  publicPaymentPolicy?: {
+    supportedModes: DebtPaymentMode[];
+    receiptDepositMinBps: number;
+    partialMinUpfrontBps: number | null;
+    partialMaxTermDays: number | null;
+    fullMaxTermDays: number | null;
+  };
   name: string;
   sku: string;
   slug?: string;
@@ -97,3 +104,4 @@ export interface Product {
   description?: string;
   vendor?: VendorSummary;
 }
+import type { DebtPaymentMode } from './debt.model';

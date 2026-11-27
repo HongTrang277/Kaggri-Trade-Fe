@@ -5,6 +5,7 @@ import { DebtApiService } from '../../../../core/services/debt-api.service';
 import { AdminAuthService } from '../../services/admin-auth.service';
 import { AdminDebtSummary, AgingReport } from '../../../../shared/models/debt.model';
 import { PricePipe } from '../../../../shared/pipes/price.pipe';
+import { formatDebtMessage } from '../../../buyer/utils/debt-labels';
 import { AdminForbiddenComponent } from '../../components/forbidden/forbidden.component';
 import { formatFinanceDateTime } from '../../utils/admin-finance.utils';
 
@@ -43,7 +44,7 @@ export class AdminFinanceDashboardComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.error.set(err?.error?.message || 'Không thể tải tổng quan tài chính & công nợ.');
+        this.error.set(formatDebtMessage(err?.error?.message, 'Không thể tải tổng quan công nợ.'));
       },
     });
 

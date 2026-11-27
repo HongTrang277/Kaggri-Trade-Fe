@@ -4,22 +4,19 @@
   } @else {
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
       <div>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0d623b] block mb-1">
-          A12 • GIA HẠN KỲ HẠN CÔNG NỢ AR
-        </span>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Yêu cầu Gia hạn Nợ (Extension Requests)
+          Yêu cầu gia hạn thanh toán
         </h1>
         <p class="text-xs text-stone-500 mt-1">
-          Xét duyệt đề nghị dời hạn thanh toán công nợ từ Buyer kèm lý do bắt buộc và kiểm tra version.
+          Xem đề nghị dời hạn thanh toán và lý do của người mua.
         </p>
       </div>
       <div class="flex items-center gap-2">
         <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); loadList(1)" class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-white text-xs font-semibold">
           <option value="">Tất cả trạng thái</option>
-          <option value="SUBMITTED">Chờ duyệt (SUBMITTED)</option>
-          <option value="APPROVED">Đã duyệt (APPROVED)</option>
-          <option value="REJECTED">Đã từ chối (REJECTED)</option>
+          <option value="SUBMITTED">Chờ duyệt</option>
+          <option value="APPROVED">Đã duyệt</option>
+          <option value="REJECTED">Đã từ chối</option>
         </select>
         <button type="button" (click)="loadList(page())" class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold cursor-pointer">
           Làm mới
@@ -32,7 +29,7 @@
         <table class="w-full text-left text-xs">
           <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
             <tr>
-              <th class="py-3 px-4">Buyer / Đơn hàng</th>
+              <th class="py-3 px-4">Người mua / Đơn hàng</th>
               <th class="py-3 px-4 text-right">Dư nợ còn lại</th>
               <th class="py-3 px-4">Hạn hiện tại</th>
               <th class="py-3 px-4">Hạn đề nghị mới</th>
@@ -64,7 +61,7 @@
                     }
                   </td>
                   <td class="py-3 px-4 text-center">
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ item.status }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ badge.label }}</span>
                   </td>
                   <td class="py-3 px-4 text-right whitespace-nowrap">
                     @if (item.status === 'SUBMITTED' && canManage()) {
@@ -109,7 +106,7 @@
         </h3>
         <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-1">
           <div class="flex justify-between"><span class="text-stone-500">Hạn hiện tại:</span><strong class="font-mono">{{ formatDate(item.receivable?.dueAt) }}</strong></div>
-          <div class="flex justify-between"><span class="text-stone-500">Buyer đề nghị:</span><strong class="font-mono text-[#0d623b]">{{ formatDate(item.requestedDueAt) }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Hạn người mua đề nghị</span><strong class="font-mono text-[#0d623b]">{{ formatDate(item.requestedDueAt) }}</strong></div>
         </div>
 
         @if (modalMode() === 'APPROVE') {

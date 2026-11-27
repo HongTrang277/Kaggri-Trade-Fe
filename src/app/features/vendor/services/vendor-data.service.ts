@@ -16,6 +16,7 @@ import { VendorApiService } from '../../../core/services/vendor-api.service';
 import { CatalogApiService } from '../../../core/services/catalog-api.service';
 import { OrderApiService } from '../../../core/services/order-api.service';
 import { environment } from '../../../../environments/environment';
+import { extractApiError } from '../../buyer/utils/debt-labels';
 
 @Injectable({
   providedIn: 'root'
@@ -273,7 +274,7 @@ export class VendorDataService {
         timeline: [
           {
             title: 'Người mua đặt đơn thành công',
-            description: 'Bếp Mộc Đà Lạt đã hoàn tất ký quỹ Escrow an toàn.',
+            description: 'Bếp Mộc Đà Lạt đã hoàn tất thanh toán.',
             timestamp: '30/10/2026 09:30',
             actor: 'Bếp Mộc Đà Lạt'
           }
@@ -313,7 +314,7 @@ export class VendorDataService {
         timeline: [
           {
             title: 'Người mua đặt đơn thành công',
-            description: 'Đã thanh toán Escrow an toàn.',
+            description: 'Đã hoàn tất thanh toán.',
             timestamp: '20/09/2026 08:00',
             actor: 'Nhà hàng Sân Vườn'
           },
@@ -361,11 +362,11 @@ export class VendorDataService {
         subtotal: 1920000,
         shippingFee: 0,
         totalAmount: 1920000,
-        deliveryNotes: 'Giao định kỳ theo hợp đồng nguyên tắc B2B.',
+        deliveryNotes: 'Giao định kỳ theo thỏa thuận.',
         timeline: [
           {
             title: 'Người mua đặt đơn thành công',
-            description: 'Đã thanh toán Escrow bảo lãnh kế hoạch định kỳ.',
+            description: 'Đã thanh toán cho đơn hàng định kỳ.',
             timestamp: '25/09/2026 14:00',
             actor: 'Bếp Mộc Đà Lạt'
           },
@@ -702,8 +703,8 @@ export class VendorDataService {
       'AWAITING_CONFIRMATION': { label: 'Chờ xác nhận', badge: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' },
       'CONFIRMED': { label: 'Đã xác nhận', badge: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' },
       'PENDING_PAYMENT': { label: 'Chờ thanh toán', badge: 'bg-[#fef9c3] text-[#854d0e] border-[#fef08a]' },
-      'FINANCIAL_AUTHORIZED': { label: 'Đã bảo đảm tài chính (Công nợ)', badge: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' },
-      'PAID': { label: 'Đã thanh toán (Chờ chuẩn bị)', badge: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' },
+      'FINANCIAL_AUTHORIZED': { label: 'Đã xác nhận điều kiện thanh toán', badge: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' },
+      'PAID': { label: 'Đã thanh toán, chờ chuẩn bị hàng', badge: 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' },
       'PREPARING': { label: 'Đang chuẩn bị', badge: 'bg-[#ccfbf1] text-[#115e59] border-[#99f6e4]' },
       'READY_TO_SHIP': { label: 'Sẵn sàng giao', badge: 'bg-[#e0f2fe] text-[#0369a1] border-[#bae6fd]' },
       'SHIPPED': { label: 'Đã xuất hàng', badge: 'bg-[#e0f2fe] text-[#0369a1] border-[#bae6fd]' },
@@ -724,12 +725,12 @@ export class VendorDataService {
       shippedAt: o.shippedAt ?? null,
       deliveredAt: o.deliveredAt ?? null,
       acceptedAt: o.acceptedAt ?? null,
-      buyerName: 'Đại diện Thu mua B2B',
+      buyerName: 'Đại diện người mua',
       buyerCompany: 'Doanh nghiệp / Chuỗi phân phối',
       buyerPhone: '090 123 4567',
       deliveryAddress: 'Kho tiếp nhận nông sản an toàn Kaggri',
       receivingWindow: '04:00 - 08:00 sáng',
-      confirmationDeadline: '24 giờ (Module 5 Preorder)',
+      confirmationDeadline: '24 giờ',
       status: mappedStatus,
       statusLabel: cfg.label,
       statusBadgeClass: cfg.badge,
@@ -782,12 +783,12 @@ export class VendorDataService {
     this.orderApi.confirmPreorder(orderId, payload).subscribe({
       next: (res) => {
         const mapped = res ? this.upsertBackendOrder(res) : undefined;
-        this.notification.success('Đã xác nhận cung ứng đơn đặt trước! Đơn hàng sẽ mở thanh toán khi tất cả vendor xác nhận.', 'Xác nhận thành công');
+        this.notification.success('Đã xác nhận cung ứng. Người mua có thể thanh toán khi tất cả nhà cung cấp xác nhận.', 'Xác nhận thành công');
         this.fetchOrdersFromBackend();
         if (callback) callback(mapped);
       },
       error: (err) => {
-        const msg = err.error?.message || 'Không thể xác nhận đơn đặt trước';
+        const msg = extractApiError(err, 'Không thể xác nhận đơn đặt trước').message;
         this.notification.error(msg, 'Lỗi xác nhận');
       }
     });
@@ -797,12 +798,12 @@ export class VendorDataService {
     this.orderApi.rejectPreorder(orderId, payload).subscribe({
       next: (res) => {
         const mapped = res ? this.upsertBackendOrder(res) : undefined;
-        this.notification.warning('Đã từ chối đơn đặt trước. Áp dụng All-or-Nothing: toàn bộ đơn đặt trước đã được hủy an toàn.', 'Đã từ chối');
+        this.notification.warning('Đã từ chối. Toàn bộ đơn đặt trước đã bị hủy.', 'Đã từ chối');
         this.fetchOrdersFromBackend();
         if (callback) callback(mapped);
       },
       error: (err) => {
-        const msg = err.error?.message || 'Không thể từ chối đơn hàng';
+        const msg = extractApiError(err, 'Không thể từ chối đơn hàng').message;
         this.notification.error(msg, 'Lỗi');
       }
     });
@@ -817,7 +818,7 @@ export class VendorDataService {
         if (callback) callback(mapped);
       },
       error: (err) => {
-        const msg = err.error?.message || 'Chỉ có thể chuẩn bị hàng khi đơn đã thanh toán 100% (PAID) hoặc đã bảo đảm tài chính (FINANCIAL_AUTHORIZED)';
+        const msg = extractApiError(err, 'Chỉ có thể chuẩn bị hàng khi đơn đã đáp ứng điều kiện thanh toán.').message;
         this.notification.error(msg, 'Chưa thể chuẩn bị');
       }
     });
@@ -832,7 +833,7 @@ export class VendorDataService {
         if (callback) callback(mapped);
       },
       error: (err) => {
-        const msg = err.error?.message || 'Lỗi khi phân bổ tồn kho thực tế';
+        const msg = extractApiError(err, 'Lỗi khi phân bổ tồn kho thực tế').message;
         this.notification.error(msg, 'Lỗi');
       }
     });
@@ -842,12 +843,12 @@ export class VendorDataService {
     this.orderApi.readyToShip(orderId).subscribe({
       next: (res) => {
         const mapped = res ? this.upsertBackendOrder(res) : undefined;
-        this.notification.success('Đã báo sẵn sàng giao hàng (READY_TO_SHIP)!', 'Sẵn sàng giao');
+        this.notification.success('Đã báo sẵn sàng giao hàng.', 'Sẵn sàng giao');
         this.fetchOrdersFromBackend();
         if (callback) callback(mapped);
       },
       error: (err) => {
-        const msg = err.error?.message || 'Lỗi khi chuyển trạng thái sẵn sàng giao';
+        const msg = extractApiError(err, 'Lỗi khi chuyển trạng thái sẵn sàng giao').message;
         this.notification.error(msg, 'Lỗi');
       }
     });
@@ -857,12 +858,12 @@ export class VendorDataService {
     this.orderApi.shipOrder(orderId).subscribe({
       next: (res) => {
         const mapped = res ? this.upsertBackendOrder(res) : undefined;
-        this.notification.success('Đã giao đơn hàng cho đơn vị vận chuyển (SHIPPED)!', 'Giao vận chuyển');
+        this.notification.success('Đã giao đơn hàng cho đơn vị vận chuyển.', 'Giao vận chuyển');
         this.fetchOrdersFromBackend();
         if (callback) callback(mapped);
       },
       error: (err) => {
-        const msg = err.error?.message || 'Không thể chuyển trạng thái Giao vận chuyển';
+        const msg = extractApiError(err, 'Không thể chuyển trạng thái Giao vận chuyển').message;
         this.notification.error(msg, 'Lỗi giao vận chuyển');
       }
     });
@@ -872,12 +873,12 @@ export class VendorDataService {
     this.orderApi.deliverOrder(orderId).subscribe({
       next: (res) => {
         const mapped = res ? this.upsertBackendOrder(res) : undefined;
-        this.notification.success('Đã xác nhận giao tới nơi (DELIVERED). Người mua có thể nghiệm thu đơn hàng!', 'Đã giao tới nơi');
+        this.notification.success('Đã xác nhận giao tới nơi. Người mua có thể nghiệm thu đơn hàng.', 'Đã giao tới nơi');
         this.fetchOrdersFromBackend();
         if (callback) callback(mapped);
       },
       error: (err) => {
-        const msg = err.error?.message || 'Không thể xác nhận đã giao tới nơi';
+        const msg = extractApiError(err, 'Không thể xác nhận đã giao tới nơi').message;
         this.notification.error(msg, 'Lỗi xác nhận giao hàng');
       }
     });
@@ -1083,7 +1084,7 @@ rejectOrder(orderId: string, reason: string): void {
           ...o.timeline,
           {
             title: 'Người bán từ chối nhận đơn',
-            description: `Lý do: "${reason}". Hệ thống đã kích hoạt hoàn tiền Escrow cho Người mua.`,
+            description: `Lý do: "${reason}".`,
             timestamp: nowStr,
             actor: 'Chủ trang trại',
             isReject: true // Fix VND-02: Không hiển thị mốc xác nhận giả mạo

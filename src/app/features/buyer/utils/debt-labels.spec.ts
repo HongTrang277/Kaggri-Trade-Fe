@@ -11,8 +11,11 @@ import {
   FINANCIAL_STATUS_LABELS,
   PAYMENT_MODE_LABELS,
   createIdempotencyKey,
+  describeDebtEntryType,
+  describeDebtPaymentProvider,
   describeBlockedReason,
   extractApiError,
+  formatDebtMessage,
   getPaymentModeLabel,
 } from './debt-labels';
 
@@ -108,8 +111,17 @@ describe('debt-labels utils', () => {
     expect(describeBlockedReason('OVERDUE_DEBT').actionLabel).toBe('Thanh toán công nợ');
     expect(describeBlockedReason('UNKNOWN_CODE_XYZ')).toEqual({
       code: 'UNKNOWN_CODE_XYZ',
-      message: 'UNKNOWN_CODE_XYZ',
+      message: 'Phương thức thanh toán này hiện chưa dùng được.',
     });
+  });
+
+  it('shows readable payment and ledger labels without exposing internal codes', () => {
+    expect(describeDebtPaymentProvider('MOCK')).toBe('Thanh toán thử');
+    expect(describeDebtEntryType('AR_PAYMENT_APPLIED')).toBe('Ghi nhận tiền đã trả');
+    expect(formatDebtMessage('Ghi nhận AR khi nghiệm thu đơn PO-123')).toBe(
+      'Ghi nhận khoản nợ khi nghiệm thu đơn PO-123',
+    );
+    expect(formatDebtMessage('MOCK_PAYMENT_DISABLED')).toBe('Thanh toán thử hiện không khả dụng');
   });
 
   it('extracts API error shapes (nested NestJS envelope, flat error, Error.message, fallback) and creates idempotency keys', () => {
@@ -138,7 +150,7 @@ describe('debt-labels utils', () => {
     expect(extractApiError({ status: 500, message: 'Network down' })).toEqual({
       status: 500,
       code: undefined,
-      message: 'Network down',
+      message: 'Đã xảy ra lỗi, vui lòng thử lại.',
     });
 
     expect(extractApiError({}, 'Lỗi mặc định')).toEqual({

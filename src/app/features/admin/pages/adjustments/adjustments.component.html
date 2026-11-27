@@ -1,16 +1,13 @@
 <div class="space-y-6">
   @if (!canAccess()) {
-    <app-admin-forbidden moduleName="Điều chỉnh công nợ AR/AP" />
+    <app-admin-forbidden moduleName="Điều chỉnh công nợ" />
   } @else {
     <div class="pb-4 border-b border-[#edf1ea]">
-      <span class="text-[11px] font-bold uppercase tracking-wider text-[#0d623b] block mb-1">
-        A11 • ĐIỀU CHỈNH CÔNG NỢ PHẢI THU / PHẢI TRẢ
-      </span>
       <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-        Áp dụng Điều chỉnh Công nợ (Debt Adjustments)
+        Điều chỉnh công nợ
       </h1>
       <p class="text-xs text-stone-500 mt-1">
-        Ghi nhận tăng/giảm AR hoặc AP kèm mã quyết định, lý do chuẩn hóa, bên chịu trách nhiệm và kiểm tra version lạc quan (409 STALE_VERSION).
+        Tăng hoặc giảm một khoản phải thu hay phải trả theo quyết định đã có.
       </p>
     </div>
 
@@ -21,14 +18,14 @@
           <div>
             <label class="block font-bold text-stone-700 mb-1">Loại công nợ *</label>
             <select [ngModel]="obligationType()" (ngModelChange)="obligationType.set($event); loadedObligation.set(null)" class="w-full px-3 py-2.5 rounded-xl border border-[#bbd2c2] font-bold bg-[#fbfaf6]">
-              <option value="AR">AR (Phải thu Buyer)</option>
-              <option value="AP">AP (Phải trả Vendor)</option>
+              <option value="AR">Phải thu từ người mua</option>
+              <option value="AP">Phải trả nhà cung cấp</option>
             </select>
           </div>
           <div class="sm:col-span-2">
-            <label class="block font-bold text-stone-700 mb-1">Obligation ID (AR / AP UUID) *</label>
+            <label class="block font-bold text-stone-700 mb-1">Mã khoản công nợ *</label>
             <div class="flex gap-2">
-              <input type="text" [ngModel]="obligationId()" (ngModelChange)="obligationId.set($event)" placeholder="UUID khoản phải thu / phải trả..." class="flex-1 px-3 py-2.5 rounded-xl border border-[#bbd2c2] font-mono" />
+              <input type="text" [ngModel]="obligationId()" (ngModelChange)="obligationId.set($event)" placeholder="Nhập mã khoản công nợ" class="flex-1 px-3 py-2.5 rounded-xl border border-[#bbd2c2] font-mono" />
               <button type="button" [disabled]="lookupLoading()" (click)="loadObligationDetail()" class="px-3.5 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] hover:bg-emerald-50 font-bold text-[#08492d] cursor-pointer">
                 {{ lookupLoading() ? 'Đang tìm...' : 'Kiểm tra' }}
               </button>
@@ -38,18 +35,18 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-stone-700 mb-1">Mã quyết định (Decision Ref) *</label>
+            <label class="block font-bold text-stone-700 mb-1">Mã quyết định *</label>
             <input type="text" [ngModel]="decisionRef()" (ngModelChange)="decisionRef.set($event)" placeholder="VD: DISP-2026-001 hoặc DEC-..." class="w-full px-3 py-2.5 rounded-xl border border-[#bbd2c2] font-mono" />
           </div>
           <div>
-            <label class="block font-bold text-stone-700 mb-1">Version hiện tại *</label>
+            <label class="block font-bold text-stone-700 mb-1">Phiên bản hiện tại *</label>
             <input type="number" [ngModel]="version()" (ngModelChange)="version.set(+$event)" class="w-full px-3 py-2.5 rounded-xl border border-[#bbd2c2] font-mono" />
           </div>
           <div>
-            <label class="block font-bold text-stone-700 mb-1">Mã lý do (Reason Code) *</label>
+            <label class="block font-bold text-stone-700 mb-1">Lý do điều chỉnh *</label>
             <select [ngModel]="reasonCode()" (ngModelChange)="reasonCode.set($event)" class="w-full px-3 py-2.5 rounded-xl border border-[#bbd2c2]">
-              @for (rc of reasonCodes; track rc.value) {
-                <option [value]="rc.value">{{ rc.label }}</option>
+              @for (rc of reasonCodes; track rc) {
+                <option [value]="rc">{{ describeDebtAdjustmentReason(rc) }}</option>
               }
             </select>
           </div>
@@ -57,30 +54,30 @@
             <label class="block font-bold text-stone-700 mb-1">Bên chịu trách nhiệm *</label>
             <select [ngModel]="responsibility()" (ngModelChange)="responsibility.set($event)" class="w-full px-3 py-2.5 rounded-xl border border-[#bbd2c2] font-semibold">
               @for (resp of responsibilities; track resp) {
-                <option [value]="resp">{{ resp }}</option>
+                <option [value]="resp">{{ financeLabel(resp) }}</option>
               }
             </select>
           </div>
           <div>
-            <label class="block font-bold text-stone-700 mb-1">Số tiền điều chỉnh có dấu (VNĐ) *</label>
+            <label class="block font-bold text-stone-700 mb-1">Số tiền điều chỉnh (₫) *</label>
             <input type="number" [ngModel]="signedAmountVnd()" (ngModelChange)="signedAmountVnd.set(+$event)" class="w-full px-3 py-2.5 rounded-xl border border-[#bbd2c2] font-mono" />
             <span class="text-[11px] text-stone-500 mt-0.5 block">Số âm (-): giảm nghĩa vụ nợ • Số dương (+): tăng nghĩa vụ nợ</span>
           </div>
           <div>
-            <label class="block font-bold text-stone-700 mb-1">Hold ID (tuỳ chọn — dùng cho AP Hold)</label>
-            <input type="text" [ngModel]="holdId()" (ngModelChange)="holdId.set($event)" placeholder="UUID của Hold nếu khấu trừ từ Hold" class="w-full px-3 py-2.5 rounded-xl border border-[#bbd2c2] font-mono" />
+            <label class="block font-bold text-stone-700 mb-1">Mã khoản tạm giữ (tùy chọn)</label>
+            <input type="text" [ngModel]="holdId()" (ngModelChange)="holdId.set($event)" placeholder="Nhập mã nếu khấu trừ từ khoản tạm giữ" class="w-full px-3 py-2.5 rounded-xl border border-[#bbd2c2] font-mono" />
           </div>
         </div>
 
         @if (obligationType() === 'AR') {
           <label class="flex items-center gap-2 font-semibold text-stone-700 cursor-pointer">
             <input type="checkbox" [ngModel]="createRefundIfOverpaid()" (ngModelChange)="createRefundIfOverpaid.set($event)" />
-            <span>Tạo đề nghị hoàn tiền nếu sau khi giảm AR phát sinh trả dư (createRefundIfOverpaid)</span>
+            <span>Đề nghị hoàn phần tiền người mua đã trả dư</span>
           </label>
         }
 
         <div>
-          <label class="block font-bold text-stone-700 mb-1">Lý do chi tiết (Audit Log) *</label>
+          <label class="block font-bold text-stone-700 mb-1">Lý do chi tiết *</label>
           <textarea [ngModel]="reason()" (ngModelChange)="reason.set($event)" rows="3" placeholder="Nêu rõ căn cứ, biên bản và lý do điều chỉnh số liệu..." class="w-full p-3 rounded-xl border border-[#bbd2c2]"></textarea>
         </div>
 
@@ -92,7 +89,7 @@
           </div>
         } @else {
           <div class="p-3 rounded-xl bg-stone-100 text-stone-600 font-semibold">
-            Vai trò hiện tại chỉ có quyền xem. Chỉ FIN_ADMIN hoặc SUPER_ADMIN mới được áp dụng điều chỉnh.
+            Tài khoản của bạn có quyền xem công nợ.
           </div>
         }
       </div>
@@ -103,17 +100,17 @@
           <h3 class="text-sm font-extrabold text-[#08492d]">Thông tin khoản công nợ đang chọn</h3>
           @if (loadedObligation(); as ob) {
             <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea] space-y-2">
-              <div class="flex justify-between"><span class="text-stone-500">ID:</span><strong class="font-mono">{{ ob.id }}</strong></div>
-              <div class="flex justify-between"><span class="text-stone-500">Version hiện hành:</span><strong class="font-mono text-[#0d623b]">v{{ ob.version }}</strong></div>
+              <div class="flex justify-between"><span class="text-stone-500">Mã khoản công nợ</span><strong class="font-mono">{{ ob.id }}</strong></div>
+              <div class="flex justify-between"><span class="text-stone-500">Phiên bản hiện tại</span><strong class="font-mono text-[#0d623b]">v{{ ob.version }}</strong></div>
               <div class="flex justify-between"><span class="text-stone-500">Giá trị gốc:</span><strong class="font-mono">{{ ob.originalAmountVnd | price }}</strong></div>
               <div class="flex justify-between"><span class="text-stone-500">Còn phải thu/trả:</span><strong class="font-mono text-[#08492d]">{{ ob.outstandingAmountVnd | price }}</strong></div>
               @if (obligationType() === 'AP') {
-                <div class="flex justify-between"><span class="text-stone-500">Đang tạm giữ (Held):</span><strong class="font-mono text-amber-800">{{ ob.heldAmountVnd | price }}</strong></div>
-                <div class="flex justify-between"><span class="text-stone-500">Sẵn sàng (Available):</span><strong class="font-mono text-emerald-700">{{ ob.availableAmountVnd | price }}</strong></div>
+                <div class="flex justify-between"><span class="text-stone-500">Đang tạm giữ:</span><strong class="font-mono text-amber-800">{{ ob.heldAmountVnd | price }}</strong></div>
+                <div class="flex justify-between"><span class="text-stone-500">Đủ điều kiện chi trả:</span><strong class="font-mono text-emerald-700">{{ ob.availableAmountVnd | price }}</strong></div>
               }
             </div>
           } @else {
-            <p class="text-stone-500">Nhập Obligation ID và nhấn <strong>Kiểm tra</strong> để tự động lấy số liệu và version mới nhất.</p>
+            <p class="text-stone-500">Nhập mã khoản công nợ rồi chọn <strong>Kiểm tra</strong> để xem số dư hiện tại.</p>
           }
         </div>
 
@@ -131,19 +128,19 @@
   @if (confirmOpen()) {
     <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
       <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs">
-        <h3 class="text-base font-extrabold text-[#08492d]">Xác nhận áp dụng điều chỉnh {{ obligationType() }}</h3>
+        <h3 class="text-base font-extrabold text-[#08492d]">Xác nhận điều chỉnh công nợ</h3>
         <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-1.5">
-          <div class="flex justify-between"><span class="text-stone-500">Obligation:</span><strong class="font-mono">{{ obligationType() }} • {{ obligationId() }}</strong></div>
-          <div class="flex justify-between"><span class="text-stone-500">Version:</span><strong class="font-mono">v{{ version() }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Khoản điều chỉnh</span><strong class="font-mono">{{ financeLabel(obligationType()) }} • {{ obligationId() }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Phiên bản</span><strong class="font-mono">v{{ version() }}</strong></div>
           <div class="flex justify-between"><span class="text-stone-500">Số tiền điều chỉnh:</span>
             <strong class="font-mono text-sm" [class.text-emerald-700]="signedAmountVnd() > 0" [class.text-rose-700]="signedAmountVnd() < 0">
               {{ signedAmountVnd() > 0 ? '+' : '' }}{{ signedAmountVnd() | price }}
             </strong>
           </div>
-          <div class="flex justify-between"><span class="text-stone-500">Mã lý do / Trách nhiệm:</span><strong>{{ reasonCode() }} ({{ responsibility() }})</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Lý do và bên chịu trách nhiệm</span><strong>{{ describeDebtAdjustmentReason(reasonCode()) }} · {{ financeLabel(responsibility()) }}</strong></div>
         </div>
         <p class="text-stone-600">
-          Hệ quả: Bút toán điều chỉnh sẽ được ghi trực tiếp vào sổ cái công nợ (Ledger) và không thể xóa, chỉ có thể điều chỉnh bù trừ nếu sai sót.
+          Điều chỉnh sẽ được lưu vào lịch sử công nợ. Nếu có sai sót, hãy lập thêm một điều chỉnh để sửa.
         </p>
         <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
           <button type="button" (click)="confirmOpen.set(false)" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>

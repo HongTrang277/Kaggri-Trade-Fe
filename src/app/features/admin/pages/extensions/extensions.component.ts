@@ -106,7 +106,7 @@ export class AdminExtensionsComponent implements OnInit {
           next: () => {
             this.submitting.set(false);
             this.modalTarget.set(null);
-            this.toast.success('Đã phê duyệt gia hạn nợ cho Buyer.');
+            this.toast.success('Đã phê duyệt gia hạn nợ cho người mua.');
             this.loadList(this.page());
           },
           error: (err) => {

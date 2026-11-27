@@ -112,6 +112,23 @@
             {{ p.description }}
           </p>
         </div>
+          @if (p.publicPaymentPolicy; as policy) {
+            <div class="rounded-xl border border-[#dce9e0] bg-white p-4 text-sm">
+              <h2 class="font-bold text-[#08492d]">Phương thức thanh toán</h2>
+              <ul class="mt-2 space-y-1 text-xs text-stone-700">
+                <li>Trả toàn bộ khi đặt hàng</li>
+                <li>Đặt cọc tối thiểu {{ policy.receiptDepositMinBps / 100 }}%, trả phần còn lại khi nghiệm thu</li>
+                @if (policy.supportedModes.includes('PARTIAL_CREDIT')) {
+                  <li>Mua chịu một phần, kỳ hạn tối đa {{ policy.partialMaxTermDays }} ngày</li>
+                }
+                @if (policy.supportedModes.includes('FULL_CREDIT')) {
+                  <li>Mua chịu toàn bộ tiền hàng, kỳ hạn tối đa {{ policy.fullMaxTermDays }} ngày</li>
+                }
+              </ul>
+              <a routerLink="/buyer/credit/apply" [queryParams]="{ vendorId: p.vendorId, vendorName: p.vendor?.name }"
+                class="mt-2 inline-block text-xs font-bold text-[#0d623b] underline">Đăng ký quyền đặt cọc hoặc mua chịu</a>
+            </div>
+          }
 
         <!-- Tier Price Matrix Box -->
         <div class="bg-white rounded-2xl border border-[#dce9e0] p-5 space-y-4 shadow-xs">
