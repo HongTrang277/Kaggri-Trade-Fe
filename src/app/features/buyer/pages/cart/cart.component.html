@@ -110,13 +110,13 @@
                           {{ item.productName }}
                         </a>
                         <div class="flex items-center gap-2 mt-0.5 flex-wrap">
-                          <span class="text-[11px] text-stone-500 font-mono">MOQ: {{ item.minimumOrderQuantity | numberDot }} {{ item.saleUnit }}</span>
+                          <span class="text-[11px] text-stone-500 font-mono">MOQ: {{ item.minimumOrderQuantity | numberDot }} {{ item.saleUnit | saleUnit }}</span>
                           
                           <!-- Availability Badge -->
                           @switch (item.availability) {
                             @case ('IN_STOCK') {
                               <span class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
-                                Có sẵn (Còn {{ item.availableQuantity | numberDot }} {{ item.saleUnit }})
+                                Có sẵn (Còn {{ item.availableQuantity | numberDot }} {{ item.saleUnit | saleUnit }})
                               </span>
                             }
                             @case ('PREORDER') {
@@ -139,7 +139,7 @@
                       <span class="text-xs font-bold text-[#0d623b]">
                         {{ item.unitPriceVnd | price }}
                       </span>
-                      <span class="text-[11px] text-stone-400 block">/{{ item.saleUnit }}</span>
+                      <span class="text-[11px] text-stone-400 block">/{{ item.saleUnit | saleUnit }}</span>
                     </div>
 
                     <!-- Quantity Stepper -->

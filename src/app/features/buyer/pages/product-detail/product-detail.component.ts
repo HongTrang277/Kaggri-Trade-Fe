@@ -98,13 +98,12 @@ export class ProductDetailComponent {
     this.cartService.addToCart(p, this.orderQty(), this.orderNote());
   }
 
-  // Buy Now: Add to cart and immediately proceed to Checkout
+  // Buy Now: Add/select only this product and proceed to Checkout
   buyNow(): void {
     const p = this.product();
     if (!p) return;
 
-    this.cartService.addToCart(p, this.orderQty(), this.orderNote());
-    this.router.navigate(['/buyer/checkout']);
+    this.cartService.buyNow(p, this.orderQty());
   }
 }
 

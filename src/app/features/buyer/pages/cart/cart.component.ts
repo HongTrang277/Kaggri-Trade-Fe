@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { CartService } from '../../services/cart.service';
 import { PricePipe, NumberDotPipe } from '../../../../shared/pipes/price.pipe';
+import { SaleUnitPipe, formatSaleUnit } from '../../../../shared/pipes/sale-unit.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, PricePipe, NumberDotPipe],
+  imports: [CommonModule, FormsModule, RouterModule, PricePipe, NumberDotPipe, SaleUnitPipe],
   templateUrl: './cart.component.html',
   styleUrl: './cart.component.scss'
 })
@@ -44,13 +45,14 @@ export class CartComponent {
   }
 
   getIssueMessage(issue: string, item: any): string {
+    const unitLabel = formatSaleUnit(item.saleUnit);
     switch (issue) {
       case 'MINIMUM_ORDER_QUANTITY_NOT_MET':
-        return `Chưa đạt số lượng đặt hàng tối thiểu (MOQ: ${item.minimumOrderQuantity} ${item.saleUnit})`;
+        return `Chưa đạt số lượng đặt hàng tối thiểu (MOQ: ${item.minimumOrderQuantity} ${unitLabel})`;
       case 'INSUFFICIENT_STOCK_AND_PREORDER_DISABLED':
-        return `Tồn kho không đủ (chỉ còn ${item.availableQuantity} ${item.saleUnit}) và sản phẩm không hỗ trợ đặt trước`;
+        return `Tồn kho không đủ (chỉ còn ${item.availableQuantity} ${unitLabel}) và sản phẩm không hỗ trợ đặt trước`;
       case 'INVALID_UNIT_PRECISION':
-        return `Số lượng chưa đúng quy cách đơn vị bán (${item.saleUnit} yêu cầu số lượng nguyên hoặc tối đa 3 số thập phân đối với KG)`;
+        return `Số lượng chưa đúng quy cách đơn vị bán (${unitLabel} yêu cầu số lượng nguyên hoặc tối đa 3 số thập phân đối với kg)`;
       case 'VENDOR_NOT_ELIGIBLE':
         return 'Nhà cung cấp hiện chưa đủ điều kiện mở bán';
       case 'PRODUCT_NOT_AVAILABLE':

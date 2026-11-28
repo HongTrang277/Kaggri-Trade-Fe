@@ -332,7 +332,7 @@
                   <th class="py-3 px-3 text-right">Nợ gốc</th>
                   <th class="py-3 px-3 text-right">Tranh chấp</th>
                   <th class="py-3 px-3 text-right">Còn nợ</th>
-                  <th class="py-3 px-3 text-right">Có thể trả</th>
+                  <th class="py-3 px-3 text-right">Đã trả</th>
                   <th class="py-3 px-3">Hạn thanh toán</th>
                   <th class="py-3 px-3 text-center">Trạng thái</th>
                   <th class="py-3 px-3 text-right">Thao tác</th>
@@ -379,7 +379,7 @@
                       {{ ar.outstandingAmountVnd | price }}
                     </td>
                     <td class="py-3.5 px-3 text-right font-mono font-extrabold text-[#0d623b]">
-                      {{ ar.collectableAmountVnd | price }}
+                      {{ ar.paidAmountVnd | price }}
                     </td>
                     <td class="py-3.5 px-3 font-mono text-stone-600 whitespace-nowrap">
                       {{ ar.dueAt | date: 'dd/MM/yyyy' }}

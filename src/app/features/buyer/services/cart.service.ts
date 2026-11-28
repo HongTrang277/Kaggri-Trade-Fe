@@ -126,13 +126,20 @@ export class CartService {
     this.loadCart();
   }
 
-  loadCart(): void {
+  loadCart(selectOnlyItemId?: string | null): void {
     if (!this.auth.isAuthenticated()) return;
     this.isLoading.set(true);
     this.cartApi.getCart().subscribe({
       next: (cart) => {
         this.cart.set(cart);
         this.isLoading.set(false);
+        if (selectOnlyItemId) {
+          const matched = cart.items.find(i => i.id === selectOnlyItemId);
+          if (matched) {
+            this.selectedItemIds.set(new Set([matched.id]));
+            return;
+          }
+        }
         // By default select all valid items
         const validIds = new Set(cart.items.filter(i => i.isValidForCheckout).map(i => i.id));
         this.selectedItemIds.set(validIds);
@@ -142,6 +149,13 @@ export class CartService {
         console.warn('Chưa nạp được giỏ hàng từ BE:', err);
       }
     });
+  }
+
+  selectOnlyItem(itemId: string): void {
+    const matched = this.items().find(i => i.id === itemId);
+    if (matched) {
+      this.selectedItemIds.set(new Set([matched.id]));
+    }
   }
 
   addToCart(productOrId: Product | { id: string; name?: string; unit?: string } | string, quantity = 1, note?: string): void {
@@ -174,6 +188,36 @@ export class CartService {
         this.isLoading.set(false);
         const msg = err.error?.error?.message || err.message || 'Không thể thêm sản phẩm vào giỏ hàng';
         this.notification.error(msg, 'Lỗi thêm giỏ hàng');
+      }
+    });
+  }
+
+  buyNow(productOrId: Product | { id: string; name?: string; unit?: string } | string, quantity = 1): void {
+    if (!this.auth.isAuthenticated()) {
+      this.notification.warning('Vui lòng đăng nhập tài khoản Người mua (Buyer) để mua sản phẩm.', 'Chưa đăng nhập');
+      this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
+      return;
+    }
+
+    const productId = typeof productOrId === 'string' ? productOrId : productOrId.id;
+
+    this.isLoading.set(true);
+    this.cartApi.addItem({ productId, quantity }).subscribe({
+      next: (updatedCart) => {
+        this.cart.set(updatedCart);
+        this.isLoading.set(false);
+        const item = updatedCart.items.find(i => i.productId === productId);
+        if (item) {
+          this.selectedItemIds.set(new Set([item.id]));
+          this.router.navigate(['/buyer/checkout'], { queryParams: { buyNowItemId: item.id } });
+          return;
+        }
+        this.router.navigate(['/buyer/checkout']);
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        const msg = err.error?.error?.message || err.message || 'Không thể mua ngay sản phẩm';
+        this.notification.error(msg, 'Lỗi mua ngay');
       }
     });
   }

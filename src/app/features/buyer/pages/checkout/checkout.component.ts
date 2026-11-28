@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CartService } from '../../services/cart.service';
 import { BuyerDataService } from '../../services/buyer-data.service';
 import { CheckoutApiService } from '../../../../core/services/checkout-api.service';
@@ -16,6 +16,7 @@ import {
 } from '../../../../shared/models/debt.model';
 import { BuyerOrder, CreateOrderPayload, ParentOrder, PaymentMethod, PaymentMethodId } from '../../../../shared/models/order.model';
 import { NumberDotPipe, PricePipe } from '../../../../shared/pipes/price.pipe';
+import { SaleUnitPipe } from '../../../../shared/pipes/sale-unit.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 import {
   PAYMENT_MODE_LABELS,
@@ -32,7 +33,7 @@ interface PaymentSelection {
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, PricePipe, NumberDotPipe],
+  imports: [CommonModule, FormsModule, RouterModule, PricePipe, NumberDotPipe, SaleUnitPipe],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss',
 })
@@ -44,6 +45,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   readonly paymentService = inject(PaymentService);
   private readonly orderService = inject(OrderService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly notification = inject(ToastService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
@@ -121,8 +123,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.paymentMethods.set(methods);
     });
 
+    const buyNowItemId = this.route.snapshot.queryParamMap.get('buyNowItemId');
     if (this.cartService.items().length === 0) {
-      this.cartService.loadCart();
+      this.cartService.loadCart(buyNowItemId);
+    } else if (buyNowItemId) {
+      this.cartService.selectOnlyItem(buyNowItemId);
     } else if (this.cartService.selectedItemIds().size === 0) {
       this.cartService.selectValidItems();
     }

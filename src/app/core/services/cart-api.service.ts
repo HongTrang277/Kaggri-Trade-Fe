@@ -17,6 +17,23 @@ import {
 export class CartApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/cart`;
+  private readonly apiOrigin = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+
+  private resolveImageUrl(url: string | null): string | null {
+    if (!url) return null;
+    if (/^https?:\/\//i.test(url) || url.startsWith('//')) return url;
+    return `${this.apiOrigin}${url.startsWith('/') ? '' : '/'}${url}`;
+  }
+
+  private normalizeCart(cart: Cart): Cart {
+    return {
+      ...cart,
+      items: (cart.items || []).map(item => ({
+        ...item,
+        mainImageUrl: this.resolveImageUrl(item.mainImageUrl),
+      })),
+    };
+  }
 
   /**
    * Xem giỏ hàng hiện tại kèm kiểm tra tính khả dụng, giá và tồn kho
@@ -24,7 +41,7 @@ export class CartApiService {
    */
   getCart(): Observable<Cart> {
     return this.http.get<ApiResponse<Cart>>(this.baseUrl).pipe(
-      map(res => res.data)
+      map(res => this.normalizeCart(res.data))
     );
   }
 
@@ -34,7 +51,7 @@ export class CartApiService {
    */
   addItem(payload: AddToCartPayload): Observable<Cart> {
     return this.http.post<ApiResponse<Cart>>(`${this.baseUrl}/items`, payload).pipe(
-      map(res => res.data)
+      map(res => this.normalizeCart(res.data))
     );
   }
 
@@ -44,7 +61,7 @@ export class CartApiService {
    */
   updateItem(itemId: string, payload: UpdateCartItemPayload): Observable<Cart> {
     return this.http.patch<ApiResponse<Cart>>(`${this.baseUrl}/items/${itemId}`, payload).pipe(
-      map(res => res.data)
+      map(res => this.normalizeCart(res.data))
     );
   }
 
@@ -54,7 +71,7 @@ export class CartApiService {
    */
   removeItem(itemId: string): Observable<Cart> {
     return this.http.delete<ApiResponse<Cart>>(`${this.baseUrl}/items/${itemId}`).pipe(
-      map(res => res.data)
+      map(res => this.normalizeCart(res.data))
     );
   }
 
@@ -64,7 +81,7 @@ export class CartApiService {
    */
   clearCart(): Observable<Cart> {
     return this.http.delete<ApiResponse<Cart>>(this.baseUrl).pipe(
-      map(res => res.data)
+      map(res => this.normalizeCart(res.data))
     );
   }
 
@@ -74,7 +91,7 @@ export class CartApiService {
    */
   bulkUpdateItems(payload: BulkUpdateCartItemsPayload): Observable<Cart> {
     return this.http.patch<ApiResponse<Cart>>(`${this.baseUrl}/items`, payload).pipe(
-      map(res => res.data)
+      map(res => this.normalizeCart(res.data))
     );
   }
 
@@ -84,7 +101,7 @@ export class CartApiService {
    */
   bulkDeleteItems(payload: BulkDeleteCartItemsPayload): Observable<Cart> {
     return this.http.post<ApiResponse<Cart>>(`${this.baseUrl}/items/bulk-delete`, payload).pipe(
-      map(res => res.data)
+      map(res => this.normalizeCart(res.data))
     );
   }
 }

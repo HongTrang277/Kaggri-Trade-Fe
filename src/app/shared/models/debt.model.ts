@@ -209,6 +209,7 @@ export interface ReceivableItem {
   policyVersionId: string;
   paymentMode: DebtPaymentMode;
   originalAmountVnd: number;
+  paidAmountVnd: number;
   outstandingAmountVnd: number;
   disputedAmountVnd: number;
   collectableAmountVnd: number;
@@ -365,6 +366,7 @@ export interface PayableItem {
   basisType: string;
   basisAmountVnd: number;
   originalAmountVnd: number;
+  paidAmountVnd: number;
   outstandingAmountVnd: number;
   pendingAmountVnd: number;
   heldAmountVnd: number;
