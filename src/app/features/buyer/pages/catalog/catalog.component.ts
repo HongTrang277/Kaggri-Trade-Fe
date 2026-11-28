@@ -1,7 +1,7 @@
-import { Component, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, PLATFORM_ID, inject, signal, computed } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { BuyerDataService } from '../../services/buyer-data.service';
 import { Product, VendorSummary } from '../../../../shared/models/product.model';
 import { ProductCardComponent } from '../../components/product-card/product-card.component';
@@ -27,6 +27,8 @@ import { BuyerStorySectionComponent } from '../../components/story-section/story
 export class CatalogComponent {
   private readonly buyerData = inject(BuyerDataService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   products = signal<Product[]>([]);
   vendors = signal<VendorSummary[]>([]);
@@ -65,15 +67,12 @@ export class CatalogComponent {
       list = list.filter(p => p.vendor?.certification?.toLowerCase().includes(cert));
     }
 
-    // Search query filter
+    // Search query filter (strictly by product name, matching word start so "hoa" doesn't match "khoai")
     const kw = this.searchKeyword().toLowerCase().trim();
     if (kw) {
-      list = list.filter(p =>
-        p.name.toLowerCase().includes(kw) ||
-        p.sku.toLowerCase().includes(kw) ||
-        (p.vendor?.name?.toLowerCase().includes(kw)) ||
-        (p.origin?.toLowerCase().includes(kw))
-      );
+      const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const wordStartRegex = new RegExp(`(?:^|[\\s(\\[/,\\-])${escaped}`, 'i');
+      list = list.filter(p => wordStartRegex.test(p.name));
     }
 
     // Sorting
@@ -89,21 +88,22 @@ export class CatalogComponent {
   });
 
   constructor() {
+    this.loadMetaData();
+
     this.route.queryParams.subscribe(params => {
-      if (params['q']) {
-        this.searchKeyword.set(params['q']);
-      }
+      const q = (params['q'] || '').trim();
+      this.searchKeyword.set(q);
       if (params['vendor']) {
         this.selectedVendorId.set(params['vendor']);
       }
+      this.loadProducts(q);
+      if (q && this.isBrowser) {
+        setTimeout(() => this.scrollToProducts(), 100);
+      }
     });
-
-    this.loadData();
   }
 
-  private loadData(): void {
-    this.isLoading.set(true);
-
+  private loadMetaData(): void {
     this.buyerData.getCategories().subscribe({
       next: (cats) => {
         const catNames = ['Tất cả', ...cats.map(c => c.name)];
@@ -113,8 +113,11 @@ export class CatalogComponent {
     });
 
     this.buyerData.getVendors().subscribe(v => this.vendors.set(v));
+  }
 
-    this.buyerData.getProducts().subscribe({
+  private loadProducts(search?: string): void {
+    this.isLoading.set(true);
+    this.buyerData.getProducts({ limit: 100, ...(search ? { search } : {}) }).subscribe({
       next: (p) => {
         this.products.set(p);
         this.isLoading.set(false);
@@ -131,6 +134,11 @@ export class CatalogComponent {
     this.selectedCert.set('all');
     this.searchKeyword.set('');
     this.sortBy.set('default');
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: null, vendor: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   scrollToProducts(): void {

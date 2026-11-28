@@ -43,10 +43,8 @@ export class StorefrontLayoutComponent {
 
   onSearch(): void {
     const q = this.searchKeyword().trim();
-    if (q) {
-      this.router.navigate(['/buyer/catalog'], { queryParams: { q } });
-      this.isMobileMenuOpen.set(false);
-    }
+    this.router.navigate(['/buyer/catalog'], q ? { queryParams: { q } } : {});
+    this.isMobileMenuOpen.set(false);
   }
 
   onLogout(): void {
