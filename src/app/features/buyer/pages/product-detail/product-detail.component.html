@@ -81,15 +81,6 @@
         <!-- Thumbnails Gallery -->
         @if (p.images.length > 0) {
           <div class="grid grid-cols-4 gap-2.5">
-            <button
-              type="button"
-              (click)="selectedImage.set(p.featuredImage)"
-              [class.ring-2]="selectedImage() === p.featuredImage"
-              [class.ring-emerald-600]="selectedImage() === p.featuredImage"
-              class="aspect-square rounded-xl overflow-hidden border border-[#bbd2c2] bg-white cursor-pointer hover:opacity-90 transition-all focus:outline-none"
-            >
-              <img [src]="p.featuredImage" alt="Ảnh chính" class="w-full h-full object-cover" />
-            </button>
             @for (img of p.images; track img.id) {
               <button
                 type="button"
