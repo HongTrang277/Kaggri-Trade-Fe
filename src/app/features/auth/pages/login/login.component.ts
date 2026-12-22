@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { AuthFeatureService } from '../../services/auth-feature.service';
 import { LoginFormState } from '../../models/auth.model';
@@ -15,7 +15,6 @@ import { ToastService } from '../../../../shared/components/toast/toast.service'
   styleUrl: './login.component.scss'
 })
 export class LoginComponent {
-  private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly authFeatureService = inject(AuthFeatureService);
@@ -60,9 +59,16 @@ export class LoginComponent {
 
         // Chuyển hướng theo vai trò được trả về từ cơ sở dữ liệu
         const returnUrl = this.route.snapshot.queryParams['returnUrl'];
-        const destination = returnUrl || this.authService.getRedirectUrlForRole(session.user.role);
-
-        this.router.navigateByUrl(destination);
+        const fallback = this.authService.getRedirectUrlForRole(session.user.role);
+        // Start the new account with fresh service state and keep redirects on this website.
+        let destination = new URL(fallback, window.location.origin);
+        if (returnUrl) {
+          try {
+            const requested = new URL(returnUrl, window.location.origin);
+            if (requested.origin === window.location.origin) destination = requested;
+          } catch { /* Fall back to the role's home page. */ }
+        }
+        window.location.replace(destination.href);
       },
       error: (err) => {
         this.isLoading.set(false);

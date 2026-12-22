@@ -32,8 +32,8 @@ export class VendorLayoutComponent {
     this.isMobileSidebarOpen.set(false);
   }
 
-  onLogout(): void {
-    this.authService.logout();
+  async onLogout(): Promise<void> {
+    await this.authService.logout();
     this.router.navigate(['/auth/login']);
   }
 }

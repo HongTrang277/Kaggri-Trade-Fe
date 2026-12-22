@@ -1,8 +1,8 @@
-import { Injectable, signal, computed, inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, signal, computed, inject, PLATFORM_ID, DestroyRef } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap, map, catchError, of, throwError } from 'rxjs';
-import { User, BuyerProfile, VendorProfile, AccountStatus } from '../models/user.model';
+import { Observable, map, catchError, of, defer, from, firstValueFrom, switchMap } from 'rxjs';
+import { User } from '../models/user.model';
 import { UserRole, ROLE_DEFINITIONS } from '../models/role.model';
 import { ApiResponse } from '../models/api-response.model';
 import { environment } from '../../../environments/environment';
@@ -31,6 +31,19 @@ export interface AuthSession {
   user: User;
 }
 
+interface SharedAuthSession extends AuthSession {
+  sessionId: string;
+}
+
+interface RefreshedTokens {
+  accessToken: string;
+  refreshToken?: string;
+}
+
+const AUTH_SESSION_KEY = 'kaggri_auth_session';
+const AUTH_REFRESH_LOCK = 'kaggri_auth_refresh';
+const AUTH_STATE_LOCK = 'kaggri_auth_state';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -39,43 +52,71 @@ export class AuthService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
-  // Khóa lưu trữ trong Session Storage
-  private readonly TOKEN_KEY = 'kaggri_access_token';
-  private readonly REFRESH_TOKEN_KEY = 'kaggri_refresh_token';
-  private readonly USER_KEY = 'kaggri_auth_user';
+  private activeSessionId: string | null = null;
 
   // Signals trạng thái người dùng
-  readonly currentUser = signal<User | null>(this.getInitialUser());
+  readonly currentUser = signal<User | null>(null);
   readonly isAuthenticated = computed(() => !!this.currentUser());
   readonly currentRole = computed(() => this.currentUser()?.role ?? null);
 
-  /**
-   * Lấy User ban đầu từ Session Storage khi khởi động ứng dụng
-   */
-  private getInitialUser(): User | null {
+  constructor() {
+    if (!this.isBrowser) return;
+    // Sessions created by older versions were specific to each tab.
+    for (const key of ['kaggri_access_token', 'kaggri_refresh_token', 'kaggri_auth_user']) {
+      sessionStorage.removeItem(key);
+    }
+    window.addEventListener('storage', this.onStorageChange);
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', this.onStorageChange));
+    const session = this.readSession();
+    this.activeSessionId = session?.sessionId ?? null;
+    this.currentUser.set(session?.user ?? null);
+  }
+
+  private readSession(): SharedAuthSession | null {
     if (!this.isBrowser) return null;
     try {
-      const rawUser = sessionStorage.getItem(this.USER_KEY);
-      return rawUser ? JSON.parse(rawUser) : null;
+      const raw = localStorage.getItem(AUTH_SESSION_KEY);
+      const session = raw ? JSON.parse(raw) as SharedAuthSession : null;
+      return session?.sessionId && session.token && session.user?.id ? session : null;
     } catch {
       return null;
     }
   }
 
-  /**
-   * Lấy Access Token từ Session Storage
-   */
+  private readonly onStorageChange = (event: StorageEvent): void => {
+    if (event.storageArea !== localStorage || (event.key !== AUTH_SESSION_KEY && event.key !== null)) return;
+    const session = this.readSession();
+    if ((session?.sessionId ?? null) !== this.activeSessionId) {
+      // Discard all page and service state belonging to the previous account.
+      this.currentUser.set(null);
+      window.location.replace(session ? this.getRedirectUrlForRole(session.user.role) : '/auth/login');
+      return;
+    }
+    this.currentUser.set(session?.user ?? null);
+  };
+
+  getSessionId(): string | null {
+    return this.activeSessionId;
+  }
+
+  isSessionCurrent(sessionId: string | null): boolean {
+    return this.activeSessionId === sessionId && (this.readSession()?.sessionId ?? null) === sessionId;
+  }
+
+  private currentSession(): SharedAuthSession | null {
+    const session = this.readSession();
+    return session?.sessionId === this.activeSessionId ? session : null;
+  }
+
   getToken(): string | null {
-    if (!this.isBrowser) return null;
-    return sessionStorage.getItem(this.TOKEN_KEY);
+    return this.currentSession()?.token ?? null;
   }
 
   /**
-   * Lấy Refresh Token từ Session Storage
+   * Lấy Refresh Token của phiên dùng chung.
    */
   getRefreshToken(): string | null {
-    if (!this.isBrowser) return null;
-    return sessionStorage.getItem(this.REFRESH_TOKEN_KEY);
+    return this.currentSession()?.refreshToken ?? null;
   }
 
   /**
@@ -90,10 +131,10 @@ export class AuthService {
       }
     ).pipe(
       map(res => this.mapAuthResponse(res)),
-      tap(session => {
-        this.saveSession(session);
-        this.getMyProfile().pipe(catchError(() => of(null))).subscribe();
-      })
+      switchMap(session => from(this.saveSession(session)).pipe(
+        switchMap(() => this.getMyProfile().pipe(catchError(() => of(null)))),
+        map(user => ({ ...session, user: user ?? session.user }))
+      ))
     );
   }
 
@@ -125,41 +166,64 @@ export class AuthService {
     );
   }
 
-  /**
-   * Cấp lại Access Token mới bằng Refresh Token trong Session Storage
-   */
-  refreshToken(): Observable<{ accessToken: string; refreshToken?: string }> {
-    const refreshToken = this.getRefreshToken();
-    if (!refreshToken) {
-      return throwError(() => new Error('Không có refresh token khả dụng'));
-    }
+  refreshToken(failedToken = this.getToken(), sessionId = this.getSessionId()): Observable<RefreshedTokens> {
+    return defer(() => from(this.refreshSharedSession(failedToken, sessionId)));
+  }
 
-    return this.http.post<ApiResponse<any>>(
-      `${environment.apiUrl}/auth/refresh`,
-      { refreshToken }
-    ).pipe(
-      map(res => res.data || res),
-      tap(res => {
-        if (res?.accessToken) {
-          this.saveAccessToken(res.accessToken, res.refreshToken);
+  private async refreshSharedSession(failedToken: string | null, sessionId: string | null): Promise<RefreshedTokens> {
+    const refresh = async (): Promise<RefreshedTokens> => {
+      const session = this.currentSession();
+      if (!session || session.sessionId !== sessionId || !session.refreshToken) {
+        throw new Error('Phiên đăng nhập đã thay đổi');
+      }
+      // Another tab may have already rotated the refresh token while we waited.
+      if (failedToken && session.token !== failedToken) {
+        return { accessToken: session.token, refreshToken: session.refreshToken };
+      }
+      let tokens: RefreshedTokens;
+      try {
+        tokens = await firstValueFrom(this.http.post<ApiResponse<RefreshedTokens>>(
+          `${environment.apiUrl}/auth/refresh`, { refreshToken: session.refreshToken }
+        ).pipe(map(res => res.data || res as unknown as RefreshedTokens)));
+      } catch (error) {
+        // Browsers without Web Locks can race a refresh from another tab.
+        // Allow the winning refresh to publish its new tokens before failing.
+        if (!navigator.locks && (error as { status?: number })?.status === 401) {
+          for (let attempt = 0; attempt < 10; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const latest = this.currentSession();
+            if (!latest || latest.sessionId !== sessionId) break;
+            if (latest.token !== session.token) return { accessToken: latest.token, refreshToken: latest.refreshToken };
+          }
         }
-      })
-    );
+        throw error;
+      }
+      return this.withStateLock(() => {
+        const latest = this.currentSession();
+        if (!latest || latest.sessionId !== sessionId) {
+          this.revokeSession(tokens.accessToken);
+          throw new Error('Phiên đăng nhập đã thay đổi');
+        }
+        if (latest.token !== session.token) {
+          return { accessToken: latest.token, refreshToken: latest.refreshToken };
+        }
+        this.writeSession({ ...latest, token: tokens.accessToken, refreshToken: tokens.refreshToken ?? latest.refreshToken });
+        return tokens;
+      });
+    };
+    return this.isBrowser && navigator.locks ? navigator.locks.request(AUTH_REFRESH_LOCK, refresh) : refresh();
   }
 
   /**
    * Lấy thông tin tài khoản hiện tại từ BE GET /auth/me
    */
   getMe(): Observable<User> {
+    const sessionId = this.getSessionId();
     return this.http.get<ApiResponse<any>>(`${environment.apiUrl}/auth/me`).pipe(
-      map(res => {
+      switchMap(res => {
         const raw = res.data || res;
         const user = this.mapUser(raw);
-        this.currentUser.set(user);
-        if (this.isBrowser) {
-          sessionStorage.setItem(this.USER_KEY, JSON.stringify(user));
-        }
-        return user;
+        return from(this.updateSessionUser(user, sessionId)).pipe(map(() => user));
       })
     );
   }
@@ -168,15 +232,12 @@ export class AuthService {
    * Lấy hồ sơ người dùng đầy đủ từ GET /users/me
    */
   getMyProfile(): Observable<User> {
+    const sessionId = this.getSessionId();
     return this.http.get<ApiResponse<any>>(`${environment.apiUrl}/users/me`).pipe(
-      map(res => {
+      switchMap(res => {
         const raw = res.data || res;
         const user = this.mapUser(raw);
-        this.currentUser.set(user);
-        if (this.isBrowser) {
-          sessionStorage.setItem(this.USER_KEY, JSON.stringify(user));
-        }
-        return user;
+        return from(this.updateSessionUser(user, sessionId)).pipe(map(() => user));
       })
     );
   }
@@ -190,64 +251,71 @@ export class AuthService {
     buyerProfile?: { companyName?: string | null; taxCode?: string | null };
     vendorProfile?: { displayName?: string | null };
   }): Observable<User> {
+    const sessionId = this.getSessionId();
     return this.http.patch<ApiResponse<any>>(`${environment.apiUrl}/users/me`, dto).pipe(
-      map(res => {
+      switchMap(res => {
         const raw = res.data || res;
         const user = this.mapUser(raw);
-        this.currentUser.set(user);
-        if (this.isBrowser) {
-          sessionStorage.setItem(this.USER_KEY, JSON.stringify(user));
-        }
-        return user;
+        return from(this.updateSessionUser(user, sessionId)).pipe(map(() => user));
       })
     );
   }
 
-  /**
-   * Đăng xuất: gọi Backend thu hồi token và xoá Session Storage
-   */
-  logout(): void {
-    if (this.isBrowser) {
-      this.http.post(`${environment.apiUrl}/auth/logout`, {}).pipe(
-        catchError(() => of(null))
-      ).subscribe();
-    }
-    this.clearSession();
+  async logout(): Promise<void> {
+    const sessionId = this.getSessionId();
+    const previous = await this.withStateLock(() => this.removeSession(sessionId));
+    if (previous?.token) this.revokeSession(previous.token);
   }
 
-  clearSession(): void {
-    if (this.isBrowser) {
-      sessionStorage.removeItem(this.TOKEN_KEY);
-      sessionStorage.removeItem(this.REFRESH_TOKEN_KEY);
-      sessionStorage.removeItem(this.USER_KEY);
-    }
+  private revokeSession(token: string): void {
+    this.http.post(`${environment.apiUrl}/auth/logout`, {}, {
+      headers: { Authorization: `Bearer ${token}` }, keepalive: true,
+    }).pipe(catchError(() => of(null))).subscribe();
+  }
+
+  clearSession(sessionId = this.getSessionId()): Promise<boolean> {
+    return this.withStateLock(() => this.removeSession(sessionId) !== undefined);
+  }
+
+  private removeSession(sessionId: string | null): SharedAuthSession | null | undefined {
+    if (!this.isSessionCurrent(sessionId)) return undefined;
+    const previous = this.currentSession();
+    if (this.isBrowser) localStorage.removeItem(AUTH_SESSION_KEY);
+    this.activeSessionId = null;
     this.currentUser.set(null);
+    return previous;
   }
 
-  /**
-   * Lưu Access Token, Refresh Token và thông tin User vào Session Storage
-   */
-  private saveSession(session: AuthSession): void {
+  private async saveSession(session: AuthSession): Promise<void> {
     if (!this.isBrowser) return;
+    const sessionId = Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join('-');
+    const previous = await this.withStateLock(() => {
+      const prior = this.readSession();
+      this.writeSession({ ...session, sessionId });
+      return prior;
+    });
+    if (previous?.token && previous.token !== session.token) this.revokeSession(previous.token);
+  }
 
-    sessionStorage.setItem(this.TOKEN_KEY, session.token);
-    if (session.refreshToken) {
-      sessionStorage.setItem(this.REFRESH_TOKEN_KEY, session.refreshToken);
-    }
-    sessionStorage.setItem(this.USER_KEY, JSON.stringify(session.user));
+  private withStateLock<T>(operation: () => T): Promise<T> {
+    return this.isBrowser && navigator.locks
+      ? navigator.locks.request(AUTH_STATE_LOCK, operation)
+      : Promise.resolve().then(operation);
+  }
 
+  private writeSession(session: SharedAuthSession): void {
+    localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+    this.activeSessionId = session.sessionId;
     this.currentUser.set(session.user);
   }
 
-  /**
-   * Cập nhật Token trong Session Storage (khi Silent Refresh)
-   */
-  saveAccessToken(newToken: string, newRefreshToken?: string): void {
-    if (!this.isBrowser) return;
-    sessionStorage.setItem(this.TOKEN_KEY, newToken);
-    if (newRefreshToken) {
-      sessionStorage.setItem(this.REFRESH_TOKEN_KEY, newRefreshToken);
-    }
+  private updateSessionUser(user: User, sessionId: string | null): Promise<void> {
+    return this.withStateLock(() => {
+      const session = this.currentSession();
+      if (session && session.sessionId === sessionId && session.user.id === user.id) {
+        this.writeSession({ ...session, user });
+      }
+    });
   }
 
   private mapUser(rawUser: any): User {

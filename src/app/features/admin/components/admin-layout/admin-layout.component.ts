@@ -270,8 +270,8 @@ export class AdminLayoutComponent {
     this.roleDropdownOpen.set(false);
   }
 
-  logout(): void {
-    this.session.logout();
+  async logout(): Promise<void> {
+    await this.session.logout();
     this.toast.info('Đã đăng xuất khỏi tài khoản Quản trị viên.', 'Đăng xuất');
     this.router.navigate(['/auth/login']);
   }

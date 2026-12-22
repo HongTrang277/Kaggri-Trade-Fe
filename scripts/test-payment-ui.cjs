@@ -205,14 +205,12 @@ const initial = () => ({
     await page.goto(base + '/auth/login');
     await page.evaluate(
       ({ role, userId }) => {
-        sessionStorage.setItem('kaggri_access_token', 'fixture');
-        sessionStorage.setItem(
-          'kaggri_auth_user',
+        localStorage.setItem(
+          'kaggri_auth_session',
           JSON.stringify({
-            id: userId,
-            role,
-            fullName: 'Kiểm thử thanh toán',
-            email: 'test@example.test',
+            sessionId: `fixture-${role}`,
+            token: 'fixture',
+            user: { id: userId, role, fullName: 'Kiểm thử thanh toán', email: 'test@example.test' },
           }),
         );
       },
