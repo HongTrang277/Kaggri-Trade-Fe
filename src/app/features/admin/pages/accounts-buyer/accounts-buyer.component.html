@@ -5,18 +5,17 @@
   <!-- ============================================================== -->
   @if (!selectedBuyer()) {
     <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+    <div class="kt-page-header">
       <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-            Quản Lý Tài Khoản Người Mua (Buyer)
-          </h1>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-[#08492d] border border-emerald-200">
-            {{ filteredBuyers().length }} Doanh nghiệp / Chuỗi F&B
+        <span class="kt-eyebrow">Quản trị đối tác thu mua</span>
+        <div class="flex flex-wrap items-center gap-2.5 mt-1.5">
+          <h1 class="kt-page-title">Tài khoản doanh nghiệp mua (Buyer)</h1>
+          <span class="kt-badge kt-badge-success">
+            {{ filteredBuyers().length }} Doanh nghiệp
           </span>
         </div>
-        <p class="text-xs text-stone-500 mt-1">
-          Theo dõi hạn mức công nợ, hồ sơ giấy tờ pháp lý và tiến độ đối soát Escrow của chuỗi siêu thị, F&B.
+        <p class="kt-page-subtitle">
+          Theo dõi hạn mức công nợ, hồ sơ giấy tờ pháp lý và tình trạng hoạt động của doanh nghiệp thu mua.
         </p>
       </div>
 

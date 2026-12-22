@@ -1,3 +1,5 @@
+import { catchError, map, of, switchMap } from 'rxjs';
+import { OrderApiService } from '../../../../core/services/order-api.service';
 import { Component, inject, signal, computed, OnInit, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -53,7 +55,7 @@ export class VendorOrdersComponent implements OnInit {
 
   // Modal Ship Order
   shipModalOpen = signal(false);
-  trackingCodeInput = signal('TRK-LD-2026-991');
+  trackingCodeInput = signal('');
 
   // Pending count for quick action banner
   readonly pendingCount = computed(() => 
@@ -101,8 +103,10 @@ export class VendorOrdersComponent implements OnInit {
       paymentId: '',
       createdAt: ord.createdAt,
       totalAmount: ord.totalAmount,
-      paymentMethod: 'vietqr',
-      paymentStatus: 'paid',
+      paymentMethod: ord.paymentMode || '',
+      paymentStatus: ord.paymentStatus === 'SUCCEEDED' ? 'paid'
+        : ord.paymentStatus === 'REFUNDED' ? 'refunded'
+        : ord.paymentStatus === 'FAILED' ? 'failed' : 'pending',
       deliveryAddress: {
         companyName: ord.buyerCompany,
         recipientName: ord.buyerName,
@@ -115,8 +119,8 @@ export class VendorOrdersComponent implements OnInit {
       subOrders: [
         {
           id: ord.id,
-          vendorId: 'VND-001',
-          vendorName: 'Trang trại Nông sản Kaggri',
+          vendorId: ord.vendorId || '',
+          vendorName: ord.vendorName || 'Cửa hàng của bạn',
           vendorShortName: 'Trang trại của bạn',
           vendorAvatarCode: 'TT',
           status: statusMap[ord.status] || 'pending_confirmation',
@@ -134,9 +138,9 @@ export class VendorOrdersComponent implements OnInit {
           subtotal: ord.subtotal,
           shippingFee: ord.shippingFee,
           totalAmount: ord.totalAmount,
-          trackingCode: ord.trackingCode || 'TRK-LD-2026-991',
+          trackingCode: ord.trackingCode || '',
           estimatedDelivery: ord.receivingWindow,
-          deliveredAt: ord.status === 'delivered' ? 'Hôm nay' : undefined,
+
           rejectionReason: ord.rejectionReason ?? undefined,
           notes: ord.deliveryNotes
         }
@@ -144,20 +148,27 @@ export class VendorOrdersComponent implements OnInit {
     };
   });
 
+  private readonly api = inject(OrderApiService);
+
   ngOnInit(): void {
     // Tải đơn hàng thật từ Backend (Module 5)
     if (isPlatformBrowser(this.platformId)) {
       this.vendorData.fetchOrdersFromBackend();
     }
 
-    this.route.queryParams.subscribe(params => {
-      const id = params['id'];
-      if (id) {
-        const found = this.vendorData.orders().find(o => o.id === id);
-        if (found) {
-          this.selectedOrder.set(found);
-        }
-      }
+    this.route.queryParams.pipe(
+      switchMap(params => {
+        const id = params['id'];
+        if (!id) return of(null);
+        const found = this.vendorData.orders().find(order => order.id === id);
+        return found ? of(found) : this.api.getVendorOrderDetail(id).pipe(
+          map(order => this.vendorData.mapBackendVendorOrder(order)),
+          catchError(() => of(null))
+        );
+      })
+    ).subscribe(order => {
+      this.trackingCodeInput.set('');
+      this.selectedOrder.set(order);
     });
   }
 
@@ -408,7 +419,8 @@ export class VendorOrdersComponent implements OnInit {
       return;
     }
     this.actionLoading.set(true);
-    this.vendorData.shipOrderBackend(orderId, (updated) => {
+    this.vendorData.shipOrderBackend(orderId, this.trackingCodeInput().trim(), (updated) => {
+      if (updated) this.trackingCodeInput.set('');
       this.actionLoading.set(false);
       if (updated) this.selectedOrder.set(updated);
     });

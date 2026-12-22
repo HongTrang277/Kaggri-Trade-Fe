@@ -1,31 +1,35 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+@if (vendorData.ordersError()) {
+  <div role="alert" class="max-w-7xl mx-auto mb-4 kt-alert kt-alert-danger items-center justify-between">
+    <span>Không tải được danh sách đơn hàng từ máy chủ.</span>
+    <button type="button" (click)="vendorData.fetchOrdersFromBackend()" class="kt-btn kt-btn-secondary kt-btn-sm">Thử lại</button>
+  </div>
+} @else if (vendorData.ordersLoading()) {
+  <div role="status" class="max-w-7xl mx-auto mb-4 kt-card bg-white p-6 space-y-3">
+    <div class="h-6 w-48 kt-skeleton"></div>
+    <div class="h-12 kt-skeleton"></div>
+    <div class="h-12 kt-skeleton"></div>
+  </div>
+}
+<div class="max-w-7xl mx-auto space-y-6">
 
   <!-- ============================================================== -->
   <!-- VIEW 1: ORDERS LIST TABLE (Giao diện chuẩn Master-Detail)       -->
   <!-- ============================================================== -->
   @if (!selectedOrder()) {
     <div class="space-y-6 animate-fadeIn">
-      
+
       <!-- Top Page Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="kt-page-header">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-[#0d623b] block mb-1">
-            BÁN HÀNG
-          </span>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
-            Đơn của trang trại
-          </h1>
-          <p class="text-xs text-stone-500 mt-1">
-            Mỗi đơn ở đây chỉ gồm phần hàng thuộc trang trại của bạn.
+          <span class="kt-eyebrow">Vận hành bán hàng</span>
+          <h1 class="kt-page-title mt-1.5">Đơn hàng của trang trại</h1>
+          <p class="kt-page-subtitle">
+            Mỗi đơn con chỉ bao gồm phần nông sản thuộc nhà cung cấp của bạn. Cập nhật tiến độ chuẩn bị và mã vận đơn trực tiếp.
           </p>
         </div>
 
         @if (pendingCount() > 0) {
-          <button
-            type="button"
-            (click)="quickFilterPending()"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold transition-all shadow-xs w-fit cursor-pointer flex-shrink-0"
-          >
+          <button type="button" (click)="quickFilterPending()" class="kt-btn kt-btn-gold">
             <span>Xử lý đơn chờ xác nhận ({{ pendingCount() }})</span>
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
@@ -34,8 +38,8 @@
         }
       </div>
 
-      <!-- Main White Card Container -->
-      <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-6">
+      <!-- Main Card Container -->
+      <div class="kt-card bg-white p-5 sm:p-6 space-y-5">
         
         <!-- Toolbar: Search on left, Filter Tabs on right -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -306,7 +310,7 @@
             </svg>
             <div>
               <strong class="font-bold block">Xe tải lạnh đang vận chuyển</strong>
-              <span class="text-blue-700">Mã vận đơn giao hàng: <strong class="font-mono">{{ ord.trackingCode || 'TRK-LD-2026-991' }}</strong></span>
+              <span class="text-blue-700">Mã vận đơn giao hàng: <strong class="font-mono">{{ ord.trackingCode || 'Chưa có mã' }}</strong></span>
             </div>
           </div>
           <span class="text-[11px] text-blue-600">Dự kiến giao: {{ ord.receivingWindow }}</span>
@@ -544,11 +548,9 @@
               @for (it of ord.items; track it.sku) {
                 <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white transition-colors">
                   <div class="flex items-center gap-3">
-                    <img [src]="it.image" [alt]="it.productName" class="w-14 h-14 rounded-xl object-cover border border-emerald-100 flex-shrink-0" />
                     <div>
                       <strong class="font-bold text-stone-900 block text-sm">{{ it.productName }}</strong>
                       <span class="text-[11px] text-stone-400 font-mono">{{ it.sku }}</span>
-                      <span class="text-[11px] text-stone-500 block mt-0.5">Tiêu chuẩn: VietGAP đóng thùng xuất kho</span>
                     </div>
                   </div>
 

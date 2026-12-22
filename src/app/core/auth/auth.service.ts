@@ -92,6 +92,7 @@ export class AuthService {
       map(res => this.mapAuthResponse(res)),
       tap(session => {
         this.saveSession(session);
+        this.getMyProfile().pipe(catchError(() => of(null))).subscribe();
       })
     );
   }
@@ -262,7 +263,7 @@ export class AuthService {
         rawUser.vendorProfile?.displayName ||
         rawUser.businessName ||
         rawUser.organizationName ||
-        'Doanh nghiệp đối tác',
+        undefined,
       isVerified: rawUser.accountStatus === 'ACTIVE' || rawUser.vendorProfile?.approvalStatus === 'APPROVED',
       avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=0d623b&color=ffffff&bold=true`
     };

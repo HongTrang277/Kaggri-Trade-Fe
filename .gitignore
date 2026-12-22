@@ -39,6 +39,10 @@ testem.log
 /typings
 __screenshots__/
 
+# Local development evidence
+/.local-run/
+/test-results/
+
 # System files
 .DS_Store
 Thumbs.db

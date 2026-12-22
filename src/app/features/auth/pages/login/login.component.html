@@ -1,211 +1,230 @@
-<div
-  class="min-h-screen bg-[#fbfaf6] text-[#19392d] flex flex-col font-sans selection:bg-emerald-200 selection:text-emerald-950">
-  <!-- Top Navigation Header -->
-  <header class="h-20 bg-white/90 backdrop-blur-md border-b border-[#edf1ea] sticky top-0 z-40 transition-all">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
-      <!-- Brand Logo -->
-      <a routerLink="/"
-        class="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded-xl p-1">
-        <div
-          class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0d623b] to-[#08492d] text-emerald-100 flex items-center justify-center shadow-md shadow-emerald-900/10 group-hover:scale-105 transition-transform">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<div class="login-stage isolate min-h-screen relative overflow-hidden flex flex-col font-sans bg-[#062819]">
+
+  <!-- Full-bleed Highland Greenhouse Background + Atmospheric Forest Overlay -->
+  <div class="fixed inset-0 z-0 overflow-hidden bg-[#062819] pointer-events-none">
+    <img
+      src="/img/login-bg-highland.jpg"
+      alt=""
+      aria-hidden="true"
+      (error)="$any($event.target).src = '/img/landing-hero-farm.jpg'"
+      class="login-bg-photo w-full h-full object-cover object-center"
+    />
+    <!-- Left-to-right forest green atmospheric vignette for crisp contrast -->
+    <div class="absolute inset-0 login-overlay-main"></div>
+    <!-- Subtle warm golden morning light glow -->
+    <div class="absolute inset-0 login-overlay-sun"></div>
+  </div>
+
+  <!-- Floating Glass Top Navigation Bar -->
+  <header class="relative z-30 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+    <div class="login-glass-nav rounded-[16px] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a routerLink="/" class="flex items-center gap-3 group shrink-0">
+        <div class="w-9 h-9 rounded-[10px] bg-[#0d5a37]/80 border border-[#deb04e]/35 text-[#deb04e] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M12 22v-9m0 0a5 5 0 015-5h2a7 7 0 01-7 7m0-2a5 5 0 00-5-5H5a7 7 0 007 7" />
           </svg>
         </div>
-        <div class="flex flex-col">
-          <span
-            class="text-xl font-extrabold text-[#08492d] tracking-tight leading-tight group-hover:text-emerald-700 transition-colors">
-            Kaggri-Trade
-          </span>
-          <span class="text-[11px] font-bold text-[#789285] uppercase tracking-widest">
-            Sàn Nông Sản B2B Từ Trang Trại
-          </span>
-        </div>
+        <span class="text-[17px] font-extrabold tracking-tight text-white">Kaggri Trade</span>
       </a>
 
-      <!-- Quick Back to Home Link -->
-      <div class="flex items-center gap-4">
-        <a routerLink="/"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-[#08492d] hover:bg-emerald-50 border border-[#bbd2c2]/60 hover:border-emerald-600 transition-all">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
+      <nav aria-label="Điều hướng nhanh" class="flex items-center gap-5 sm:gap-7 text-[13px] font-bold">
+        <a routerLink="/" class="text-white lg:text-[#0a3c26] hover:text-[#deb04e] lg:hover:text-[#0d5a37] transition-colors py-1 relative nav-link-underline">
           Trang chủ
         </a>
-      </div>
+        <a routerLink="/buyer/catalog" class="text-white/90 lg:text-[#14261d] hover:text-white lg:hover:text-[#0d5a37] transition-colors py-1">
+          Xem bảng giá
+        </a>
+        <a routerLink="/auth/register" class="hidden sm:inline-flex px-3.5 py-1.5 rounded-[9px] bg-[#0a3c26] hover:bg-[#0d5a37] text-white text-xs font-bold transition-colors shadow-xs">
+          Đăng ký
+        </a>
+      </nav>
     </div>
   </header>
 
-  <!-- Main Container: Centered Login Form -->
-  <main class="flex-1 flex items-center justify-center py-10 px-4 sm:px-6 lg:py-16">
-    <div class="w-full max-w-md sm:max-w-lg mx-auto">
-      <div
-        class="bg-white border border-[#dce9e0] rounded-3xl py-12 sm:py-16 px-8 sm:px-12 shadow-xl shadow-emerald-950/5 relative">
+  <!-- Main Asymmetric Stage -->
+  <main class="relative z-20 flex-1 flex items-center py-8 sm:py-12 lg:py-14">
+    <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
 
-        <!-- Card Header -->
-        <div class="mb-9 sm:mb-11 text-center">
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
-            Đăng nhập
+        <!-- Left Atmospheric Brand Column (7 cols) -->
+        <div class="hidden lg:block lg:col-span-7 space-y-8 pr-4 animate-slideUp">
+          <h1 class="text-[42px] xl:text-[50px] font-extrabold text-white leading-[1.12] tracking-[-0.025em] drop-shadow-[0_2px_18px_rgba(0,0,0,0.28)] max-w-xl">
+            Kết nối nông sản sỉ từ vùng trồng đến doanh nghiệp
           </h1>
-        </div>
 
-        <!-- Error Alert Banner -->
-        @if (errorMessage()) {
-        <div
-          class="mb-7 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3 animate-fadeIn">
-          <svg class="w-5 h-5 text-rose-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-          <div class="text-left">
-            <p class="font-bold">Đăng nhập không thành công</p>
-            <p class="text-xs text-rose-700 mt-0.5">{{ errorMessage() }}</p>
+          <!-- 3 Dark Frosted Glass Feature Cards -->
+          <div class="space-y-3.5 max-w-[520px]">
+            <div class="login-feature-card rounded-[14px] p-4 sm:px-5 flex items-center gap-4">
+              <span class="text-2xl font-extrabold font-mono text-[#deb04e] leading-none shrink-0 w-9">01</span>
+              <div class="min-w-0">
+                <strong class="block text-[14.5px] font-bold text-white leading-snug">Bảng giá sỉ minh bạch</strong>
+                <p class="text-xs text-[#d3e4da] mt-0.5 leading-relaxed">
+                  So sánh trực tiếp đơn giá, MOQ và tồn kho khả dụng từ các nhà cung cấp trên sàn.
+                </p>
+              </div>
+            </div>
+
+            <div class="login-feature-card rounded-[14px] p-4 sm:px-5 flex items-center gap-4">
+              <span class="text-2xl font-extrabold font-mono text-[#deb04e] leading-none shrink-0 w-9">02</span>
+              <div class="min-w-0">
+                <strong class="block text-[14.5px] font-bold text-white leading-snug">Đặt hàng đa nhà cung cấp</strong>
+                <p class="text-xs text-[#d3e4da] mt-0.5 leading-relaxed">
+                  Tự động tách đơn con theo từng nhà vườn, báo giá phí giao và theo dõi tiến độ từng chặng.
+                </p>
+              </div>
+            </div>
+
+            <div class="login-feature-card rounded-[14px] p-4 sm:px-5 flex items-center gap-4">
+              <span class="text-2xl font-extrabold font-mono text-[#deb04e] leading-none shrink-0 w-9">03</span>
+              <div class="min-w-0">
+                <strong class="block text-[14.5px] font-bold text-white leading-snug">Thanh toán & công nợ linh hoạt</strong>
+                <p class="text-xs text-[#d3e4da] mt-0.5 leading-relaxed">
+                  Hỗ trợ thanh toán toàn bộ, đặt cọc nghiệm thu, hạn mức mua chịu và đối soát sao kê tập trung.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
-        }
 
-        <!-- Form Area -->
-        <form (ngSubmit)="onSubmit()" class="space-y-7" novalidate>
+        <!-- Right Floating Frosted Glass Login Card (5 cols) -->
+        <div class="lg:col-span-5 w-full max-w-[460px] mx-auto lg:ml-auto lg:mr-0 animate-scaleUp">
+          <div class="login-glass-card rounded-[22px] p-7 sm:p-9 space-y-6">
 
-          <!-- Email Input -->
-          <div class="space-y-2 text-left">
-            <label for="email" class="block text-xs font-bold uppercase tracking-wider text-emerald-950/70">
-              Email đăng nhập <span class="text-rose-500">*</span>
-            </label>
-            <div class="relative">
-              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-700/60">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
-                </svg>
-              </div>
-              <input id="email" name="email" type="email" [(ngModel)]="formState.email" autocomplete="email"
-                placeholder="name@example.com" [class.border-rose-400]="errors.email"
-                [class.focus:ring-rose-400]="errors.email"
-                class="w-full pl-11 pr-4 py-4 rounded-xl border border-[#bbd2c2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-600 transition-all placeholder:text-stone-400" />
+            <!-- Card Title -->
+            <div class="text-center space-y-1.5">
+              <h2 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a3c26]">
+                Đăng nhập <span class="text-[#b58122]">Kaggri Trade</span>
+              </h2>
+              <p class="text-xs sm:text-[13px] text-[#496055] font-medium">
+                Hệ thống giao dịch nông sản B2B
+              </p>
             </div>
-            @if (errors.email) {
-            <p class="text-xs text-rose-600 font-medium mt-1.5 flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              <span>{{ errors.email }}</span>
-            </p>
+
+            <!-- Error Alert -->
+            @if (errorMessage()) {
+              <div class="kt-alert kt-alert-danger animate-fadeIn" role="alert">
+                <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <div>
+                  <p class="font-bold">Đăng nhập không thành công</p>
+                  <p class="text-xs mt-0.5">{{ errorMessage() }}</p>
+                </div>
+              </div>
             }
-          </div>
 
-          <!-- Password Input -->
-          <div class="space-y-2 text-left">
-            <div class="flex items-center justify-between">
-              <label for="password" class="block text-xs font-bold uppercase tracking-wider text-emerald-950/70">
-                Mật khẩu <span class="text-rose-500">*</span>
-              </label>
-              <a routerLink="/auth/forgot-password"
-                class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 hover:underline">
-                Quên mật khẩu?
-              </a>
-            </div>
-            <div class="relative">
-              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-700/60">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
+            <!-- Login Form -->
+            <form (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+
+              <!-- Email -->
+              <div>
+                <label for="email" class="kt-label">Email <span class="text-[#b42336]">*</span></label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#5c7368]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                  </span>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    [(ngModel)]="formState.email"
+                    autocomplete="email"
+                    placeholder="Nhập email của bạn"
+                    [class.!border-[#b42336]]="errors.email"
+                    class="kt-input pl-10 pr-4 py-3 text-sm bg-white/95"
+                  />
+                </div>
+                @if (errors.email) {
+                  <p class="text-xs text-[#b42336] font-semibold mt-1.5">{{ errors.email }}</p>
+                }
               </div>
-              <input id="password" name="password" [type]="showPassword() ? 'text' : 'password'"
-                [(ngModel)]="formState.password" autocomplete="current-password" placeholder="Nhập mật khẩu của bạn"
-                [class.border-rose-400]="errors.password" [class.focus:ring-rose-400]="errors.password"
-                class="w-full pl-11 pr-12 py-4 rounded-xl border border-[#bbd2c2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-600 transition-all placeholder:text-stone-400" />
-              <button type="button" (click)="togglePasswordVisibility()"
-                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-emerald-800 transition-colors focus:outline-none cursor-pointer"
-                [attr.aria-label]="showPassword() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'">
-                @if (showPassword()) {
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                </svg>
+
+              <!-- Password -->
+              <div>
+                <label for="password" class="kt-label">Mật khẩu <span class="text-[#b42336]">*</span></label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#5c7368]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                  </span>
+                  <input
+                    id="password"
+                    name="password"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    [(ngModel)]="formState.password"
+                    autocomplete="current-password"
+                    placeholder="Nhập mật khẩu của bạn"
+                    [class.!border-[#b42336]]="errors.password"
+                    class="kt-input pl-10 pr-11 py-3 text-sm bg-white/95"
+                  />
+                  <button
+                    type="button"
+                    (click)="togglePasswordVisibility()"
+                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#5c7368] hover:text-[#0a3c26] cursor-pointer"
+                    [attr.aria-label]="showPassword() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                  >
+                    @if (showPassword()) {
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                          d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                      </svg>
+                    } @else {
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    }
+                  </button>
+                </div>
+                @if (errors.password) {
+                  <p class="text-xs text-[#b42336] font-semibold mt-1.5">{{ errors.password }}</p>
+                }
+              </div>
+
+              <!-- Remember Me -->
+              <div class="flex items-center justify-between text-xs pt-0.5">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" name="rememberMe" [(ngModel)]="formState.rememberMe" class="w-4 h-4 rounded accent-[#0d5a37]" />
+                  <span class="text-[#334a3f] font-medium">Ghi nhớ đăng nhập</span>
+                </label>
+              </div>
+
+              <!-- Glowing Forest Submit Button -->
+              <button type="submit" [disabled]="isLoading()" class="login-submit-btn w-full py-3.5 px-6 rounded-[11px] font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
+                @if (isLoading()) {
+                  <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span>Đang xác thực...</span>
                 } @else {
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
+                  <span>Đăng nhập hệ thống</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
                 }
               </button>
+            </form>
+
+            <!-- Bottom Links -->
+            <div class="pt-4 border-t border-[#dce5de]/80 text-center space-y-2 text-xs">
+              <p class="text-[#496055]">
+                Chưa có tài khoản?
+                <a routerLink="/auth/register" class="font-bold text-[#0a3c26] hover:text-[#0d5a37] underline underline-offset-2 ml-1">
+                  Đăng ký ngay
+                </a>
+              </p>
+              <p>
+                <a routerLink="/buyer/catalog" class="font-semibold text-[#5c7368] hover:text-[#0a3c26] transition-colors">
+                  Khám phá bảng giá nông sản công khai →
+                </a>
+              </p>
             </div>
-            @if (errors.password) {
-            <p class="text-xs text-rose-600 font-medium mt-1.5 flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              <span>{{ errors.password }}</span>
-            </p>
-            }
-          </div>
-
-          <!-- Remember Me -->
-          <div class="flex items-center justify-between text-xs pt-1.5">
-            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-              <input type="checkbox" name="rememberMe" [(ngModel)]="formState.rememberMe"
-                class="w-4 h-4 rounded text-emerald-700 focus:ring-emerald-500 border-[#bbd2c2] accent-[#0d623b]" />
-              <span class="text-stone-700 font-medium">Ghi nhớ đăng nhập</span>
-            </label>
-          </div>
-
-          <!-- Submit Button -->
-          <button type="submit" [disabled]="isLoading()"
-            class="w-full py-4.5 px-6 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white font-bold text-base tracking-wide shadow-lg shadow-emerald-950/15 hover:shadow-xl hover:shadow-emerald-950/20 active:scale-[0.99] transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer mt-2">
-            @if (isLoading()) {
-            <svg class="animate-spin -ml-1 mr-2 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-              </path>
-            </svg>
-            <span>Đang xác thực thông tin...</span>
-            } @else {
-            <span>Đăng nhập</span>
-            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-            </svg>
-            }
-          </button>
-        </form>
-
-        <!-- Divider -->
-        <div class="relative my-8 sm:my-10">
-          <div class="absolute inset-0 flex items-center">
-            <div class="w-full border-t border-[#edf1ea]"></div>
-          </div>
-          <div class="relative flex justify-center text-xs">
-            <span class="bg-white px-4 text-stone-400 font-medium uppercase tracking-wider">
-              Lựa chọn khác
-            </span>
-          </div>
-        </div>
-
-        <!-- Bottom Links -->
-        <div class="space-y-4 text-center text-sm">
-          <div>
-            <span class="text-stone-500">Chưa có tài khoản đối tác?</span>
-            <a routerLink="/auth/register" class="font-bold text-[#0d623b] hover:text-[#08492d] hover:underline ml-1">
-              Đăng ký tài khoản mới
-            </a>
-          </div>
-
-          <div>
-            <a routerLink="/buyer"
-              class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-emerald-900 transition-colors">
-              <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-              </svg>
-              <span>Khám phá nông sản với tư cách khách</span>
-            </a>
           </div>
         </div>
 
@@ -213,17 +232,8 @@
     </div>
   </main>
 
-  <!-- Footer -->
-  <footer class="py-6 border-t border-[#edf1ea] text-center text-xs text-[#789285] bg-white">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <p>© 2026 Kaggri-Trade. Nền tảng Thương mại Điện tử B2B Nông nghiệp Toàn diện.</p>
-      <div class="flex items-center gap-4">
-        <a href="#" class="hover:text-emerald-800 transition-colors">Điều khoản dịch vụ</a>
-        <span>•</span>
-        <a href="#" class="hover:text-emerald-800 transition-colors">Chính sách bảo mật</a>
-        <span>•</span>
-        <a href="#" class="hover:text-emerald-800 transition-colors">Trung tâm hỗ trợ</a>
-      </div>
-    </div>
+  <!-- Subtle Translucent Footer -->
+  <footer class="relative z-20 py-4 px-4 text-center text-[11px] text-white/75">
+    © 2026 Kaggri Trade · Nền tảng giao dịch nông sản B2B
   </footer>
 </div>

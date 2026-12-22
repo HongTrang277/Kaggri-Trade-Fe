@@ -1,9 +1,10 @@
-import { Component, OnDestroy, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { AssistantApiService } from '../../../../core/services/assistant-api.service';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CartService } from '../../services/cart.service';
-import { BuyerDataService } from '../../services/buyer-data.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { CheckoutApiService } from '../../../../core/services/checkout-api.service';
 import { DebtApiService } from '../../../../core/services/debt-api.service';
 import { PaymentService } from '../../../../core/services/payment.service';
@@ -14,7 +15,7 @@ import {
   CheckoutPaymentOptionsResponse,
   CheckoutVendorPaymentGroup,
 } from '../../../../shared/models/debt.model';
-import { BuyerOrder, CreateOrderPayload, ParentOrder, PaymentMethod, PaymentMethodId } from '../../../../shared/models/order.model';
+import { BuyerOrder, CreateOrderPayload, ParentOrder } from '../../../../shared/models/order.model';
 import { NumberDotPipe, PricePipe } from '../../../../shared/pipes/price.pipe';
 import { SaleUnitPipe } from '../../../../shared/pipes/sale-unit.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
@@ -39,7 +40,7 @@ interface PaymentSelection {
 })
 export class CheckoutComponent implements OnInit, OnDestroy {
   readonly cartService = inject(CartService);
-  private readonly buyerData = inject(BuyerDataService);
+  private readonly auth = inject(AuthService);
   private readonly checkoutApi = inject(CheckoutApiService);
   private readonly debtApi = inject(DebtApiService);
   readonly paymentService = inject(PaymentService);
@@ -53,30 +54,17 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   readonly modeLabels = PAYMENT_MODE_LABELS;
   readonly describeReason = describeBlockedReason;
 
-  paymentMethods = signal<PaymentMethod[]>([]);
-  selectedMethod = signal<PaymentMethodId>('vietqr');
-
   // Step state: 'form' | 'quote_review' | 'success'
   currentStep = signal<'form' | 'quote_review' | 'success'>('form');
 
   deliveryAddress: DeliveryAddress = {
-    recipientName: 'Nguyễn Minh Anh',
-    recipientPhone: '0901234567',
-    province: 'Hồ Chí Minh',
-    district: 'Quận Bình Tân',
-    ward: 'Phường Bình Trị Đông B',
-    addressLine: '128 Đường số 7',
-    deliveryNote: 'Giao trước 06:00 sáng tại cửa kho lạnh số 2.',
-  };
-
-  companyName = 'HTX Bách Hóa Xanh';
-
-  invoiceRequested = signal<boolean>(true);
-  invoiceProfile = {
-    companyName: 'HTX Bách Hóa Xanh',
-    taxCode: '0312345678',
-    billingAddress: '128 Đường số 7, Phường Bình Trị Đông B, Quận Bình Tân, TP. Hồ Chí Minh',
-    invoiceEmail: 'hoadon@bachhoaxanh.example',
+    recipientName: this.auth.currentUser()?.fullName ?? '',
+    recipientPhone: '',
+    province: '',
+    district: '',
+    ward: '',
+    addressLine: '',
+    deliveryNote: '',
   };
 
   // Module 4 Checkout Quotes
@@ -104,6 +92,14 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     const idx = this.selectedQuoteIndex();
     return list[idx] || list[0] || null;
   });
+  private readonly assistant = inject(AssistantApiService);
+  private readonly assistantQuoteContext = effect(() => {
+    this.assistant.checkoutQuoteId.set(this.activeQuote()?.id);
+  });
+
+  openPaymentAssistant(): void {
+    this.assistant.openCheckout();
+  }
 
   readonly totalRemaining = computed(() => {
     const selections = this.selections();
@@ -119,10 +115,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private timerInterval: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
-    this.buyerData.getPaymentMethods().subscribe((methods) => {
-      this.paymentMethods.set(methods);
-    });
-
     const buyNowItemId = this.route.snapshot.queryParamMap.get('buyNowItemId');
     if (this.cartService.items().length === 0) {
       this.cartService.loadCart(buyNowItemId);
@@ -143,6 +135,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     if (
       !this.deliveryAddress.recipientName.trim() ||
       !this.deliveryAddress.recipientPhone.trim() ||
+      !this.deliveryAddress.province.trim() ||
+      !this.deliveryAddress.ward.trim() ||
       !this.deliveryAddress.addressLine.trim()
     ) {
       this.notification.warning('Vui lòng điền đầy đủ họ tên, số điện thoại và địa chỉ giao hàng.', 'Thiếu thông tin');
@@ -296,6 +290,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       });
     }
 
+    if (!options.payosEnabled && !options.mockEnabled &&
+        (vendorSelections.some(selection => selection.paymentMode !== 'FULL_CREDIT') || quote.shippingFeeVnd > 0)) {
+      this.notification.warning('Cổng thanh toán chưa sẵn sàng. Vui lòng thử lại sau.', 'Chưa tạo đơn');
+      return;
+    }
     const payload: CreateOrderPayload = {
       checkoutQuoteId: quote.id,
       vendorSelections,
@@ -415,5 +414,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.clearTimer();
+    this.assistant.checkoutQuoteId.set(undefined);
   }
 }

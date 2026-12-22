@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse, PaginatedResult } from '../models/api-response.model';
-import { Product, ProductVisibility, SaleUnit } from '../../shared/models/product.model';
+import { Product, ProductVisibility, SaleUnit, VendorWarehouseItem } from '../../shared/models/product.model';
 
 export interface VendorOnboardingProgress {
   application: any | null;
@@ -25,6 +25,13 @@ export interface VendorSellingEligibility {
 export interface VendorProductInput {
   name: string;
   categoryId: string;
+  commodityId?: string | null;
+  varietyId?: string | null;
+  gradeId?: string | null;
+  originProvinceCode?: string | null;
+  warehouseId?: string | null;
+  processingForm?: string | null;
+  packWeightKg?: number | null;
   description: string;
   originProvince?: string;
   originDistrict?: string;
@@ -57,6 +64,12 @@ export class VendorApiService {
   getOnboardingProgress(): Observable<VendorOnboardingProgress> {
     return this.http.get<ApiResponse<VendorOnboardingProgress>>(`${this.baseUrl}/vendor/onboarding`).pipe(
       map(res => res.data)
+    );
+  }
+
+  getWarehouses(): Observable<VendorWarehouseItem[]> {
+    return this.http.get<ApiResponse<VendorWarehouseItem[]>>(`${this.baseUrl}/vendor/warehouses`).pipe(
+      map(res => res.data || [])
     );
   }
 

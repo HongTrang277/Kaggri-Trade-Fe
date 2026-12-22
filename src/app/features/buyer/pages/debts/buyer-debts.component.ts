@@ -42,6 +42,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, PricePipe],
   templateUrl: './buyer-debts.component.html',
+  styleUrl: './buyer-debts.component.scss',
 })
 export class BuyerDebtsComponent implements OnInit {
   private readonly debtApi = inject(DebtApiService);
@@ -98,6 +99,13 @@ export class BuyerDebtsComponent implements OnInit {
   readonly collectableReceivables = computed(() =>
     this.receivables().filter((r) => r.collectableAmountVnd > 0),
   );
+
+  readonly creditUsedPercent = computed(() => {
+    const acc = this.creditAccount();
+    if (!acc || acc.creditLimitVnd <= 0) return 0;
+    const used = Math.max(0, acc.creditLimitVnd - acc.availableCreditVnd);
+    return Math.min(100, Math.round((used / acc.creditLimitVnd) * 1000) / 10);
+  });
 
   // Pay Modal State
   payModalOpen = signal<boolean>(false);
@@ -298,6 +306,38 @@ export class BuyerDebtsComponent implements OnInit {
     } else {
       this.selectedIds.set(new Set(collectable.map((r) => r.id)));
     }
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  dueDotClass(due: DebtDueStatus, pay: ReceivablePaymentStatus): string {
+    if (due === 'SETTLED' || pay === 'PAID') return 'bg-emerald-500';
+    if (due === 'OVERDUE') return 'bg-rose-500';
+    if (due === 'DUE_TODAY') return 'bg-amber-500';
+    return 'bg-[#d9a036]';
+  }
+
+  dueTextClass(due: DebtDueStatus, pay: ReceivablePaymentStatus): string {
+    if (due === 'SETTLED' || pay === 'PAID') return 'text-[#0f6b40]';
+    if (due === 'OVERDUE') return 'text-rose-700';
+    if (due === 'DUE_TODAY') return 'text-amber-700';
+    return 'text-[#8c5a12]';
+  }
+
+  paymentDotClass(status: DebtPaymentStatus): string {
+    if (status === 'SUCCEEDED') return 'bg-emerald-500';
+    if (status === 'FAILED' || status === 'REVERSED') return 'bg-rose-500';
+    if (status === 'PENDING') return 'bg-amber-500';
+    return 'bg-stone-400';
+  }
+
+  paymentTextClass(status: DebtPaymentStatus): string {
+    if (status === 'SUCCEEDED') return 'text-[#0f6b40]';
+    if (status === 'FAILED' || status === 'REVERSED') return 'text-rose-700';
+    if (status === 'PENDING') return 'text-amber-700';
+    return 'text-stone-600';
   }
 
   // Pay Modal

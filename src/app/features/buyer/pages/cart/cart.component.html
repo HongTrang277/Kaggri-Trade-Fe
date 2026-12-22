@@ -1,43 +1,42 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-  
-  <!-- Header & Actions -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
-    <div>
-      <div class="flex items-center gap-2">
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Giỏ Hàng Người Mua
-        </h1>
-        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-          {{ cartService.uniqueVendorsCount() }} Nhà cung cấp · {{ cartService.uniqueProductsCount() }} mặt hàng
-        </span>
-      </div>
-      <p class="text-xs text-stone-500 mt-1">
-        Dữ liệu đối chiếu trực tiếp từ cơ sở dữ liệu sàn Kaggri. Đơn hàng được phân nhóm theo từng Nhà cung cấp.
-      </p>
+<div class="kt-stage kt-stage--compact">
+  <div class="kt-backdrop" aria-hidden="true">
+    <img src="/img/login-bg-highland.jpg" alt="" class="kt-backdrop-img" />
+    <div class="kt-backdrop-overlay"></div>
+  </div>
+  <div class="kt-orb-gold" aria-hidden="true"></div>
+  <div class="kt-orb-emerald" aria-hidden="true"></div>
+
+  <div class="kt-container relative z-10 pt-8 pb-16 space-y-6">
+
+  <!-- Atmospheric Header -->
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight text-white">Giỏ hàng thu mua</h1>
+      <span class="kt-glass-pill px-3 py-1 rounded-full text-xs font-semibold text-white/95">
+        {{ cartService.uniqueVendorsCount() }} nhà cung cấp · {{ cartService.uniqueProductsCount() }} mặt hàng
+      </span>
     </div>
 
-    <!-- Refresh Stock Button -->
     <div class="flex items-center gap-3">
       <button
         type="button"
         (click)="refreshStock()"
         [disabled]="cartService.isLoading()"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#bbd2c2] hover:border-emerald-600 bg-white hover:bg-emerald-50 text-xs font-bold text-emerald-950 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+        class="kt-glass-pill inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
       >
-        <svg 
-          class="w-4 h-4 text-emerald-700" 
-          [class.animate-spin]="cartService.isLoading()" 
-          fill="none" 
-          stroke="currentColor" 
+        <svg
+          class="w-3.5 h-3.5 text-[#e5be60]"
+          [class.animate-spin]="cartService.isLoading()"
+          fill="none"
+          stroke="currentColor"
           viewBox="0 0 24 24"
         >
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
-        <span>Làm mới tồn kho & giá</span>
+        <span>Làm mới tồn kho</span>
       </button>
-      <span class="text-[11px] text-stone-400">Đã cập nhật: {{ lastRefreshedAt() }}</span>
     </div>
-  </div>
+  </header>
 
   <!-- Cart Content -->
   @if (cartService.items().length > 0) {
@@ -47,39 +46,38 @@
       <div class="lg:col-span-8 space-y-6">
         
         <!-- Selection Toolbar -->
-        <div class="p-3 bg-white rounded-2xl border border-[#dce9e0] flex items-center justify-between text-xs">
-          <label class="inline-flex items-center gap-2 cursor-pointer font-bold text-stone-700 select-none">
+        <div class="kt-glass px-5 py-3.5 flex items-center justify-between text-xs">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer font-semibold text-[#14261d] select-none">
             <input
               type="checkbox"
               [checked]="cartService.selectedItemIds().size === cartService.items().length"
               (change)="$event.target && ($any($event.target).checked ? cartService.selectAllItems() : cartService.deselectAllItems())"
-              class="w-4 h-4 rounded text-emerald-700 focus:ring-emerald-500 accent-[#0d623b]"
+              class="w-4 h-4 rounded accent-[#083b24]"
             />
-            <span>Chọn tất cả ({{ cartService.selectedItemIds().size }}/{{ cartService.items().length }} sản phẩm)</span>
+            <span>Chọn tất cả ({{ cartService.selectedItemIds().size }}/{{ cartService.items().length }} mặt hàng)</span>
           </label>
 
           @if (cartService.selectedItemIds().size > 0) {
-            <span class="text-stone-500 text-[11px]">
-              Đã chọn {{ cartService.selectedItemIds().size }} dòng để tạo báo giá
+            <span class="text-[#5c7368] text-xs">
+              Đã chọn {{ cartService.selectedItemIds().size }} dòng
             </span>
           }
         </div>
 
         @for (group of cartService.vendorGroups(); track group.vendorId) {
-          <div class="bg-white rounded-3xl border border-[#dce9e0] overflow-hidden shadow-xs space-y-4 p-5 sm:p-6">
+          <div class="kt-glass overflow-hidden space-y-4 p-5 sm:p-6">
             
             <!-- Vendor Header -->
-            <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
+            <div class="flex items-center justify-between pb-3 border-b border-[#0a3c26]/[0.07]">
               <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-black text-xs shadow-xs">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0d623b] to-[#073320] text-white flex items-center justify-center font-bold text-xs shadow-xs">
                   {{ group.vendorDisplayName.substring(0, 2).toUpperCase() }}
                 </div>
                 <div>
-                  <h3 class="text-sm font-extrabold text-[#08492d]">{{ group.vendorDisplayName }}</h3>
-                  <span class="text-[11px] text-stone-400">Nhà vườn / Hợp tác xã xác thực</span>
+                  <h3 class="text-sm font-bold text-[#083b24]">{{ group.vendorDisplayName }}</h3>
                 </div>
               </div>
-              <span class="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+              <span class="text-xs font-semibold text-[#0d5a37]">
                 {{ group.items.length }} mặt hàng
               </span>
             </div>
@@ -209,8 +207,8 @@
             <!-- Group Subtotal & Shipping Preview -->
             <div class="pt-3 border-t border-[#edf1ea] flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs bg-[#fbfaf6] p-3.5 rounded-xl gap-2">
               <div>
-                <span class="text-stone-500">Phí giao xe tải lạnh ước tính:</span>
-                <strong class="text-stone-800 ml-1">30.000 ₫ / Nhà cung cấp</strong>
+                <span class="text-stone-500">Phí giao hàng</span>
+                <strong class="text-stone-800 ml-1">Theo báo giá</strong>
               </div>
               <div>
                 <span class="text-stone-500">Tiền hàng nhóm:</span>
@@ -225,9 +223,9 @@
 
       <!-- Right: Summary Card (4 cols) -->
       <div class="lg:col-span-4 space-y-4 sticky top-24">
-        <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-sm space-y-5">
-          <h3 class="text-base font-extrabold text-[#08492d] pb-3 border-b border-[#edf1ea]">
-            Tóm Tắt Giỏ Hàng
+        <div class="kt-glass p-6 space-y-5">
+          <h3 class="text-base font-bold text-[#083b24] pb-3 border-b border-[#0a3c26]/[0.07]">
+            Tóm tắt đơn thu mua
           </h3>
 
           <div class="space-y-3 text-xs">
@@ -247,13 +245,13 @@
             </div>
 
             <div class="flex items-center justify-between text-stone-600">
-              <span>Ước tính phí vận chuyển xe lạnh:</span>
-              <strong class="text-stone-900 font-bold">{{ cartService.selectedShippingFee() | price }}</strong>
+              <span>Phí vận chuyển:</span>
+              <strong class="text-stone-900 font-bold">Theo báo giá</strong>
             </div>
 
             <div class="pt-3 border-t border-[#edf1ea] flex items-center justify-between text-sm font-extrabold">
-              <span class="text-emerald-950">Tổng thanh toán dự kiến:</span>
-              <strong class="text-xl text-[#0d623b]">{{ cartService.selectedGrandTotal() | price }}</strong>
+              <span class="text-emerald-950">Tạm tính chưa gồm phí giao hàng</span>
+              <strong class="text-xl text-[#0d623b]">{{ cartService.selectedSubtotal() | price }}</strong>
             </div>
           </div>
 
@@ -272,9 +270,9 @@
             type="button"
             (click)="proceedToCheckout()"
             [disabled]="cartService.selectedItemIds().size === 0 || cartService.isLoading()"
-            class="w-full py-4 px-4 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white font-bold text-sm text-center shadow-lg shadow-emerald-950/10 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            class="kt-btn kt-btn-primary kt-btn-lg w-full"
           >
-            <span>Tạo báo giá & Xem trước thanh toán</span>
+            <span>Tạo báo giá & Chọn thanh toán</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
@@ -294,21 +292,18 @@
     </div>
   } @else {
     <!-- Empty Cart State -->
-    <div class="bg-white rounded-3xl border border-[#dce9e0] p-12 text-center max-w-lg mx-auto space-y-4 my-8">
-      <div class="w-16 h-16 rounded-full bg-emerald-50 text-[#0d623b] flex items-center justify-center mx-auto">
+    <div class="kt-glass p-12 text-center max-w-lg mx-auto space-y-4 my-8">
+      <div class="w-16 h-16 rounded-2xl bg-[#e7f3ec] text-[#0d623b] flex items-center justify-center mx-auto">
         <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
         </svg>
       </div>
       <div>
-        <h3 class="text-lg font-extrabold text-[#08492d]">Giỏ hàng của bạn đang trống</h3>
-        <p class="text-xs text-stone-500 mt-1 max-w-xs mx-auto">
-          Hãy khám phá các loại rau củ, trái cây và hoa tươi nông sản sỉ đạt chuẩn chất lượng từ các hợp tác xã uy tín.
-        </p>
+        <h3 class="text-lg font-bold text-[#083b24]">Giỏ hàng của bạn đang trống</h3>
       </div>
       <a
         routerLink="/buyer/catalog"
-        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold transition shadow-md cursor-pointer"
+        class="kt-btn kt-btn-primary kt-btn-lg"
       >
         <span>Khám phá Sàn Nông Sản</span>
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -318,4 +313,5 @@
     </div>
   }
 
+  </div>
 </div>

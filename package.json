@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "pbl6:start": "ng serve --configuration pbl6",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

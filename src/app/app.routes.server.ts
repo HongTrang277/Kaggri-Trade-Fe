@@ -1,21 +1,11 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
 
+// Session storage is available only in the browser. Run protected route guards there.
 export const serverRoutes: ServerRoute[] = [
-  { path: 'vendor/products/:id/payment-policy', renderMode: RenderMode.Client },
-  {
-    path: 'buyer/product/:id',
-    renderMode: RenderMode.Server
-  },
-  {
-    path: 'buyer/debts/:id',
-    renderMode: RenderMode.Server
-  },
-  {
-    path: 'vendor/products/edit/:id',
-    renderMode: RenderMode.Server
-  },
-  {
-    path: '**',
-    renderMode: RenderMode.Prerender
-  }
+  { path: '', renderMode: RenderMode.Client },
+  { path: 'admin/**', renderMode: RenderMode.Client },
+  { path: 'vendor/**', renderMode: RenderMode.Client },
+  { path: 'buyer/product/:id', renderMode: RenderMode.Server },
+  { path: 'buyer/**', renderMode: RenderMode.Client },
+  { path: '**', renderMode: RenderMode.Prerender }
 ];

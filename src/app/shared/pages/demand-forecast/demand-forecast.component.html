@@ -1,0 +1,909 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fadeIn">
+  <!-- Hero Header -->
+  <div class="rounded-2xl bg-gradient-to-br from-[#072e1d] via-[#0a3c26] to-[#115838] text-white p-6 sm:p-7 shadow-[0_18px_42px_-18px_rgba(6,40,25,0.45)] relative overflow-hidden">
+    <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+      <div class="space-y-1.5 max-w-2xl">
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          @if (roleMode() === 'vendor') {
+            Dự báo nhu cầu thu mua nông sản
+          } @else if (roleMode() === 'buyer') {
+            Xu hướng &amp; Dự báo nhu cầu thị trường
+          } @else {
+            Quản trị dự báo nhu cầu nông sản
+          }
+        </h1>
+
+        <p class="text-xs sm:text-sm text-[#cfe2d7] leading-relaxed">
+          @if (roleMode() === 'vendor') {
+            Theo dõi sản lượng đặt mua dự kiến trong 4 tuần tới theo mặt hàng và vùng giao hàng.
+          } @else if (roleMode() === 'buyer') {
+            Tham khảo nhu cầu đặt mua toàn sàn theo mặt hàng và vùng giao hàng trong 4 tuần tới.
+          } @else {
+            Theo dõi phiên dự báo đang áp dụng, đánh giá sai số mô hình và tra cứu nhu cầu theo từng nhà cung cấp.
+          }
+        </p>
+      </div>
+
+      <!-- Run Metadata Summary -->
+      @if (runMeta(); as meta) {
+        <div class="rounded-xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3 text-xs space-y-1.5 min-w-[220px] shrink-0">
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-[#b8d3c4]">Mốc dự báo:</span>
+            <strong class="text-white kt-num">{{ formatDateVi(meta.originWeekStart) }}</strong>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-[#b8d3c4]">Kỳ dự báo:</span>
+            <strong class="text-white">4 tuần tới (kg)</strong>
+          </div>
+          @if (meta.hasSimulatedData && !(activeTab() === 'market' && sourceMode() === 'DEMO_ONLY')) {
+            <p class="pt-1 text-[#b8d3c4]">Nguồn dự báo có dữ liệu tạo cho thực nghiệm.</p>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Stale Data Warning -->
+  @if (runMeta()?.isStale) {
+    <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 flex items-center justify-between gap-3">
+      <span>
+        <strong>Cảnh báo dữ liệu cũ.</strong> Mốc dự báo {{ formatDateVi(runMeta()?.originWeekStart) }} đã quá 9 ngày. Hệ thống đang giữ phiên tốt gần nhất.
+      </span>
+    </div>
+  }
+
+  @if (activeTab() === 'market' && sourceMode() === 'DEMO_ONLY') {
+    <div class="rounded-xl border border-[#dce5de] bg-white px-4 py-3 text-sm text-[#334a3f]">
+      Lịch sử và lượng đặt trước đã ghi nhận đến mốc chốt. Phiên này chưa có dự báo riêng cho nguồn dữ liệu này.
+    </div>
+  }
+
+  <!-- Role Tabs -->
+  @if (roleMode() === 'vendor') {
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#dce5de] pb-2">
+      <div class="flex items-center gap-2" role="tablist" aria-label="Phạm vi dự báo">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'mine'"
+          (click)="switchTab('mine')"
+          [class]="activeTab() === 'mine' ? 'bg-[#0a3c26] text-white shadow-xs' : 'bg-white text-[#334a3f] border border-[#dce5de] hover:bg-[#f2f8f4]'"
+          class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+        >
+          Sản phẩm của tôi (Cửa hàng)
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'market'"
+          (click)="switchTab('market')"
+          [class]="activeTab() === 'market' ? 'bg-[#0a3c26] text-white shadow-xs' : 'bg-white text-[#334a3f] border border-[#dce5de] hover:bg-[#f2f8f4]'"
+          class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+        >
+          Thị trường toàn sàn
+        </button>
+      </div>
+
+      @if (vendorFilters()?.vendorName) {
+        <div class="text-xs text-[#4a6257]">
+          Cửa hàng: <strong class="text-[#0a3c26]">{{ vendorFilters()?.vendorName }}</strong>
+        </div>
+      }
+    </div>
+  } @else if (roleMode() === 'admin') {
+    <div class="flex flex-wrap items-center gap-2 border-b border-[#dce5de] pb-2" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'overview'"
+        (click)="switchTab('overview')"
+        [class]="activeTab() === 'overview' ? 'bg-[#0a3c26] text-white shadow-xs' : 'bg-white text-[#334a3f] border border-[#dce5de] hover:bg-[#f2f8f4]'"
+        class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+      >
+        Tổng quan mô hình
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'market'"
+        (click)="switchTab('market')"
+        [class]="activeTab() === 'market' ? 'bg-[#0a3c26] text-white shadow-xs' : 'bg-white text-[#334a3f] border border-[#dce5de] hover:bg-[#f2f8f4]'"
+        class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+      >
+        Thị trường toàn sàn
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'diagnostic'"
+        (click)="switchTab('diagnostic')"
+        [class]="activeTab() === 'diagnostic' ? 'bg-[#0a3c26] text-white shadow-xs' : 'bg-white text-[#334a3f] border border-[#dce5de] hover:bg-[#f2f8f4]'"
+        class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+      >
+        Tra cứu theo nhà cung cấp
+      </button>
+    </div>
+  }
+
+  <!-- ===================================================================== -->
+  <!-- TAB: ADMIN OVERVIEW & MODEL METRICS                                   -->
+  <!-- ===================================================================== -->
+  @if (roleMode() === 'admin' && activeTab() === 'overview') {
+    @if (adminRunsLoading()) {
+      <div class="kt-card bg-white p-8 text-center text-sm text-[#5c7368]">Đang tải danh sách phiên và chỉ số AI-01...</div>
+    } @else if (adminRunsError()) {
+      <div class="kt-card bg-rose-50 border-rose-200 p-6 flex items-center justify-between gap-4 text-xs text-rose-900">
+        <span>{{ adminRunsError() }}</span>
+        <button type="button" (click)="loadAdminRuns()" class="kt-btn kt-btn-secondary kt-btn-sm">Thử lại</button>
+      </div>
+    } @else {
+      <!-- Runs Table -->
+      <div class="kt-card bg-white p-5 space-y-4">
+        <h2 class="text-base font-extrabold text-[#0a3c26]">Phiên dự báo đã công bố</h2>
+
+        <div class="kt-table-wrap overflow-x-auto">
+          <table class="kt-table text-xs">
+            <thead>
+              <tr>
+                <th>Phiên dự báo</th>
+                <th>Trạng thái</th>
+                <th>Mốc tuần</th>
+                <th class="text-right">Số dòng dự báo</th>
+                <th>Cập nhật lúc</th>
+                <th class="text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of adminRuns(); track r.id) {
+                <tr [class.bg-[#f2f8f4]]="selectedRunId() === r.id">
+                  <td class="font-bold text-[#0a3c26]">Phiên tuần {{ formatDateVi(r.originWeekStart) }}</td>
+                  <td>
+                    <span
+                      class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                      [class]="r.status === 'PUBLISHED' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-stone-100 text-stone-700 border-stone-200'"
+                    >
+                      {{ r.status === 'PUBLISHED' ? 'Đang áp dụng' : r.status }}
+                    </span>
+                  </td>
+                  <td class="kt-num font-medium text-[#14261d]">{{ formatDateVi(r.originWeekStart) }}</td>
+                  <td class="text-right kt-num font-bold text-[#0a3c26]">{{ formatInt(r.counts?.['totalForecastRows']) }}</td>
+                  <td class="kt-num text-[#334a3f]">{{ r.publishedAt ? (r.publishedAt | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                  <td class="text-right">
+                    <button
+                      type="button"
+                      (click)="loadAdminRunMetrics(r.id)"
+                      class="px-3 py-1 rounded-lg border border-[#dce5de] hover:border-[#0a3c26] font-bold text-[#0a3c26] cursor-pointer whitespace-nowrap"
+                    >
+                      {{ selectedRunId() === r.id ? 'Đang xem' : 'Xem chỉ số' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      @if (adminMetrics(); as am) {
+        <!-- Coverage KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="kt-card bg-white p-4 space-y-1">
+            <span class="text-[11px] font-bold uppercase text-[#5c7368]">Dự báo cửa hàng</span>
+            <div class="text-2xl font-bold text-[#0a3c26] kt-num">{{ formatInt(am.counts?.['vendorItemRegionKgRows']) }}</div>
+          </div>
+          <div class="kt-card bg-white p-4 space-y-1">
+            <span class="text-[11px] font-bold uppercase text-[#5c7368]">Dự báo thị trường</span>
+            <div class="text-2xl font-bold text-[#0a3c26] kt-num">{{ formatInt(am.counts?.['marketItemRegionKgRows']) }}</div>
+          </div>
+          <div class="kt-card bg-white p-4 space-y-1">
+            <span class="text-[11px] font-bold uppercase text-[#5c7368]">Hạn chế công bố (&lt; 3 NCC)</span>
+            <div class="text-2xl font-bold text-[#9a6510] kt-num">{{ formatInt(am.coverageBreakdown.marketItemRegionRestrictedWithSim) }}</div>
+          </div>
+          <div class="kt-card bg-white p-4 space-y-1">
+            <span class="text-[11px] font-bold uppercase text-[#5c7368]">Ngoài đơn vị kg</span>
+            <div class="text-2xl font-bold text-[#334a3f] kt-num">{{ formatInt(am.counts?.['unsupportedUnitRows']) }}</div>
+          </div>
+        </div>
+
+        <!-- Model vs Baselines Evaluation Table -->
+        <div class="kt-card bg-white p-5 space-y-5">
+          <h2 class="text-base font-extrabold text-[#0a3c26]">
+            Đánh giá sai số mô hình (9 kỳ kiểm thử)
+          </h2>
+
+          <div class="kt-table-wrap overflow-x-auto">
+            <table class="kt-table text-xs">
+              <thead>
+                <tr>
+                  <th>Phạm vi</th>
+                  <th>Mô hình</th>
+                  <th class="text-right">Số mẫu</th>
+                  <th class="text-right">MAE (kg)</th>
+                  <th class="text-right">RMSE (kg)</th>
+                  <th class="text-right">WAPE</th>
+                  <th class="text-right">Độ lệch</th>
+                  <th class="text-right">Pinball Loss</th>
+                  <th class="text-right">Độ phủ P10–P90</th>
+                  <th class="text-right">Độ rộng khoảng</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of overallMetricRows(); track row.scope + row.model) {
+                  <tr [class.bg-[#f2f9f5]]="row.model === 'Selected'">
+                    <td class="font-bold text-[#0a3c26] whitespace-nowrap">{{ row.scope === 'VENDOR' ? 'Cửa hàng' : 'Thị trường' }}</td>
+                    <td class="font-semibold whitespace-nowrap">
+                      {{ modelLabel(row.model) }}
+                      @if (row.model === 'Selected') {
+                        <span class="ml-1.5 px-1.5 py-0.5 rounded bg-[#0a3c26] text-white text-[10px] font-bold">Đang dùng</span>
+                      }
+                    </td>
+                    <td class="text-right kt-num">{{ formatInt(row.metrics.n) }}</td>
+                    <td class="text-right kt-num font-bold">{{ formatNum(row.metrics.MAE, 1) }}</td>
+                    <td class="text-right kt-num">{{ formatNum(row.metrics.RMSE, 1) }}</td>
+                    <td class="text-right kt-num font-bold text-[#0d5a37]">{{ formatPct(row.metrics.WAPE, 1) }}</td>
+                    <td class="text-right kt-num">{{ formatPct(row.metrics.Bias_pct, 1) }}</td>
+                    <td class="text-right kt-num font-bold">{{ formatNum(row.metrics.Pinball_mean, 1) }}</td>
+                    <td class="text-right kt-num">{{ formatPct(row.metrics.Coverage_P10_P90, 1) }}</td>
+                    <td class="text-right kt-num whitespace-nowrap">{{ formatNum(row.metrics.Mean_Interval_Width, 1) }} kg</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- By Horizon Breakdown -->
+          <div class="rounded-xl border border-[#e3ebe5] p-4 space-y-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wide text-[#0a3c26]">Sai số theo từng tuần dự báo (T+1 → T+4)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead>
+                  <tr class="text-left text-[#5c7368] border-b border-[#edf2ee]">
+                    <th class="py-2">Phạm vi</th>
+                    <th class="py-2">Kỳ dự báo</th>
+                    <th class="py-2 text-right">MAE (kg)</th>
+                    <th class="py-2 text-right">WAPE</th>
+                    <th class="py-2 text-right">Pinball Loss</th>
+                    <th class="py-2 text-right">Độ phủ P10–P90</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (bh of byHorizonMetricRows(); track bh.scope + bh.h) {
+                    <tr class="border-b border-[#f3f6f4]">
+                      <td class="py-2 font-semibold text-[#0a3c26]">{{ bh.scope === 'VENDOR' ? 'Cửa hàng' : 'Thị trường' }}</td>
+                      <td class="py-2 font-semibold text-[#14261d]">Tuần {{ bh.h }}</td>
+                      <td class="py-2 text-right kt-num">{{ formatNum(bh.metrics.MAE, 1) }}</td>
+                      <td class="py-2 text-right kt-num font-bold text-[#0d5a37]">{{ formatPct(bh.metrics.WAPE, 1) }}</td>
+                      <td class="py-2 text-right kt-num">{{ formatNum(bh.metrics.Pinball_mean, 1) }}</td>
+                      <td class="py-2 text-right kt-num">{{ formatPct(bh.metrics.Coverage_P10_P90, 1) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  }
+
+  <!-- ===================================================================== -->
+  <!-- TAB: ADMIN VENDOR DIAGNOSTIC                                          -->
+  <!-- ===================================================================== -->
+  @if (roleMode() === 'admin' && activeTab() === 'diagnostic') {
+    <div class="kt-card bg-white p-5 space-y-4">
+      <h2 class="text-base font-extrabold text-[#0a3c26]">Tra cứu dự báo theo Nhà cung cấp</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end text-xs">
+        <div>
+          <label class="block font-bold text-[#334a3f] mb-1">Nhà cung cấp</label>
+          <select
+            [ngModel]="diagnosticVendorId()"
+            (ngModelChange)="diagnosticVendorId.set($event)"
+            class="kt-input bg-[#faf8f3]"
+          >
+            @for (v of adminMetrics()?.vendors ?? []; track v.id) {
+              <option [value]="v.id">{{ v.displayName }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-[#334a3f] mb-1">Mặt hàng</label>
+          <select
+            [ngModel]="diagnosticItemCode()"
+            (ngModelChange)="diagnosticItemCode.set($event)"
+            class="kt-input bg-[#faf8f3]"
+          >
+            <option value="">-- Chọn mặt hàng --</option>
+            @for (it of marketFilters()?.items ?? []; track it.catalogItemCode) {
+              <option [value]="it.catalogItemCode">{{ it.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-[#334a3f] mb-1">Vùng giao hàng</label>
+          <select
+            [ngModel]="diagnosticRegionCode()"
+            (ngModelChange)="diagnosticRegionCode.set($event)"
+            class="kt-input bg-[#faf8f3]"
+          >
+            @for (reg of regions; track reg.code) {
+              <option [value]="reg.code">{{ reg.name }}</option>
+            }
+          </select>
+        </div>
+
+        <button
+          type="button"
+          (click)="runAdminVendorDiagnostic()"
+          [disabled]="diagnosticLoading()"
+          class="kt-btn kt-btn-primary h-[40px]"
+        >
+          {{ diagnosticLoading() ? 'Đang tra cứu...' : 'Xem dự báo' }}
+        </button>
+      </div>
+
+      @if (diagnosticError()) {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{{ diagnosticError() }}</div>
+      }
+
+      @if (diagnosticDetail(); as diag) {
+        <div class="pt-4 border-t border-[#edf2ee] space-y-4">
+          <h3 class="text-base font-extrabold text-[#0a3c26]">
+            {{ diag.vendorName }} · {{ diag.seriesName }} ({{ diag.regionName }})
+          </h3>
+
+          <app-demand-forecast-chart
+            [title]="diag.seriesName"
+            [originWeekStart]="diag.run.originWeekStart"
+            [restricted]="false"
+            [history12w]="diag.history12w"
+            [forecasts4w]="diag.forecasts4w"
+          ></app-demand-forecast-chart>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ===================================================================== -->
+  <!-- TAB: VENDOR MINE OR MARKET EXPLORER (VENDOR / BUYER / ADMIN)          -->
+  <!-- ===================================================================== -->
+  @if (activeTab() === 'mine' || activeTab() === 'market') {
+    <!-- Filters Card -->
+    <div class="kt-card bg-white p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+        <!-- Category -->
+        <div>
+          <label class="block font-bold text-[#334a3f] mb-1">Nhóm ngành hàng</label>
+          <select
+            [ngModel]="categorySlug()"
+            (ngModelChange)="onCategoryChange($event)"
+            class="kt-input bg-[#faf8f3]"
+          >
+            <option value="">Tất cả nhóm</option>
+            @for (cat of activeCategories(); track cat.slug) {
+              <option [value]="cat.slug">{{ cat.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Commodity -->
+        <div>
+          <label class="block font-bold text-[#334a3f] mb-1">Loại nông sản</label>
+          <select
+            [ngModel]="commodityCode()"
+            (ngModelChange)="onCommodityChange($event)"
+            class="kt-input bg-[#faf8f3]"
+          >
+            <option value="">Tất cả loại</option>
+            @for (cmd of activeCommodities(); track cmd.code) {
+              <option [value]="cmd.code">{{ cmd.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Item -->
+        <div>
+          <label class="block font-bold text-[#334a3f] mb-1">Mặt hàng</label>
+          <select
+            [ngModel]="catalogItemCode()"
+            (ngModelChange)="onItemFilterChange($event)"
+            class="kt-input bg-[#faf8f3]"
+          >
+            <option value="">Tất cả mặt hàng</option>
+            @for (it of activeItems(); track it.catalogItemCode) {
+              <option [value]="it.catalogItemCode">{{ it.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Region -->
+        <div>
+          <label class="block font-bold text-[#334a3f] mb-1">Vùng giao hàng</label>
+          <select
+            [ngModel]="regionCode()"
+            (ngModelChange)="onRegionChange($event)"
+            class="kt-input bg-[#faf8f3]"
+          >
+            @for (reg of regions; track reg.code) {
+              <option [value]="reg.code">{{ reg.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Horizon -->
+        <div>
+          <label class="block font-bold text-[#334a3f] mb-1">Tuần dự báo</label>
+          <select
+            [ngModel]="horizonH()"
+            (ngModelChange)="onHorizonChange($event)"
+            class="kt-input bg-[#faf8f3]"
+          >
+            @for (opt of horizonOptions; track opt.h) {
+              <option [ngValue]="opt.h">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Status -->
+        <div>
+          <label class="block font-bold text-[#334a3f] mb-1">Trạng thái</label>
+          <select
+            [ngModel]="statusFilter()"
+            (ngModelChange)="onStatusChange($event)"
+            class="kt-input bg-[#faf8f3]"
+          >
+            @for (st of statusOptions(); track st.value) {
+              <option [value]="st.value">{{ st.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Search + Secondary Toggles -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#edf2ee] text-xs">
+        <form (ngSubmit)="onSearchSubmit()" class="flex items-center gap-2 flex-1 min-w-[240px] max-w-md">
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            name="demandSearch"
+            placeholder="Tìm theo tên nông sản, mã mặt hàng, SKU..."
+            class="kt-input bg-[#faf8f3] flex-1"
+          />
+          <button type="submit" class="kt-btn kt-btn-primary kt-btn-sm">Lọc</button>
+          <button type="button" (click)="resetFilters()" class="kt-btn kt-btn-secondary kt-btn-sm">Xóa lọc</button>
+        </form>
+
+        <div class="flex flex-wrap items-center gap-4">
+          @if (roleMode() === 'vendor' && activeTab() === 'market') {
+            <label class="inline-flex items-center gap-2 font-bold text-[#0a3c26] cursor-pointer">
+              <input
+                type="checkbox"
+                [ngModel]="myItemsOnly()"
+                (ngModelChange)="onMyItemsOnlyChange($event)"
+                class="rounded border-[#b9ccc0] text-[#0a3c26] focus:ring-[#0d5a37]"
+              />
+              <span>Chỉ hiện mã hàng tôi đang bán</span>
+            </label>
+          }
+
+          @if (activeTab() === 'market') {
+            <div class="inline-flex items-center gap-2">
+              <span class="text-[#5c7368] font-semibold">Ngưỡng 3 NCC:</span>
+              <select
+                [ngModel]="sourceMode()"
+                (ngModelChange)="onSourceModeChange($event)"
+                class="rounded-lg border border-[#dce5de] bg-[#faf8f3] px-2.5 py-1 text-xs font-semibold text-[#0a3c26]"
+              >
+                <option value="PBL6_EXPERIMENT">Tổng hợp toàn sàn</option>
+                <option value="DEMO_ONLY">Chỉ giao dịch ghi nhận</option>
+              </select>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Data Table -->
+    <div class="kt-card bg-white overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#edf2ee] flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-extrabold text-[#0a3c26]">
+          {{ activeTab() === 'mine' ? 'Bảng dự báo nhu cầu cửa hàng của tôi' : 'Bảng dự báo nhu cầu thị trường toàn sàn' }}
+        </h2>
+
+        <span class="px-2.5 py-1 rounded-full bg-[#f4f8f5] border border-[#dce8e0] text-[#0a3c26] text-[11px] font-bold">
+          Đơn vị: kg
+        </span>
+      </div>
+
+      @if (listLoading()) {
+        <div class="p-8 space-y-3" role="status" aria-label="Đang tải bảng dự báo">
+          <div class="h-10 bg-[#f2f6f3] rounded-lg animate-pulse"></div>
+          <div class="h-10 bg-[#f2f6f3] rounded-lg animate-pulse"></div>
+          <div class="h-10 bg-[#f2f6f3] rounded-lg animate-pulse"></div>
+        </div>
+      } @else if (listError()) {
+        <div class="p-6 text-center space-y-3">
+          <p class="text-sm font-semibold text-rose-700">{{ listError() }}</p>
+          <button type="button" (click)="loadList(false)" class="kt-btn kt-btn-secondary kt-btn-sm">Thử tải lại</button>
+        </div>
+      } @else if (rows().length === 0) {
+        <div class="p-10 text-center space-y-2">
+          <p class="text-sm font-bold text-[#0a3c26]">{{ emptyMessage() || 'Không tìm thấy mặt hàng phù hợp với bộ lọc hiện tại.' }}</p>
+          <button type="button" (click)="resetFilters()" class="kt-btn kt-btn-secondary kt-btn-sm">Đặt lại bộ lọc</button>
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="kt-table text-xs">
+            <thead>
+              <tr>
+                <th>Mặt hàng</th>
+                <th>Vùng</th>
+                <th class="text-right">Đã đặt trước (C)</th>
+                <th class="text-right">Dự kiến thêm</th>
+                <th class="text-right">Tổng dự kiến (P50)</th>
+                <th class="text-right">Khoảng P10–P90</th>
+                <th class="text-right">So với TB 4 tuần</th>
+                <th>Trạng thái</th>
+                <th class="text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr
+                  (click)="selectItem(row.catalogItemCode)"
+                  [class.bg-[#eef7f2]]="selectedItemCode() === row.catalogItemCode"
+                  class="cursor-pointer hover:bg-[#f6faf7] transition-colors"
+                >
+                  <td>
+                    <div class="font-extrabold text-[#0a3c26]">{{ row.seriesName }}</div>
+                  </td>
+
+                  <td class="whitespace-nowrap">
+                    <span class="font-semibold text-[#14261d]">{{ row.regionName }}</span>
+                  </td>
+
+                  <td class="text-right kt-num whitespace-nowrap">
+                    @if (row.restricted) {
+                      <span class="text-[#82968c]">—</span>
+                    } @else {
+                      <span class="font-bold text-[#9f7019]">{{ formatKg(row.committedQtyKg) }}</span>
+                    }
+                  </td>
+
+                  <td class="text-right kt-num font-bold text-[#0d5a37] whitespace-nowrap">
+                    {{ row.restricted ? '—' : formatKg(row.expectedAdditionalKg) }}
+                  </td>
+
+                  <td class="text-right kt-num whitespace-nowrap">
+                    @if (row.p50 !== null) {
+                      <span class="text-sm font-extrabold text-[#0a3c26]">{{ formatKg(row.p50) }}</span>
+                    } @else {
+                      <span class="text-[#82968c]">—</span>
+                    }
+                  </td>
+
+                  <td class="text-right kt-num text-[#334a3f] whitespace-nowrap">
+                    @if (row.p10 !== null && row.p90 !== null) {
+                      {{ formatKg(row.p10) }} – {{ formatKg(row.p90) }}
+                    } @else {
+                      —
+                    }
+                  </td>
+
+                  <td class="text-right kt-num whitespace-nowrap">
+                    @if (row.trendPct !== null) {
+                      <span
+                        class="font-bold"
+                        [class.text-emerald-700]="row.trendPct >= 5"
+                        [class.text-rose-700]="row.trendPct <= -5"
+                        [class.text-[#5c7368]]="row.trendPct > -5 && row.trendPct < 5"
+                      >
+                        {{ formatTrendPct(row.trendPct) }}
+                      </span>
+                    } @else {
+                      <span class="text-[#82968c]">N/A</span>
+                    }
+                  </td>
+
+                  <td class="whitespace-nowrap">
+                    <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [class]="statusBadgeClass(row.status)">
+                      {{ statusLabel(row.status) }}
+                    </span>
+                    @if (row.inventoryCheck?.status === 'LOW_STOCK_WARNING') {
+                      <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                        Thiếu tồn
+                      </span>
+                    }
+                  </td>
+
+                  <td class="text-right whitespace-nowrap">
+                    <div class="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        (click)="$event.stopPropagation(); selectItem(row.catalogItemCode)"
+                        class="px-3 py-1 rounded-lg bg-[#e7f3ec] hover:bg-[#0a3c26] text-[#0a3c26] hover:text-white font-bold transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        Biểu đồ
+                      </button>
+                      @if (roleMode() === 'buyer' && row.catalogItemCode) {
+                        <a
+                          routerLink="/buyer/catalog"
+                          [queryParams]="{ q: row.seriesName }"
+                          (click)="$event.stopPropagation()"
+                          class="px-2.5 py-1 rounded-lg border border-[#dce5de] hover:border-[#0a3c26] text-[#334a3f] font-semibold whitespace-nowrap"
+                        >
+                          Bảng giá →
+                        </a>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        @if (totalPages() > 1) {
+          <div class="px-5 py-3 border-t border-[#edf2ee] flex items-center justify-between text-xs">
+            <span class="text-[#5c7368]">Trang {{ page() }} / {{ totalPages() }} ({{ totalRows() }} kết quả)</span>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="goToPage(page() - 1)"
+                [disabled]="page() <= 1"
+                class="px-3 py-1.5 rounded-lg border border-[#dce5de] disabled:opacity-40 font-bold cursor-pointer"
+              >
+                ← Trước
+              </button>
+              <button
+                type="button"
+                (click)="goToPage(page() + 1)"
+                [disabled]="page() >= totalPages()"
+                class="px-3 py-1.5 rounded-lg border border-[#dce5de] disabled:opacity-40 font-bold cursor-pointer"
+              >
+                Sau →
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ITEM DETAIL PANEL (CHART + REGION COMPARISON + INVENTORY/REFERENCE) -->
+    <!-- =================================================================== -->
+    @if (detailLoading()) {
+      <div class="kt-card bg-white p-8 text-center text-sm text-[#5c7368]">Đang tải biểu đồ 12 tuần lịch sử và 4 tuần dự báo...</div>
+    } @else if (detailError()) {
+      <div class="kt-card bg-rose-50 border-rose-200 p-5 text-xs text-rose-800 flex items-center justify-between">
+        <span>{{ detailError() }}</span>
+        @if (selectedItemCode()) {
+          <button type="button" (click)="selectItem(selectedItemCode())" class="kt-btn kt-btn-secondary kt-btn-sm">Thử lại</button>
+        }
+      </div>
+    } @else if (activeTab() === 'mine' && vendorDetail(); as vd) {
+      <!-- VENDOR PRIVATE ITEM DETAIL -->
+      <div class="kt-card bg-white p-5 sm:p-6 space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#edf2ee] pb-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-[#0a3c26] text-white text-[11px] font-bold">
+                Dự báo riêng cửa hàng · {{ vd.vendorName }}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#faf8f3] border border-[#dce5de] text-[#334a3f] text-[11px] font-bold">
+                {{ vd.regionName }}
+              </span>
+              @if (vd.forecasts4w[0]; as h1) {
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [class]="statusBadgeClass(h1.status)">
+                  {{ statusLabel(h1.status) }}
+                </span>
+              }
+            </div>
+            <h3 class="text-xl font-extrabold text-[#0a3c26]">
+              {{ vd.seriesName }}
+            </h3>
+          </div>
+
+          @if (vd.forecasts4w[0]; as h1) {
+            <div class="grid grid-cols-3 gap-3 text-right kt-num">
+              <div class="rounded-xl bg-[#faf8f3] border border-[#eae3d2] px-3.5 py-2.5">
+                <span class="block text-[10px] font-bold uppercase text-[#8a5d10]">Đã đặt trước C (T+1)</span>
+                <strong class="text-base font-extrabold text-[#8a5d10]">{{ formatKg(h1.committedQtyKg) }}</strong>
+              </div>
+              <div class="rounded-xl bg-[#f2f9f5] border border-[#cfe5d8] px-3.5 py-2.5">
+                <span class="block text-[10px] font-bold uppercase text-[#0d5a37]">Dự kiến thêm (T+1)</span>
+                <strong class="text-base font-extrabold text-[#0d5a37]">{{ formatKg(h1.expectedAdditionalKg) }}</strong>
+              </div>
+              <div class="rounded-xl bg-[#0a3c26] text-white px-3.5 py-2.5">
+                <span class="block text-[10px] font-bold uppercase text-[#b8d3c4]">Tổng P50 (T+1)</span>
+                <strong class="text-base font-extrabold">{{ formatKg(h1.p50) }}</strong>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (vd.forecasts4w[0]?.status && vd.forecasts4w[0]?.status !== 'OK' && vd.forecasts4w[0]?.statusReason) {
+          <div class="rounded-xl bg-[#faf8f3] border border-[#dce5de] px-4 py-3 text-xs text-[#334a3f]">
+            {{ vd.forecasts4w[0]?.statusReason }}
+          </div>
+        }
+
+        <!-- Chart -->
+        <app-demand-forecast-chart
+          [title]="vd.seriesName"
+          [originWeekStart]="vd.run.originWeekStart"
+          [restricted]="false"
+          [history12w]="vd.history12w"
+          [forecasts4w]="vd.forecasts4w"
+        ></app-demand-forecast-chart>
+
+        <!-- 4-Region Comparison -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-extrabold uppercase tracking-wide text-[#0a3c26]">
+            So sánh dự báo tuần tới (T+1) giữa các miền
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            @for (rc of vd.regionComparison; track rc.regionCode) {
+              <button
+                type="button"
+                (click)="switchDetailRegion(rc.regionCode)"
+                [class]="vd.regionCode === rc.regionCode ? 'border-[#0a3c26] bg-[#f2f9f5] ring-1 ring-[#0a3c26]' : 'border-[#dce5de] bg-white hover:bg-[#faf8f3]'"
+                class="rounded-xl border p-3.5 text-left transition-all cursor-pointer space-y-1"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-[#0a3c26]">{{ rc.regionName }}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full border" [class]="statusBadgeClass(rc.status)">
+                    {{ statusLabel(rc.status) }}
+                  </span>
+                </div>
+                <div class="text-lg font-extrabold text-[#14261d] kt-num">{{ formatKg(rc.p50) }}</div>
+                <div class="text-[11px] font-medium text-[#334a3f] kt-num">
+                  Đã đặt: {{ formatKg(rc.committedQtyKg) }} · Thêm: {{ formatKg(rc.expectedAdditionalKg) }}
+                </div>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Inventory Reconciliation + Separate Market Reference -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Inventory Panel -->
+          <div class="rounded-2xl border border-[#dce5de] bg-[#faf8f3] p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-extrabold uppercase tracking-wide text-[#0a3c26]">Đối chiếu tồn kho (T+1)</h4>
+              <span class="px-2.5 py-0.5 rounded-full bg-white border border-[#dce5de] text-[11px] font-bold text-[#334a3f]">
+                {{ inventoryStatusLabel(vd.inventoryCheck.status) }}
+              </span>
+            </div>
+            @if (vd.inventoryCheck.availableKg !== undefined && vd.inventoryCheck.availableKg !== null) {
+              <div class="grid grid-cols-3 gap-2.5 text-xs kt-num">
+                <div class="rounded-lg bg-white p-3 border border-[#e6ece8]">
+                  <span class="block text-[11px] font-semibold text-[#334a3f] mb-0.5">Tồn vật lý</span>
+                  <strong class="text-sm font-extrabold text-[#0a3c26]">{{ formatKg(vd.inventoryCheck.onHandKg) }}</strong>
+                </div>
+                <div class="rounded-lg bg-white p-3 border border-[#e6ece8]">
+                  <span class="block text-[11px] font-semibold text-[#334a3f] mb-0.5">Đang giữ chỗ</span>
+                  <strong class="text-sm font-extrabold text-[#9f7019]">{{ formatKg(vd.inventoryCheck.reservedKg) }}</strong>
+                </div>
+                <div class="rounded-lg bg-white p-3 border border-[#e6ece8]">
+                  <span class="block text-[11px] font-semibold text-[#334a3f] mb-0.5">Tồn khả dụng</span>
+                  <strong class="text-sm font-extrabold text-[#0d5a37]">{{ formatKg(vd.inventoryCheck.availableKg) }}</strong>
+                </div>
+              </div>
+            }
+            <p class="text-xs text-[#334a3f]">{{ vd.inventoryCheck.note }}</p>
+          </div>
+
+          <!-- Separate Market Reference Card -->
+          <div class="rounded-2xl border border-[#cde0d4] bg-[#f4f9f6] p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-extrabold uppercase tracking-wide text-[#0a3c26]">{{ vd.marketReference.label }}</h4>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#e2f1e8] text-[#0a3c26] text-[10px] font-bold">
+                THỊ TRƯỜNG TOÀN SÀN
+              </span>
+            </div>
+            @if (vd.marketReference.restricted || vd.marketReference.forecasts4w.length === 0) {
+              <p class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                {{ vd.marketReference.reason || 'Tham khảo thị trường bị hạn chế công bố (< 3 nhà cung cấp trong 13 tuần).' }}
+              </p>
+            } @else {
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs kt-num">
+                @for (mf of vd.marketReference.forecasts4w; track mf.horizonH) {
+                  <div class="rounded-lg bg-white p-3 border border-[#dce8e0]">
+                    <span class="block text-[11px] font-semibold text-[#334a3f] mb-0.5">Tuần T+{{ mf.horizonH }}</span>
+                    <strong class="text-sm font-extrabold text-[#0a3c26]">{{ formatKg(mf.p50) }}</strong>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    } @else if (activeTab() === 'market' && marketDetail(); as md) {
+      <!-- MARKET ITEM DETAIL -->
+      <div class="kt-card bg-white p-5 sm:p-6 space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#edf2ee] pb-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-[#137347] text-white text-[11px] font-bold">
+                Thị trường toàn sàn (MARKET)
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#faf8f3] border border-[#dce5de] text-[#334a3f] text-[11px] font-bold">
+                {{ md.regionName }}
+              </span>
+              @if (md.forecasts4w[0]; as h1) {
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [class]="statusBadgeClass(h1.status)">
+                  {{ statusLabel(h1.status) }}
+                </span>
+              }
+            </div>
+            <h3 class="text-xl font-extrabold text-[#0a3c26]">
+              {{ md.seriesName }}
+            </h3>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            @if (roleMode() === 'buyer') {
+              <a
+                routerLink="/buyer/catalog"
+                [queryParams]="{ q: md.seriesName }"
+                class="kt-btn kt-btn-primary kt-btn-sm"
+              >
+                Xem bảng giá mặt hàng này →
+              </a>
+            }
+          </div>
+        </div>
+
+        @if (md.forecasts4w[0]?.statusReason && md.forecasts4w[0]?.status === 'NO_DATA') {
+          <p class="rounded-xl bg-[#faf8f3] border border-[#dce5de] px-4 py-3 text-sm text-[#334a3f]">{{ md.forecasts4w[0]?.statusReason }}</p>
+        }
+        <app-demand-forecast-chart
+          [title]="md.seriesName"
+          [originWeekStart]="md.run.originWeekStart"
+          [restricted]="md.restricted"
+          [history12w]="md.history12w"
+          [forecasts4w]="md.forecasts4w"
+        ></app-demand-forecast-chart>
+
+        <!-- 4-Region Comparison -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-extrabold uppercase tracking-wide text-[#0a3c26]">
+            So sánh nhu cầu thị trường tuần tới (T+1) theo miền
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            @for (rc of md.regionComparison; track rc.regionCode) {
+              <button
+                type="button"
+                (click)="switchDetailRegion(rc.regionCode)"
+                [class]="md.regionCode === rc.regionCode ? 'border-[#0a3c26] bg-[#f2f9f5] ring-1 ring-[#0a3c26]' : 'border-[#dce5de] bg-white hover:bg-[#faf8f3]'"
+                class="rounded-xl border p-3.5 text-left transition-all cursor-pointer space-y-1"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-[#0a3c26]">{{ rc.regionName }}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full border" [class]="statusBadgeClass(rc.status)">
+                    {{ statusLabel(rc.status) }}
+                  </span>
+                </div>
+                <div class="text-lg font-extrabold text-[#14261d] kt-num">
+                  {{ rc.restricted ? 'Hạn chế' : formatKg(rc.p50) }}
+                </div>
+                <div class="text-[11px] text-[#5c7368] kt-num">
+                  @if (rc.restricted) {
+                    Chưa đủ 3 NCC trong 13 tuần
+                  } @else {
+                    P10–P90: {{ formatKg(rc.p10) }} – {{ formatKg(rc.p90) }}
+                  }
+                </div>
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

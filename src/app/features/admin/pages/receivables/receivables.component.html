@@ -2,16 +2,15 @@
   @if (!canAccess()) {
     <app-admin-forbidden moduleName="Khoản phải thu" />
   } @else {
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+    <div class="kt-page-header">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Khoản phải thu từ người mua
-        </h1>
-        <p class="text-xs text-stone-500 mt-1">
-          Theo dõi số tiền người mua còn nợ theo đơn đã nghiệm thu và lịch sử trả nợ.
+        <span class="kt-eyebrow">Công nợ phải thu (AR)</span>
+        <h1 class="kt-page-title mt-1.5">Khoản phải thu từ người mua</h1>
+        <p class="kt-page-subtitle">
+          Theo dõi số tiền doanh nghiệp thu mua còn nợ theo từng đơn đã nghiệm thu và lịch sử thanh toán.
         </p>
       </div>
-      <button type="button" (click)="loadList(page())" class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold cursor-pointer w-fit">
+      <button type="button" (click)="loadList(page())" class="kt-btn kt-btn-primary kt-btn-sm">
         Làm mới
       </button>
     </div>

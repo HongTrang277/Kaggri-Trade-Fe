@@ -1,30 +1,41 @@
-<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+<div class="kt-stage kt-stage--compact">
+  <div class="kt-backdrop" aria-hidden="true">
+    <img src="/img/login-bg-highland.jpg" alt="" class="kt-backdrop-img" />
+    <div class="kt-backdrop-overlay"></div>
+  </div>
+  <div class="kt-orb-gold" aria-hidden="true"></div>
+  <div class="kt-orb-emerald" aria-hidden="true"></div>
 
-  <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
-    <div>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-8 pb-16 space-y-6">
+
+  <!-- Atmospheric Header -->
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="space-y-1">
       <a
         routerLink="/buyer/debts"
-        class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d623b] hover:text-[#08492d] mb-1"
+        class="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-white transition"
       >
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
         </svg>
-        <span>Quay lại Cổng Công Nợ</span>
+        <span>Quay lại Công nợ</span>
       </a>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
+      <h1 class="text-2xl sm:text-[28px] font-bold text-white tracking-tight">
         Đăng ký hạn mức mua chịu
       </h1>
-      <p class="text-xs text-stone-500 mt-1">
-        Gửi hồ sơ thẩm định hạn mức công nợ để sử dụng Đặt cọc khi nhận hàng hoặc Mua chịu theo kỳ hạn.
-      </p>
     </div>
-  </div>
 
-  @if (vendorId) {
-    <p class="text-sm text-stone-700">Nhà cung cấp <strong>{{ vendorName || creditAccount()?.vendorName || vendorId }}</strong></p>
-  } @else {
-    <p class="text-sm text-stone-700">Chọn nhà cung cấp ở bước thanh toán để gửi hồ sơ mua chịu.</p>
+    @if (vendorId) {
+      <span class="kt-glass-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-white w-fit">
+        {{ vendorName || creditAccount()?.vendorName || vendorId }}
+      </span>
+    }
+  </header>
+
+  @if (!vendorId) {
+    <div class="kt-glass px-5 py-3.5 text-xs font-medium text-[#334a3f]">
+      Chọn nhà cung cấp ở bước thanh toán để gửi hồ sơ mua chịu.
+    </div>
   }
 
   <!-- Current Credit Account Status / Pending Acceptance -->
@@ -76,10 +87,9 @@
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
     <!-- Left: Application Form (5 cols) -->
-    <div class="lg:col-span-5 bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4 text-xs">
-      <div class="pb-3 border-b border-[#edf1ea]">
-        <h2 class="text-sm font-extrabold text-[#08492d]">Đơn đăng ký hạn mức mua chịu</h2>
-        <p class="text-[11px] text-stone-500 mt-0.5">Thông tin sẽ được Admin Kaggri-Trade thẩm định và phê duyệt chính sách.</p>
+    <div class="lg:col-span-5 kt-glass p-6 space-y-4 text-xs">
+      <div class="pb-3 border-b border-[#0a3c26]/[0.07]">
+        <h2 class="text-sm font-bold text-[#083b24]">Đơn đăng ký hạn mức</h2>
       </div>
 
       <div>
@@ -140,16 +150,13 @@
     </div>
 
     <!-- Right: Applications History & Timeline (7 cols) -->
-    <div class="lg:col-span-7 bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4 text-xs">
-      <div class="pb-3 border-b border-[#edf1ea] flex items-center justify-between">
-        <div>
-          <h2 class="text-sm font-extrabold text-[#08492d]">Lịch sử hồ sơ đã gửi</h2>
-          <p class="text-[11px] text-stone-500 mt-0.5">Theo dõi tiến trình thẩm định và chính sách được duyệt.</p>
-        </div>
+    <div class="lg:col-span-7 kt-glass p-6 space-y-4 text-xs">
+      <div class="pb-3 border-b border-[#0a3c26]/[0.07] flex items-center justify-between">
+        <h2 class="text-sm font-bold text-[#083b24]">Lịch sử hồ sơ đã gửi</h2>
         <button
           type="button"
           (click)="loadData()"
-          class="px-3 py-1.5 rounded-xl border border-[#bbd2c2] hover:bg-emerald-50 font-bold text-[#08492d] cursor-pointer"
+          class="px-3 py-1.5 rounded-xl bg-[#eef2ec] hover:bg-[#e3eae0] font-semibold text-[#083b24] cursor-pointer transition"
         >
           Làm mới
         </button>
@@ -241,4 +248,5 @@
 
   </div>
 
+  </div>
 </div>

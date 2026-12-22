@@ -2,16 +2,14 @@
   @if (!canAccess()) {
     <app-admin-forbidden moduleName="Hạn mức mua chịu" />
   } @else {
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+    <div class="kt-page-header">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Hạn mức mua chịu
-        </h1>
-        <p class="text-xs text-stone-500 mt-1">
-          Theo dõi dư nợ, hạn mức còn dùng được và lịch sử chính sách của từng người mua.
+        <span class="kt-eyebrow">Quản trị tín dụng B2B</span>
+        <h1 class="kt-page-title mt-1.5">Tài khoản hạn mức mua chịu</h1>
+        <p class="kt-page-subtitle">
+          Theo dõi hạn mức cấp, dư nợ hiện hành, số tiền giữ chỗ và lịch sử ban hành chính sách tín dụng.
         </p>
       </div>
-
     </div>
 
       <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 shadow-xs space-y-4">

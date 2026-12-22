@@ -92,25 +92,9 @@ export class CartService {
     return this.items().reduce((sum, item) => sum + item.lineSubtotalVnd, 0);
   });
 
-  readonly totalShippingFee = computed<number>(() => {
-    return this.uniqueVendorsCount() * 30000;
-  });
-
-  readonly grandTotal = computed<number>(() => {
-    return this.subtotal() + this.totalShippingFee();
-  });
-
   // Financials for selected items
   readonly selectedSubtotal = computed<number>(() => {
     return this.selectedItems().reduce((sum, item) => sum + item.lineSubtotalVnd, 0);
-  });
-
-  readonly selectedShippingFee = computed<number>(() => {
-    return this.selectedUniqueVendorsCount() * 30000;
-  });
-
-  readonly selectedGrandTotal = computed<number>(() => {
-    return this.selectedSubtotal() + this.selectedShippingFee();
   });
 
   // Validation status

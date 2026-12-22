@@ -1,3 +1,4 @@
+import { roleGuard } from './core/auth/role.guard';
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
@@ -11,19 +12,22 @@ export const routes: Routes = [
   },
   {
     path: 'vendor',
+    canActivate: [roleGuard(['vendor'])],
     loadChildren: () => import('./features/vendor/vendor.routes').then(m => m.VENDOR_ROUTES)
   },
   {
     path: 'admin',
+    canActivate: [roleGuard(['admin'])],
     loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES)
   },
   {
     path: '',
-    redirectTo: 'buyer/catalog',
-    pathMatch: 'full'
+    pathMatch: 'full',
+    title: 'Kaggri Trade · Sàn Giao Dịch Nông Sản B2B',
+    loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent)
   },
   {
     path: '**',
-    redirectTo: 'buyer/catalog'
+    redirectTo: ''
   }
 ];

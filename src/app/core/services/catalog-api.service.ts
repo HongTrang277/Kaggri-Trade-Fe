@@ -3,20 +3,45 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse, PaginatedResult } from '../models/api-response.model';
-import { Product, ProductCategory } from '../../shared/models/product.model';
+import {
+  CommodityItem,
+  CommodityVarietyItem,
+  MarketRegionItem,
+  Product,
+  ProductCategory,
+  ProductGradeItem,
+  ProvinceOption,
+} from '../../shared/models/product.model';
 
 export interface CatalogQuery {
   page?: number;
   limit?: number;
   search?: string;
   categoryId?: string;
+  commodityId?: string;
+  varietyId?: string;
+  gradeId?: string;
+  originProvinceCode?: string;
+  regionCode?: string;
   vendorId?: string;
   province?: string;
   minPrice?: number;
   maxPrice?: number;
-  sort?: 'newest' | 'priceAsc' | 'priceDesc';
+  sort?: 'newest' | 'priceAsc' | 'priceDesc' | 'stockDesc';
+  certification?: string;
   availability?: 'IN_STOCK' | 'PREORDER_AVAILABLE' | 'OUT_OF_STOCK';
   preorderEnabled?: boolean;
+}
+
+export interface CatalogFiltersResponse {
+  vendors: Array<{ id: string; name: string }>;
+  provinces: string[];
+  certifications: string[];
+  commodities?: Array<{ id: string; code: string; name: string; slug: string; categoryId: string }>;
+  varieties?: Array<{ id: string; code: string; name: string; slug: string; commodityId: string }>;
+  grades?: Array<{ id: string; code: string; name: string; rankOrder: number }>;
+  regions?: Array<{ code: string; name: string; displayOrder: number }>;
+  provinceOptions?: ProvinceOption[];
 }
 
 @Injectable({
@@ -35,9 +60,45 @@ export class CatalogApiService {
     );
   }
 
+  getVendorCategories(): Observable<ProductCategory[]> {
+    return this.http.get<ApiResponse<ProductCategory[]>>(`${this.baseUrl}/vendor/categories`).pipe(
+      map(res => res.data || []),
+    );
+  }
+
+  getCommodities(categoryId?: string): Observable<CommodityItem[]> {
+    let params = new HttpParams();
+    if (categoryId) params = params.set('categoryId', categoryId);
+    return this.http.get<ApiResponse<CommodityItem[]>>(`${this.baseUrl}/commodities`, { params }).pipe(
+      map(res => res.data || [])
+    );
+  }
+
+  getVarieties(commodityId: string): Observable<CommodityVarietyItem[]> {
+    return this.http.get<ApiResponse<CommodityVarietyItem[]>>(`${this.baseUrl}/commodities/${encodeURIComponent(commodityId)}/varieties`).pipe(
+      map(res => res.data || [])
+    );
+  }
+
+  getGrades(): Observable<ProductGradeItem[]> {
+    return this.http.get<ApiResponse<ProductGradeItem[]>>(`${this.baseUrl}/product-grades`).pipe(
+      map(res => res.data || [])
+    );
+  }
+
+  getMarketRegions(): Observable<MarketRegionItem[]> {
+    return this.http.get<ApiResponse<MarketRegionItem[]>>(`${this.baseUrl}/market-regions`).pipe(
+      map(res => res.data || [])
+    );
+  }
+
   /**
    * Danh mục hàng hóa công khai GET /products
    */
+  getFilters(): Observable<CatalogFiltersResponse> {
+    return this.http.get<ApiResponse<CatalogFiltersResponse>>(`${this.baseUrl}/products/catalog/filters`).pipe(map(response => response.data));
+  }
+
   getCatalog(query?: CatalogQuery): Observable<PaginatedResult<Product>> {
     let params = new HttpParams();
     if (query) {
@@ -45,10 +106,16 @@ export class CatalogApiService {
       if (query.limit) params = params.set('limit', query.limit.toString());
       if (query.search) params = params.set('search', query.search);
       if (query.categoryId) params = params.set('categoryId', query.categoryId);
+      if (query.commodityId) params = params.set('commodityId', query.commodityId);
+      if (query.varietyId) params = params.set('varietyId', query.varietyId);
+      if (query.gradeId) params = params.set('gradeId', query.gradeId);
+      if (query.originProvinceCode) params = params.set('originProvinceCode', query.originProvinceCode);
+      if (query.regionCode) params = params.set('regionCode', query.regionCode);
       if (query.vendorId) params = params.set('vendorId', query.vendorId);
       if (query.province) params = params.set('province', query.province);
       if (query.minPrice !== undefined) params = params.set('minPrice', query.minPrice.toString());
       if (query.maxPrice !== undefined) params = params.set('maxPrice', query.maxPrice.toString());
+      if (query.certification) params = params.set('certification', query.certification);
       if (query.sort) params = params.set('sort', query.sort);
       if (query.availability) params = params.set('availability', query.availability);
       if (query.preorderEnabled !== undefined) params = params.set('preorderEnabled', query.preorderEnabled.toString());
@@ -117,7 +184,20 @@ export class CatalogApiService {
       slug: raw.slug || '',
       name: raw.name || '',
       description: raw.description || '',
+      categoryId: raw.categoryId,
       category: categoryName,
+      commodityId: raw.commodityId ?? raw.commodity?.id ?? null,
+      commodity: raw.commodity ?? null,
+      varietyId: raw.varietyId ?? raw.commodityVariety?.id ?? null,
+      commodityVariety: raw.commodityVariety ?? null,
+      gradeId: raw.gradeId ?? raw.productGrade?.id ?? null,
+      productGrade: raw.productGrade ?? null,
+      originProvinceCode: raw.originProvinceCode ?? raw.originProvinceRef?.code ?? null,
+      warehouseId: raw.warehouseId ?? null,
+      catalogItemCode: raw.catalogItemCode ?? null,
+      processingForm: raw.processingForm ?? null,
+      packWeightKg: raw.packWeightKg != null ? Number(raw.packWeightKg) : null,
+      priceHistory: raw.priceHistory ?? [],
       unit: displayUnit,
       saleUnit: raw.saleUnit || 'KG',
       basePrice: unitPrice,
@@ -159,7 +239,12 @@ export class CatalogApiService {
         { key: 'Đơn vị bán', value: displayUnit },
         { key: 'Số lượng tối thiểu (MOQ)', value: `${moqNumber} ${displayUnit}` },
         { key: 'Tình trạng', value: raw.inventory?.availability === 'IN_STOCK' ? 'Sẵn hàng tại kho' : raw.inventory?.availability === 'PREORDER_AVAILABLE' ? 'Nhận đặt trước' : 'Hết hàng' },
-        ...(raw.shelfLifeDays ? [{ key: 'Hạn sử dụng', value: `${raw.shelfLifeDays} ngày` }] : []),
+        ...(raw.attributes?.shelfLifeDescription || raw.shelfLifeDays ? [{
+          key: 'Hạn sử dụng', value: raw.attributes?.shelfLifeDescription || `${raw.shelfLifeDays} ngày`
+        }] : []),
+        ...(raw.packagingDescription ? [{key:'Quy cách',value:raw.packagingDescription}] : []),
+        ...(raw.grade ? [{key:'Phân loại',value:raw.grade}] : []),
+        ...(raw.variety ? [{key:'Giống',value:raw.variety}] : []),
         ...(raw.storageCondition ? [{ key: 'Điều kiện bảo quản', value: raw.storageCondition }] : [])
       ]
     };

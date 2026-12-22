@@ -8,7 +8,7 @@ export const VENDOR_ROUTES: Routes = [
     children: [
       {
         path: 'dashboard',
-        loadComponent: () => import('./pages/dashboard/dashboard.component').then(m => m.VendorDashboardComponent)
+        loadComponent: () => import('../../shared/overview.component').then(m => m.OverviewComponent)
       },
       {
         path: 'products',
@@ -71,6 +71,15 @@ export const VENDOR_ROUTES: Routes = [
       {
         path: 'onboarding',
         loadComponent: () => import('./pages/onboarding/onboarding.component').then(m => m.VendorOnboardingComponent)
+      },
+      {
+        path: 'market/demand',
+        data: { roleMode: 'vendor' },
+        loadComponent: () =>
+          import('../../shared/pages/demand-forecast/demand-forecast.component').then(
+            (m) => m.DemandForecastPageComponent,
+          ),
+        title: 'Dự Báo Nhu Cầu Cửa Hàng · Kaggri-Trade'
       },
       {
         path: '',

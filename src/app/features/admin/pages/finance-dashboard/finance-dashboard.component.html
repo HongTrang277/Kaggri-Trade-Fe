@@ -3,24 +3,23 @@
     <app-admin-forbidden moduleName="Tổng quan Tài chính & Công nợ" />
   } @else {
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+    <div class="kt-page-header">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Tổng quan công nợ và hạn mức
-        </h1>
-        <p class="text-xs text-stone-500 mt-1">
-          Theo dõi tiền cần thu từ người mua, tiền cần trả nhà cung cấp và lịch thu chi dự kiến.
+        <span class="kt-eyebrow">Trung tâm tài chính & đối soát</span>
+        <h1 class="kt-page-title mt-1.5">Tổng quan công nợ và hạn mức</h1>
+        <p class="kt-page-subtitle">
+          Theo dõi khoản phải thu từ doanh nghiệp mua, khoản phải trả nhà cung cấp và lịch dự báo dòng tiền.
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <a routerLink="/admin/credit-applications" class="px-3.5 py-2 rounded-xl border border-[#bbd2c2] bg-white hover:bg-[#fbfaf6] text-xs font-bold text-[#08492d]">
+        <a routerLink="/admin/credit-applications" class="kt-btn kt-btn-secondary kt-btn-sm">
           Hồ sơ xin hạn mức
         </a>
-        <a routerLink="/admin/settlements" class="px-3.5 py-2 rounded-xl border border-[#bbd2c2] bg-white hover:bg-[#fbfaf6] text-xs font-bold text-[#08492d]">
+        <a routerLink="/admin/settlements" class="kt-btn kt-btn-secondary kt-btn-sm">
           Đối soát nhà cung cấp
         </a>
-        <button type="button" (click)="loadAll()" class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold cursor-pointer">
+        <button type="button" (click)="loadAll()" class="kt-btn kt-btn-primary kt-btn-sm">
           Làm mới số liệu
         </button>
       </div>

@@ -1,29 +1,20 @@
-<div class="max-w-7xl mx-auto space-y-6">
+<div class="max-w-7xl mx-auto space-y-6 animate-fadeIn">
   <!-- Header -->
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-[#dce9e0] shadow-xs">
+  <div class="kt-page-header">
     <div>
-      <h1 class="text-2xl font-extrabold text-[#08492d] tracking-tight">
-        Công nợ và đối soát
-      </h1>
-      <p class="text-xs text-stone-500 mt-1">
-        Theo dõi tiền hàng Kaggri còn phải trả và các khoản đã chuyển vào tài khoản của bạn.
+      <span class="kt-eyebrow">Tài chính nhà cung cấp</span>
+      <h1 class="kt-page-title mt-1.5">Doanh thu, công nợ & đối soát</h1>
+      <p class="kt-page-subtitle">
+        Theo dõi số dư chờ đối soát, khoản tạm giữ, bảng kê kỳ đối soát và lịch sử chi trả về tài khoản ngân hàng.
       </p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2.5">
-      <button
-        type="button"
-        (click)="switchTab('settlements')"
-        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] hover:bg-emerald-50 text-[#08492d] text-xs font-bold transition cursor-pointer"
-      >
-        <span>Xem kỳ đối soát</span>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" (click)="switchTab('settlements')" class="kt-btn kt-btn-secondary kt-btn-sm">
+        Xem kỳ đối soát
       </button>
-      <button
-        type="button"
-        (click)="switchTab('payouts')"
-        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold transition shadow-xs cursor-pointer"
-      >
-        <span>Tài khoản nhận tiền &amp; Chi trả</span>
+      <button type="button" (click)="switchTab('payouts')" class="kt-btn kt-btn-primary kt-btn-sm">
+        Tài khoản nhận tiền & Chi trả
       </button>
     </div>
   </div>

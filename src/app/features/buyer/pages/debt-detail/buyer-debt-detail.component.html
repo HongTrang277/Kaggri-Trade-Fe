@@ -1,23 +1,31 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+<div class="kt-stage kt-stage--compact">
+  <div class="kt-backdrop" aria-hidden="true">
+    <img src="/img/login-bg-highland.jpg" alt="" class="kt-backdrop-img" />
+    <div class="kt-backdrop-overlay"></div>
+  </div>
+  <div class="kt-orb-gold" aria-hidden="true"></div>
+  <div class="kt-orb-emerald" aria-hidden="true"></div>
 
-  <!-- Back Link & Actions -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
-    <div>
+  <div class="kt-container relative z-10 pt-8 pb-16 space-y-6">
+
+  <!-- Atmospheric Header -->
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="space-y-1">
       <a
         routerLink="/buyer/debts"
-        class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d623b] hover:text-[#08492d] mb-1"
+        class="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-white transition"
       >
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
         </svg>
         <span>Quay lại công nợ</span>
       </a>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
+      <h1 class="text-2xl sm:text-[28px] font-bold text-white tracking-tight">
         Chi tiết khoản nợ
       </h1>
       @if (detail(); as d) {
-        <p class="text-xs text-stone-500 mt-0.5 font-mono">
-          Chứng từ: <strong>{{ d.acceptanceRef }}</strong> • Đơn hàng: {{ d.vendorOrderNumber || d.vendorOrderId }}
+        <p class="text-xs text-white/75 kt-num">
+          {{ d.acceptanceRef }} · {{ d.vendorOrderNumber || d.vendorOrderId }}
         </p>
       }
     </div>
@@ -28,7 +36,7 @@
           <button
             type="button"
             (click)="openExtensionModal()"
-            class="px-4 py-2.5 rounded-xl border border-[#bbd2c2] bg-white hover:bg-emerald-50 text-[#08492d] text-xs font-bold transition cursor-pointer"
+            class="kt-glass-pill px-4 py-2 rounded-xl text-white text-xs font-semibold cursor-pointer"
           >
             Yêu cầu gia hạn
           </button>
@@ -37,117 +45,109 @@
           <button
             type="button"
             (click)="openPayModal()"
-            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:opacity-95 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+            class="kt-btn kt-btn-gold"
           >
             Thanh toán ngay ({{ d.collectableAmountVnd | price }})
           </button>
         }
       </div>
     }
-  </div>
+  </header>
 
   @if (isLoading()) {
-    <div class="bg-white rounded-3xl border border-[#dce9e0] p-12 text-center text-xs text-stone-400">
+    <div class="kt-glass p-12 text-center text-xs text-[#64786d]">
       Đang tải chi tiết khoản nợ...
     </div>
   } @else if (loadError()) {
-    <div class="p-6 rounded-3xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-3">
+    <div class="p-6 rounded-2xl bg-rose-50/95 text-xs text-rose-800 space-y-3">
       <strong class="block font-bold">Không thể tải khoản nợ</strong>
       <p>{{ loadError() }}</p>
-      <a routerLink="/buyer/debts" class="inline-block px-4 py-2 rounded-xl bg-rose-700 text-white font-bold">
+      <a routerLink="/buyer/debts" class="inline-block px-4 py-2 rounded-xl bg-rose-700 text-white font-semibold">
         Quay lại danh sách
       </a>
     </div>
   } @else if (detail(); as d) {
 
-    <!-- KPI Header Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 space-y-1.5">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Dư nợ còn lại</span>
-        <strong class="text-2xl font-black text-[#08492d] font-mono block">
+    <!-- Unified Frosted-Glass KPI Strip -->
+    <div class="kt-glass px-6 sm:px-8 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-5 lg:gap-y-0 lg:divide-x lg:divide-[#0a3c26]/[0.07]">
+      <div class="lg:pr-6">
+        <span class="text-xs font-medium text-[#52695d] block">Dư nợ còn lại</span>
+        <strong class="text-2xl font-bold text-[#083b24] kt-num block mt-1">
           {{ d.outstandingAmountVnd | price }}
         </strong>
-        <span class="text-[11px] text-stone-500 block">
-          Đã trả: <strong class="font-mono text-[#0d623b]">{{ d.paidAmountVnd | price }}</strong>
+        <span class="text-xs text-[#5d7267] kt-num block mt-1">
+          Đã trả {{ d.paidAmountVnd | price }}
         </span>
       </div>
 
-      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 space-y-1.5">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Hạn thanh toán</span>
-        <strong class="text-xl font-black text-stone-900 font-mono block">
+      <div class="lg:px-6">
+        <span class="text-xs font-medium text-[#52695d] block">Hạn thanh toán</span>
+        <strong class="text-xl font-bold text-[#0e2419] kt-num block mt-1">
           {{ d.dueAt | date: 'dd/MM/yyyy' }}
         </strong>
-        <span class="text-[11px] text-stone-500 block">
-          Hạn gốc: {{ d.originalDueAt | date: 'dd/MM/yyyy' }}
+        <span class="text-xs text-[#5d7267] kt-num block mt-1">
+          Hạn gốc {{ d.originalDueAt | date: 'dd/MM/yyyy' }}
         </span>
       </div>
 
-      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 space-y-1.5">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Đang tranh chấp / Tạm hoãn</span>
-        <strong class="text-xl font-black font-mono block" [class.text-amber-700]="d.disputedAmountVnd > 0" [class.text-stone-700]="d.disputedAmountVnd === 0">
+      <div class="lg:px-6">
+        <span class="text-xs font-medium text-[#52695d] block">Đang tranh chấp</span>
+        <strong class="text-xl font-bold kt-num block mt-1" [class.text-amber-700]="d.disputedAmountVnd > 0" [class.text-[#0e2419]]="d.disputedAmountVnd === 0">
           {{ d.disputedAmountVnd | price }}
         </strong>
-        <span class="text-[11px] text-stone-500 block">
-          {{ d.disputedAmountVnd > 0 ? 'Đang được bảo lưu chờ xử lý khiếu nại' : 'Không có khoản đang tranh chấp' }}
-        </span>
       </div>
 
-      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 space-y-2">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">Trạng thái & Hình thức</span>
-        <div class="flex flex-wrap gap-1.5">
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [ngClass]="dueStatusLabels[d.dueStatus].badgeClass">
-            {{ dueStatusLabels[d.dueStatus].label }}
-          </span>
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [ngClass]="paymentStatusLabels[d.paymentStatus].badgeClass">
-            {{ paymentStatusLabels[d.paymentStatus].label }}
-          </span>
+      <div class="lg:pl-6 space-y-1.5">
+        <span class="text-xs font-medium text-[#52695d] block">Trạng thái</span>
+        <div class="text-xs font-semibold text-[#083b24]">
+          {{ dueStatusLabels[d.dueStatus].label }} · {{ paymentStatusLabels[d.paymentStatus].label }}
         </div>
-        <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border" [ngClass]="modeLabels[d.paymentMode].badgeClass">
+        <div class="text-xs text-[#5d7267]">
           {{ modeLabels[d.paymentMode].label }}
-        </span>
+        </div>
       </div>
     </div>
 
-    <!-- Value Waterfall -->
-    <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
-      <h2 class="text-sm font-extrabold text-[#08492d]">Dòng giá trị công nợ (Value Waterfall)</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center text-xs">
-        <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0]">
-          <span class="text-stone-400 block">Số tiền nợ ban đầu</span>
-          <strong class="text-lg font-black text-stone-900 font-mono mt-1 block">{{ d.originalAmountVnd | price }}</strong>
-          <span class="text-[11px] text-stone-500">Ghi nhận: {{ d.recognizedAt | date: 'dd/MM/yyyy' }}</span>
+    <!-- Value Waterfall (Unified Frosted Glass Strip) -->
+    <div class="kt-glass p-6 space-y-4">
+      <h2 class="text-sm font-bold text-[#083b24]">Biến động giá trị khoản nợ</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-5 sm:divide-x sm:divide-[#0a3c26]/[0.07] text-xs">
+        <div>
+          <span class="text-[#52695d] block">Nợ ban đầu</span>
+          <strong class="text-lg font-bold text-[#0e2419] kt-num mt-1 block">{{ d.originalAmountVnd | price }}</strong>
+          <span class="text-[#6d8075] kt-num">{{ d.recognizedAt | date: 'dd/MM/yyyy' }}</span>
         </div>
 
-        <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0]">
-          <span class="text-stone-400 block">Điều chỉnh</span>
-          <strong class="text-lg font-black font-mono mt-1 block"
+        <div class="sm:pl-5">
+          <span class="text-[#52695d] block">Điều chỉnh</span>
+          <strong class="text-lg font-bold kt-num mt-1 block"
                   [class.text-rose-700]="netAdjustmentsVnd() > 0"
-                  [class.text-emerald-700]="netAdjustmentsVnd() < 0"
-                  [class.text-stone-700]="netAdjustmentsVnd() === 0">
+                  [class.text-[#0f6b40]]="netAdjustmentsVnd() < 0"
+                  [class.text-[#0e2419]]="netAdjustmentsVnd() === 0">
             {{ netAdjustmentsVnd() > 0 ? '+' : '' }}{{ netAdjustmentsVnd() | price }}
           </strong>
-          <span class="text-[11px] text-stone-500">{{ adjustmentsList().length }} lần điều chỉnh</span>
+          <span class="text-[#6d8075]">{{ adjustmentsList().length }} lần</span>
         </div>
 
-        <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0]">
-          <span class="text-stone-400 block">Đã thanh toán</span>
-          <strong class="text-lg font-black text-emerald-700 font-mono mt-1 block">-{{ totalAppliedPaidVnd() | price }}</strong>
-          <span class="text-[11px] text-stone-500">{{ appliedPaymentsList().length }} lần thanh toán</span>
+        <div class="sm:pl-5">
+          <span class="text-[#52695d] block">Đã thanh toán</span>
+          <strong class="text-lg font-bold text-[#0f6b40] kt-num mt-1 block">-{{ totalAppliedPaidVnd() | price }}</strong>
+          <span class="text-[#6d8075]">{{ appliedPaymentsList().length }} lần</span>
         </div>
 
-        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
-          <span class="text-emerald-800 font-bold block">Còn phải trả</span>
-          <strong class="text-lg font-black text-[#08492d] font-mono mt-1 block">{{ d.outstandingAmountVnd | price }}</strong>
+        <div class="sm:pl-5">
+          <span class="text-[#083b24] font-semibold block">Còn phải trả</span>
+          <strong class="text-lg font-bold text-[#083b24] kt-num mt-1 block">{{ d.outstandingAmountVnd | price }}</strong>
         </div>
       </div>
 
       @if (d.pendingPayment; as pending) {
-        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+        <div class="p-3.5 rounded-xl bg-[#fff8e8] text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
           <span>
             Đang có giao dịch chờ xử lý (<strong>{{ pending.amountVnd | price }}</strong> · {{ describePaymentProvider(pending.provider) }}).
           </span>
           @if (pending.checkoutUrl) {
-            <a [href]="pending.checkoutUrl" class="px-3 py-1.5 rounded-lg bg-amber-700 text-white font-bold">
+            <a [href]="pending.checkoutUrl" class="px-3 py-1.5 rounded-lg bg-amber-700 text-white font-semibold">
               Tiếp tục thanh toán PayOS
             </a>
           }
@@ -156,7 +156,7 @@
     </div>
 
     <!-- Detail Tabs -->
-    <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-5">
+    <div class="kt-glass p-6 space-y-5">
       <div class="flex items-center gap-4 border-b border-[#edf1ea] text-xs overflow-x-auto">
         <button
           type="button"
@@ -390,11 +390,11 @@
           </button>
           @if (pendingCreatedPayment()?.provider === 'MOCK') {
             <button type="button" (click)="resolveMock(pendingCreatedPayment()!.id)" [disabled]="isSubmittingPay()" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold cursor-pointer">
-              Xác nhận thanh toán thử
+              Xác nhận giao dịch kiểm thử
             </button>
           } @else if (!pendingCreatedPayment() && payPreview()?.mockEnabled) {
             <button type="button" (click)="submitPay('MOCK')" [disabled]="isSubmittingPay() || !payPreview()" class="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold cursor-pointer">
-              Thử thanh toán
+              Thanh toán kiểm thử
             </button>
           }
           @if (payPreview()?.payosEnabled) {
@@ -455,4 +455,5 @@
     </div>
   }
 
+  </div>
 </div>

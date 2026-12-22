@@ -59,9 +59,9 @@ export class DebtApiService {
   // 1. BUYER CREDIT & CHECKOUT OPTIONS
   // ==============================================================
 
-  getBuyerCreditAccount(): Observable<BuyerCreditAccount> {
+  getBuyerCreditAccount(vendorId: string): Observable<BuyerCreditAccount> {
     return this.http
-      .get<ApiResponse<BuyerCreditAccount>>(`${this.baseUrl}/buyer/credit-account`)
+      .get<ApiResponse<BuyerCreditAccount>>(`${this.baseUrl}/buyer/credit-account`, { params: { vendorId } })
       .pipe(map((r) => r.data));
   }
 

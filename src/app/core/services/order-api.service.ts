@@ -201,8 +201,8 @@ export class OrderApiService {
     );
   }
 
-  shipOrder(id: string): Observable<VendorOrder> {
-    return this.http.post<ApiResponse<VendorOrder>>(`${this.baseUrl}/vendor/orders/${id}/ship`, {}).pipe(
+  shipOrder(id: string, trackingCode?: string): Observable<VendorOrder> {
+    return this.http.post<ApiResponse<VendorOrder>>(`${this.baseUrl}/vendor/orders/${id}/ship`, {trackingCode}).pipe(
       map(res => res.data)
     );
   }

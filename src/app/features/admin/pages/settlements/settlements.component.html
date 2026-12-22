@@ -3,24 +3,21 @@
     <app-admin-forbidden moduleName="Đối soát và chi trả nhà cung cấp" />
   } @else {
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+    <div class="kt-page-header">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Đối soát và chi trả nhà cung cấp
-        </h1>
-        <p class="text-xs text-stone-500 mt-1">
-          Tạo kỳ đối soát, xác nhận số tiền phải trả và lập lệnh chi trả.
+        <span class="kt-eyebrow">Đối soát & Chi trả</span>
+        <h1 class="kt-page-title mt-1.5">Đối soát và chi trả nhà cung cấp</h1>
+        <p class="kt-page-subtitle">
+          Tạo kỳ đối soát, tính toán bảng kê, chốt kỳ và khởi tạo lệnh chi trả tới nhà cung cấp.
         </p>
       </div>
 
       @if (canManage()) {
-        <button type="button" (click)="openCreateModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold shadow-xs cursor-pointer w-fit">
-          <span>+ Tạo kỳ đối soát mới</span>
+        <button type="button" (click)="openCreateModal()" class="kt-btn kt-btn-primary">
+          + Tạo kỳ đối soát mới
         </button>
       } @else {
-        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 text-xs font-bold border border-stone-200">
-          Chế độ chỉ xem
-        </span>
+        <span class="kt-badge kt-badge-neutral">Chế độ chỉ xem</span>
       }
     </div>
 

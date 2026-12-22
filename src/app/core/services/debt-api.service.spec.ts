@@ -39,8 +39,8 @@ describe('DebtApiService', () => {
     };
 
     let actualAccount: any;
-    service.getBuyerCreditAccount().subscribe((res) => (actualAccount = res));
-    const req1 = httpMock.expectOne(`${baseUrl}/buyer/credit-account`);
+    service.getBuyerCreditAccount('vendor-1').subscribe((res) => (actualAccount = res));
+    const req1 = httpMock.expectOne(`${baseUrl}/buyer/credit-account?vendorId=vendor-1`);
     expect(req1.request.method).toBe('GET');
     req1.flush({ data: accountPayload, meta: { requestId: 'req-1' } });
     expect(actualAccount).toEqual(accountPayload);

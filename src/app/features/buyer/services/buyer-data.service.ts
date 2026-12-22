@@ -67,12 +67,7 @@ export class BuyerDataService {
    * Lấy chi tiết sản phẩm theo slug hoặc ID từ Backend GET /products/:slug
    */
   getProductById(idOrSlug: string): Observable<Product | undefined> {
-    // Thử tìm trong cache trước
-    const cached = this.cachedProducts.find(p => p.id === idOrSlug || p.slug === idOrSlug);
-    if (cached) {
-      return of(cached);
-    }
-
+    // The catalog response omits the product's payment policy.
     return this.catalogApi.getProductDetail(idOrSlug).pipe(
       map(p => p),
       catchError(err => {

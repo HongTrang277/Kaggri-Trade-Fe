@@ -1,162 +1,167 @@
-import { Component, PLATFORM_ID, inject, signal, computed } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { BuyerDataService } from '../../services/buyer-data.service';
-import { Product, VendorSummary } from '../../../../shared/models/product.model';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, of, switchMap } from 'rxjs';
+import { CatalogApiService, CatalogFiltersResponse, CatalogQuery } from '../../../../core/services/catalog-api.service';
+import { Product, ProductCategory } from '../../../../shared/models/product.model';
 import { ProductCardComponent } from '../../components/product-card/product-card.component';
-import { BuyerHeroBannerComponent } from '../../components/hero-banner/hero-banner.component';
-import { BuyerCategoryShowcaseComponent } from '../../components/category-showcase/category-showcase.component';
-import { BuyerStorySectionComponent } from '../../components/story-section/story-section.component';
+import { CartService } from '../../services/cart.service';
+import { NumberDotPipe, PricePipe } from '../../../../shared/pipes/price.pipe';
 
 @Component({
   selector: 'app-catalog',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    RouterModule,
-    ProductCardComponent,
-    BuyerHeroBannerComponent,
-    BuyerCategoryShowcaseComponent,
-    BuyerStorySectionComponent
-  ],
+  imports: [CommonModule, FormsModule, RouterModule, ProductCardComponent, PricePipe, NumberDotPipe],
   templateUrl: './catalog.component.html',
-  styleUrl: './catalog.component.scss'
+  styleUrl: './catalog.component.scss',
 })
 export class CatalogComponent {
-  private readonly buyerData = inject(BuyerDataService);
-  private readonly route = inject(ActivatedRoute);
+  private readonly api = inject(CatalogApiService);
   private readonly router = inject(Router);
-  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly route = inject(ActivatedRoute);
+  readonly cart = inject(CartService);
+  readonly categories = signal<ProductCategory[]>([]);
+  readonly filters = signal<CatalogFiltersResponse>({
+    vendors: [],
+    provinces: [],
+    certifications: [],
+    commodities: [],
+    varieties: [],
+    grades: [],
+    regions: [],
+    provinceOptions: [],
+  });
+  readonly products = signal<Product[]>([]);
+  readonly page = signal(1);
+  readonly pages = signal(0);
+  readonly total = signal(0);
+  readonly loading = signal(true);
+  readonly failed = signal(false);
+  readonly filtersFailed = signal(false);
+  readonly priceError = signal(false);
+  readonly cards = signal(false);
+  query: CatalogQuery = {};
 
-  products = signal<Product[]>([]);
-  vendors = signal<VendorSummary[]>([]);
-  categories = signal<string[]>(['Tất cả']);
-  isLoading = signal(true);
+  readonly filteredCommodities = computed(() => {
+    const all = this.filters().commodities ?? [];
+    const catId = this.query.categoryId;
+    return catId ? all.filter((c) => c.categoryId === catId) : all;
+  });
 
-  // Filters
-  selectedCategory = signal<string>('all');
-  selectedVendorId = signal<string>('all');
-  selectedCert = signal<string>('all');
-  sortBy = signal<'default' | 'price_asc' | 'price_desc' | 'stock_desc'>('default');
-  searchKeyword = signal<string>('');
+  readonly filteredVarieties = computed(() => {
+    const all = this.filters().varieties ?? [];
+    const cmdId = this.query.commodityId;
+    return cmdId ? all.filter((v) => v.commodityId === cmdId) : [];
+  });
 
-  certifications = ['Tất cả', 'VietGAP', 'GLOBALG.A.P.', 'Hữu cơ'];
-
-  filteredProducts = computed(() => {
-    let list = this.products();
-
-    // Category filter
-    if (this.selectedCategory() !== 'all' && this.selectedCategory() !== 'Tất cả') {
-      const selectedCat = this.selectedCategory();
-      list = list.filter(p => {
-        const catName = typeof p.category === 'object' ? p.category.name : p.category;
-        return catName === selectedCat;
-      });
-    }
-
-    // Vendor filter
-    if (this.selectedVendorId() !== 'all') {
-      list = list.filter(p => p.vendorId === this.selectedVendorId() || p.vendor?.id === this.selectedVendorId());
-    }
-
-    // Certification filter
-    if (this.selectedCert() !== 'all' && this.selectedCert() !== 'Tất cả') {
-      const cert = this.selectedCert().toLowerCase();
-      list = list.filter(p => p.vendor?.certification?.toLowerCase().includes(cert));
-    }
-
-    // Search query filter (strictly by product name, matching word start so "hoa" doesn't match "khoai")
-    const kw = this.searchKeyword().toLowerCase().trim();
-    if (kw) {
-      const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const wordStartRegex = new RegExp(`(?:^|[\\s(\\[/,\\-])${escaped}`, 'i');
-      list = list.filter(p => wordStartRegex.test(p.name));
-    }
-
-    // Sorting
-    if (this.sortBy() === 'price_asc') {
-      list = [...list].sort((a, b) => (a.unitPriceVnd || a.basePrice) - (b.unitPriceVnd || b.basePrice));
-    } else if (this.sortBy() === 'price_desc') {
-      list = [...list].sort((a, b) => (b.unitPriceVnd || b.basePrice) - (a.unitPriceVnd || a.basePrice));
-    } else if (this.sortBy() === 'stock_desc') {
-      list = [...list].sort((a, b) => a.availableQty - b.availableQty);
-    }
-
-    return list;
+  readonly activeFiltersCount = computed(() => {
+    const q = this.query;
+    let count = 0;
+    if (q.search?.trim()) count++;
+    if (q.categoryId) count++;
+    if (q.commodityId) count++;
+    if (q.varietyId) count++;
+    if (q.gradeId) count++;
+    if (q.regionCode) count++;
+    if (q.vendorId) count++;
+    if (q.province) count++;
+    if (q.availability) count++;
+    if (q.certification) count++;
+    if (q.minPrice != null) count++;
+    if (q.maxPrice != null) count++;
+    return count;
   });
 
   constructor() {
-    this.loadMetaData();
-
-    this.route.queryParams.subscribe(params => {
-      const q = (params['q'] || '').trim();
-      this.searchKeyword.set(q);
-      if (params['vendor']) {
-        this.selectedVendorId.set(params['vendor']);
-      }
-      this.loadProducts(q);
-      if (q && this.isBrowser) {
-        setTimeout(() => this.scrollToProducts(), 100);
-      }
-    });
+    this.api.getCategories().subscribe({ next: (data) => this.categories.set(data), error: () => this.filtersFailed.set(true) });
+    this.api.getFilters().subscribe({ next: (data) => this.filters.set(data), error: () => this.filtersFailed.set(true) });
+    this.route.queryParams
+      .pipe(
+        switchMap((params) => {
+          this.query = {
+            search: params['q'],
+            vendorId: params['vendor'],
+            categoryId: params['category'],
+            commodityId: params['commodity'],
+            varietyId: params['variety'],
+            gradeId: params['grade'],
+            regionCode: params['region'],
+            province: params['province'],
+            availability: params['availability'],
+            certification: params['certification'],
+            sort: params['sort'] || 'newest',
+            minPrice: params['min'] ? Number(params['min']) : undefined,
+            maxPrice: params['max'] ? Number(params['max']) : undefined,
+          };
+          this.page.set(Math.max(1, parseInt(params['page'], 10) || 1));
+          this.loading.set(true);
+          this.failed.set(false);
+          return this.api.getCatalog({ ...this.query, page: this.page(), limit: 12 }).pipe(catchError(() => of(null)));
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        this.loading.set(false);
+        this.failed.set(!result);
+        this.products.set(result?.items ?? []);
+        this.total.set(result?.pagination?.total ?? 0);
+        this.pages.set(result?.pagination?.pages ?? 0);
+      });
   }
 
-  private loadMetaData(): void {
-    this.buyerData.getCategories().subscribe({
-      next: (cats) => {
-        const catNames = ['Tất cả', ...cats.map(c => c.name)];
-        this.categories.set(catNames);
-      },
-      error: () => {}
-    });
-
-    this.buyerData.getVendors().subscribe(v => this.vendors.set(v));
+  selectCategoryChip(categoryId?: string): void {
+    this.query.categoryId = categoryId;
+    this.query.commodityId = undefined;
+    this.query.varietyId = undefined;
+    this.apply(1);
   }
 
-  private loadProducts(search?: string): void {
-    this.isLoading.set(true);
-    this.buyerData.getProducts({ limit: 100, ...(search ? { search } : {}) }).subscribe({
-      next: (p) => {
-        this.products.set(p);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      }
-    });
+  onCategoryFilterChange(): void {
+    this.query.commodityId = undefined;
+    this.query.varietyId = undefined;
+    this.apply(1);
   }
 
-  resetFilters(): void {
-    this.selectedCategory.set('all');
-    this.selectedVendorId.set('all');
-    this.selectedCert.set('all');
-    this.searchKeyword.set('');
-    this.sortBy.set('default');
+  onCommodityFilterChange(): void {
+    this.query.varietyId = undefined;
+    this.apply(1);
+  }
+
+  clearFilters(): void {
+    this.query = { sort: 'newest' };
+    this.apply(1);
+  }
+
+  apply(page = 1): void {
+    const q = this.query;
+    if (q.minPrice != null && q.maxPrice != null && q.minPrice > q.maxPrice) {
+      this.priceError.set(true);
+      return;
+    }
+    this.priceError.set(false);
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: null, vendor: null },
-      queryParamsHandling: 'merge',
+      queryParams: {
+        page,
+        q: q.search?.trim() || null,
+        vendor: q.vendorId || null,
+        category: q.categoryId || null,
+        commodity: q.commodityId || null,
+        variety: q.varietyId || null,
+        grade: q.gradeId || null,
+        region: q.regionCode || null,
+        province: q.province || null,
+        availability: q.availability || null,
+        certification: q.certification || null,
+        min: q.minPrice ?? null,
+        max: q.maxPrice ?? null,
+        sort: q.sort || 'newest',
+      },
     });
   }
 
-  scrollToProducts(): void {
-    const el = document.getElementById('product-catalog-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  }
-
-  onSelectCategory(categoryKey: string): void {
-    this.selectedCategory.set(categoryKey);
-    this.scrollToProducts();
-  }
-
-  scrollToStory(): void {
-    const el = document.getElementById('story-section-anchor');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
+  retry(): void {
+    window.location.reload();
   }
 }

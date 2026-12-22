@@ -4,6 +4,7 @@ import type { DebtPaymentMode, OrderFinancialStatus } from '../../../shared/mode
 export type VendorProductStatus = 'active' | 'hidden';
 
 export interface VendorProduct {
+  reviewStatus?: string;
   id: string;
   sku: string;
   name: string;
@@ -53,6 +54,9 @@ export interface VendorOrderItem {
 }
 
 export interface VendorOrder {
+  paymentStatus?: string;
+  vendorId?: string;
+  vendorName?: string;
   id: string; // e.g. "VO-2048" or UUID
   parentOrderId: string; // e.g. "PO-20260917-8831"
   orderNumber?: string; // Module 5 hierarchical order number

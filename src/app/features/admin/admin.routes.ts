@@ -14,7 +14,16 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./pages/dashboard/dashboard.component').then(m => m.AdminDashboardComponent)
+          import('../../shared/overview.component').then(m => m.OverviewComponent)
+      },
+      {
+        path: 'reports/demand',
+        data: { roleMode: 'admin' },
+        loadComponent: () =>
+          import('../../shared/pages/demand-forecast/demand-forecast.component').then(
+            (m) => m.DemandForecastPageComponent,
+          ),
+        title: 'Báo Cáo Dự Báo Nhu Cầu AI-01 · Kaggri-Trade'
       },
       {
         path: 'reports',

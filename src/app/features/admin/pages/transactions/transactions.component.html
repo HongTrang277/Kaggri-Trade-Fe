@@ -1,40 +1,37 @@
 <div class="space-y-6">
 
   <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+  <div class="kt-page-header">
     <div>
-      <div class="flex items-center gap-2">
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Quản Lý Thanh Toán & Đối Soát Dòng Tiền (Module 6)
-        </h1>
-      </div>
-      <p class="text-xs text-stone-500 mt-1">
-        Giám sát 100% trả trước, nghĩa vụ thanh toán Escrow, đối soát tự động PayOS / VietQR, xử lý ngoại lệ và giải ngân hoàn tiền bồi hoàn.
+      <span class="kt-eyebrow">Giám sát dòng tiền giao dịch</span>
+      <h1 class="kt-page-title mt-1.5">Thanh toán & Đối soát giao dịch</h1>
+      <p class="kt-page-subtitle">
+        Theo dõi thanh toán đơn hàng, phân bổ theo đơn nhà cung cấp, xử lý cờ đối soát ngoại lệ và thực thi hoàn tiền.
       </p>
     </div>
 
     <div class="flex items-center gap-2">
       <!-- Toggle Views -->
-      <div class="p-1 bg-[#fbfaf6] rounded-2xl border border-[#bbd2c2] flex items-center text-xs">
+      <div class="p-1 bg-white rounded-[11px] border border-[#dce5de] flex items-center text-xs">
         <button
           type="button"
           (click)="activeView.set('module6_payments')"
-          class="px-3 py-1.5 rounded-xl font-bold transition cursor-pointer"
-          [class.bg-[#0d623b]]="activeView() === 'module6_payments'"
+          class="px-3 py-1.5 rounded-[8px] font-bold transition cursor-pointer"
+          [class.bg-[#0a3c26]]="activeView() === 'module6_payments'"
           [class.text-white]="activeView() === 'module6_payments'"
-          [class.text-stone-600]="activeView() !== 'module6_payments'"
+          [class.text-[#5c7368]]="activeView() !== 'module6_payments'"
         >
-          Thanh toán Module 6 (BE)
+          Dữ liệu thanh toán sàn
         </button>
         <button
           type="button"
           (click)="activeView.set('legacy_records')"
-          class="px-3 py-1.5 rounded-xl font-bold transition cursor-pointer"
-          [class.bg-[#0d623b]]="activeView() === 'legacy_records'"
+          class="px-3 py-1.5 rounded-[8px] font-bold transition cursor-pointer"
+          [class.bg-[#0a3c26]]="activeView() === 'legacy_records'"
           [class.text-white]="activeView() === 'legacy_records'"
-          [class.text-stone-600]="activeView() !== 'legacy_records'"
+          [class.text-[#5c7368]]="activeView() !== 'legacy_records'"
         >
-          Sổ cái mô phỏng
+          Sổ cái đối chiếu
         </button>
       </div>
 
@@ -42,7 +39,7 @@
         type="button"
         (click)="loadBackendPayments()"
         [disabled]="isLoadingPayments()"
-        class="p-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 transition cursor-pointer"
+        class="kt-btn kt-btn-secondary kt-btn-sm"
         title="Tải lại dữ liệu"
       >
         <svg class="w-4 h-4" [class.animate-spin]="isLoadingPayments()" fill="none" stroke="currentColor" viewBox="0 0 24 24">

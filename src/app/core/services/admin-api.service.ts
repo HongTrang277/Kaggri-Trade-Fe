@@ -3,7 +3,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse, PaginatedResult } from '../models/api-response.model';
-import { ProductCategory, ProductRevisionStatus } from '../../shared/models/product.model';
+import {
+  CommodityItem,
+  CommodityVarietyItem,
+  ProductCategory,
+  ProductGradeItem,
+  ProductRevisionStatus,
+  SaleUnit,
+} from '../../shared/models/product.model';
 
 export type ApplicationDecision = 'APPROVE' | 'REQUEST_INFORMATION' | 'REJECT';
 export type ProductDecision = 'APPROVE' | 'NEEDS_CHANGES' | 'REJECT';
@@ -13,6 +20,37 @@ export interface CategoryPayload {
   slug: string;
   description?: string;
   displayOrder?: number;
+  isActive?: boolean;
+}
+
+export interface CommodityPayload {
+  categoryId: string;
+  code: string;
+  name: string;
+  slug: string;
+  description?: string;
+  defaultSaleUnit?: SaleUnit;
+  forecastEligible?: boolean;
+  excludeReason?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
+}
+
+export interface CommodityVarietyPayload {
+  commodityId: string;
+  code: string;
+  name: string;
+  slug: string;
+  description?: string;
+  displayOrder?: number;
+  isActive?: boolean;
+}
+
+export interface ProductGradePayload {
+  code: string;
+  name: string;
+  rankOrder?: number;
+  description?: string;
   isActive?: boolean;
 }
 
@@ -134,6 +172,12 @@ export class AdminApiService {
     );
   }
 
+  listAdminCategories(): Observable<ProductCategory[]> {
+    return this.http.get<ApiResponse<ProductCategory[]>>(`${this.baseUrl}/admin/categories`).pipe(
+      map(res => res.data || [])
+    );
+  }
+
   /**
    * Quản trị viên tạo danh mục POST /admin/categories
    */
@@ -152,6 +196,64 @@ export class AdminApiService {
     );
   }
 
+  listAdminCommodities(categoryId?: string): Observable<CommodityItem[]> {
+    let params = new HttpParams();
+    if (categoryId) params = params.set('categoryId', categoryId);
+    return this.http.get<ApiResponse<CommodityItem[]>>(`${this.baseUrl}/admin/commodities`, { params }).pipe(
+      map(res => res.data || [])
+    );
+  }
+
+  createCommodity(payload: CommodityPayload): Observable<CommodityItem> {
+    return this.http.post<ApiResponse<CommodityItem>>(`${this.baseUrl}/admin/commodities`, payload).pipe(
+      map(res => res.data)
+    );
+  }
+
+  updateCommodity(id: string, payload: Partial<CommodityPayload>): Observable<CommodityItem> {
+    return this.http.patch<ApiResponse<CommodityItem>>(`${this.baseUrl}/admin/commodities/${id}`, payload).pipe(
+      map(res => res.data)
+    );
+  }
+
+  listAdminVarieties(commodityId?: string): Observable<CommodityVarietyItem[]> {
+    let params = new HttpParams();
+    if (commodityId) params = params.set('commodityId', commodityId);
+    return this.http.get<ApiResponse<CommodityVarietyItem[]>>(`${this.baseUrl}/admin/commodity-varieties`, { params }).pipe(
+      map(res => res.data || [])
+    );
+  }
+
+  createVariety(payload: CommodityVarietyPayload): Observable<CommodityVarietyItem> {
+    return this.http.post<ApiResponse<CommodityVarietyItem>>(`${this.baseUrl}/admin/commodity-varieties`, payload).pipe(
+      map(res => res.data)
+    );
+  }
+
+  updateVariety(id: string, payload: Partial<CommodityVarietyPayload>): Observable<CommodityVarietyItem> {
+    return this.http.patch<ApiResponse<CommodityVarietyItem>>(`${this.baseUrl}/admin/commodity-varieties/${id}`, payload).pipe(
+      map(res => res.data)
+    );
+  }
+
+  listAdminGrades(): Observable<ProductGradeItem[]> {
+    return this.http.get<ApiResponse<ProductGradeItem[]>>(`${this.baseUrl}/admin/product-grades`).pipe(
+      map(res => res.data || [])
+    );
+  }
+
+  createGrade(payload: ProductGradePayload): Observable<ProductGradeItem> {
+    return this.http.post<ApiResponse<ProductGradeItem>>(`${this.baseUrl}/admin/product-grades`, payload).pipe(
+      map(res => res.data)
+    );
+  }
+
+  updateGrade(id: string, payload: Partial<ProductGradePayload>): Observable<ProductGradeItem> {
+    return this.http.patch<ApiResponse<ProductGradeItem>>(`${this.baseUrl}/admin/product-grades/${id}`, payload).pipe(
+      map(res => res.data)
+    );
+  }
+
   // ----------------------------------------------------
   // MODULE 3: ADMIN PRODUCTS MODERATION
   // ----------------------------------------------------
@@ -159,6 +261,10 @@ export class AdminApiService {
   /**
    * Liệt kê sản phẩm đang chờ duyệt GET /admin/products
    */
+  getReviewImage(productId: string, imageId: string) {
+    return this.http.get(`${this.baseUrl}/admin/products/${productId}/review-images/${imageId}`, {responseType:'blob'});
+  }
+
   listProducts(query?: { page?: number; limit?: number; search?: string; reviewStatus?: ProductRevisionStatus }): Observable<PaginatedResult<any>> {
     let params = new HttpParams();
     if (query) {

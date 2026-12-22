@@ -1,50 +1,50 @@
-<div class="max-w-7xl mx-auto space-y-6">
-  
+<div class="max-w-7xl mx-auto space-y-6 animate-fadeIn">
+
   <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+  <div class="kt-page-header">
     <div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-        Sản Phẩm Của Tôi
-      </h1>
-      <p class="text-xs text-stone-500 mt-1">
-        Quản lý danh mục nông sản đang bán, cấu hình bảng giá sỉ theo bậc và trạng thái hiển thị trên sàn.
+      <span class="kt-eyebrow">Danh mục bán sỉ</span>
+      <h1 class="kt-page-title mt-1.5">Sản phẩm của tôi</h1>
+      <p class="kt-page-subtitle">
+        Quản lý danh mục nông sản niêm yết, tồn kho khả dụng, trạng thái kiểm duyệt và bật/tắt hiển thị trên sàn.
       </p>
     </div>
 
-    <a
-      routerLink="/vendor/products/new"
-      class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white text-xs font-bold shadow-md transition-all cursor-pointer w-fit"
-    >
-      <span>+ Đăng bán nông sản mới</span>
-    </a>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a routerLink="/vendor/market/demand" class="kt-btn kt-btn-secondary">
+        Dự báo nhu cầu cửa hàng →
+      </a>
+      <a routerLink="/vendor/products/new" class="kt-btn kt-btn-primary">
+        + Đăng bán nông sản mới
+      </a>
+    </div>
   </div>
 
   <!-- Filters & Search Bar -->
-  <div class="bg-white rounded-2xl border border-[#dce9e0] p-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs shadow-xs">
-    
-    <!-- Search Query -->
+  <div class="kt-card bg-white p-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+
     <div class="relative w-full sm:w-80">
       <input
         type="text"
         [(ngModel)]="searchQuery"
         placeholder="Tìm theo tên sản phẩm, mã SKU..."
-        class="w-full pl-9 pr-4 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
+        class="kt-input pl-9 bg-[#faf8f3] focus:bg-white"
       />
-      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-stone-400 pointer-events-none">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[#82968c] pointer-events-none">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
       </span>
     </div>
 
-    <!-- Status Filter Pills -->
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1.5">
       <button
         type="button"
         (click)="filterStatus.set('all')"
-        [class.bg-[#0d623b]]="filterStatus() === 'all'"
+        [class.bg-[#0a3c26]]="filterStatus() === 'all'"
         [class.text-white]="filterStatus() === 'all'"
-        [class.bg-[#fbfaf6]]="filterStatus() !== 'all'"
-        [class.text-stone-700]="filterStatus() !== 'all'"
-        class="px-3 py-1.5 rounded-lg border border-[#bbd2c2] font-bold cursor-pointer"
+        [class.border-[#0a3c26]]="filterStatus() === 'all'"
+        [class.bg-[#faf8f3]]="filterStatus() !== 'all'"
+        [class.text-[#334a3f]]="filterStatus() !== 'all'"
+        class="px-3 py-1.5 rounded-[9px] border border-[#dce5de] font-bold cursor-pointer transition-colors"
       >
         Tất cả ({{ vendorData.products().length }})
       </button>
@@ -52,11 +52,12 @@
       <button
         type="button"
         (click)="filterStatus.set('active')"
-        [class.bg-[#0d623b]]="filterStatus() === 'active'"
+        [class.bg-[#0a3c26]]="filterStatus() === 'active'"
         [class.text-white]="filterStatus() === 'active'"
-        [class.bg-[#fbfaf6]]="filterStatus() !== 'active'"
-        [class.text-stone-700]="filterStatus() !== 'active'"
-        class="px-3 py-1.5 rounded-lg border border-[#bbd2c2] font-bold cursor-pointer"
+        [class.border-[#0a3c26]]="filterStatus() === 'active'"
+        [class.bg-[#faf8f3]]="filterStatus() !== 'active'"
+        [class.text-[#334a3f]]="filterStatus() !== 'active'"
+        class="px-3 py-1.5 rounded-[9px] border border-[#dce5de] font-bold cursor-pointer transition-colors"
       >
         Đang bán
       </button>
@@ -64,11 +65,12 @@
       <button
         type="button"
         (click)="filterStatus.set('hidden')"
-        [class.bg-[#0d623b]]="filterStatus() === 'hidden'"
+        [class.bg-[#0a3c26]]="filterStatus() === 'hidden'"
         [class.text-white]="filterStatus() === 'hidden'"
-        [class.bg-[#fbfaf6]]="filterStatus() !== 'hidden'"
-        [class.text-stone-700]="filterStatus() !== 'hidden'"
-        class="px-3 py-1.5 rounded-lg border border-[#bbd2c2] font-bold cursor-pointer"
+        [class.border-[#0a3c26]]="filterStatus() === 'hidden'"
+        [class.bg-[#faf8f3]]="filterStatus() !== 'hidden'"
+        [class.text-[#334a3f]]="filterStatus() !== 'hidden'"
+        class="px-3 py-1.5 rounded-[9px] border border-[#dce5de] font-bold cursor-pointer transition-colors"
       >
         Đang ẩn
       </button>
@@ -77,21 +79,20 @@
   </div>
 
   <!-- Products Table -->
-  <div class="bg-white rounded-3xl border border-[#dce9e0] overflow-hidden shadow-xs">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse text-xs">
-        <thead>
-          <tr class="bg-[#fbfaf6] border-b border-[#edf1ea] text-stone-400 uppercase font-bold text-[10px] tracking-wider">
-            <th class="py-3.5 px-5">Sản phẩm nông sản</th>
-            <th class="py-3.5 px-4">Giá sỉ cơ bản</th>
-            <th class="py-3.5 px-4">Tồn vật lý</th>
-            <th class="py-3.5 px-4">Đã giữ cho đơn</th>
-            <th class="py-3.5 px-4">Có thể bán</th>
-            <th class="py-3.5 px-4">Trạng thái</th>
-            <th class="py-3.5 px-5 text-right">Thao tác</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#edf1ea]">
+  <div class="kt-table-wrap">
+    <table class="kt-table">
+      <thead>
+        <tr>
+          <th>Sản phẩm nông sản</th>
+          <th class="text-right">Giá sỉ cơ bản</th>
+          <th class="text-right">Tồn vật lý</th>
+          <th class="text-right">Đã giữ chỗ</th>
+          <th class="text-right">Có thể bán</th>
+          <th class="text-center">Trạng thái</th>
+          <th class="text-right">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
           @for (p of filteredProducts(); track p.id) {
             <tr class="hover:bg-stone-50/60 transition-colors">
               
@@ -135,7 +136,7 @@
               <td class="py-4 px-4">
                 <button
                   type="button"
-                  (click)="toggleStatus(p.id)"
+                  (click)="toggleStatus(p.id)" [disabled]="p.reviewStatus === 'PENDING_REVIEW' || p.reviewStatus === 'DRAFT'"
                   [class.bg-emerald-100]="p.status === 'active'"
                   [class.text-emerald-800]="p.status === 'active'"
                   [class.bg-stone-100]="p.status === 'hidden'"
@@ -143,7 +144,7 @@
                   class="px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer hover:opacity-80 transition-opacity"
                   [title]="p.status === 'active' ? 'Bấm để ẩn sản phẩm' : 'Bấm để mở bán'"
                 >
-                  {{ p.status === 'active' ? '✓ Đang bán' : '— Đang ẩn' }}
+                  {{ p.reviewStatus === 'PENDING_REVIEW' ? 'Chờ duyệt' : p.reviewStatus === 'DRAFT' ? 'Bản nháp' : p.status === 'active' ? 'Đang bán' : 'Đang ẩn' }}
                 </button>
               </td>
 
@@ -160,15 +161,14 @@
                   (click)="openDeleteModal(p)"
                   class="px-3 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 font-bold transition-all cursor-pointer"
                 >
-                  Xóa
+                  Lưu trữ
                 </button>
               </td>
 
             </tr>
           }
-        </tbody>
-      </table>
-    </div>
+      </tbody>
+    </table>
   </div>
 
   <!-- Delete Modal (Fix VND-19: Clear, non-confusing action) -->
@@ -177,7 +177,7 @@
       <div class="bg-white rounded-3xl border border-[#dce9e0] max-w-md w-full p-6 shadow-2xl space-y-4">
         
         <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
-          <h4 class="text-sm font-extrabold text-[#08492d]">Xác nhận xóa nông sản</h4>
+          <h4 class="text-sm font-extrabold text-[#08492d]">Xác nhận lưu trữ nông sản</h4>
           <button (click)="closeDeleteModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
@@ -189,7 +189,7 @@
             <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
               <span class="text-sm font-bold flex items-center gap-1.5 text-amber-900">
                 <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-                <span>Không thể xóa sản phẩm</span>
+                <span>Không thể lưu trữ sản phẩm</span>
               </span>
               <p class="leading-relaxed">{{ deleteErrorMessage() }}</p>
             </div>
@@ -208,7 +208,7 @@
           <!-- Confirmation to delete -->
           <div class="space-y-4">
             <p class="text-xs text-stone-600">
-              Bạn có chắc chắn muốn xóa sản phẩm <strong>"{{ item.name }}"</strong> khỏi danh mục bán hàng? Hành động này không thể hoàn tác.
+              Bạn có chắc chắn muốn lưu trữ sản phẩm <strong>"{{ item.name }}"</strong> khỏi danh mục bán hàng?
             </p>
 
             <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edf1ea]">
@@ -224,7 +224,7 @@
                 (click)="confirmDelete()"
                 class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer shadow-xs"
               >
-                Xóa vĩnh viễn
+                Lưu trữ
               </button>
             </div>
           </div>

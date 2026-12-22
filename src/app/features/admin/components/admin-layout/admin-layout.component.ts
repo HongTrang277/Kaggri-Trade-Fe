@@ -1,3 +1,4 @@
+import { AuthService } from '../../../../core/auth/auth.service';
 import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
@@ -29,6 +30,7 @@ interface MenuGroup {
   styleUrl: './admin-layout.component.scss'
 })
 export class AdminLayoutComponent {
+  readonly session = inject(AuthService);
   readonly auth = inject(AdminAuthService);
   readonly data = inject(AdminDataService);
   private readonly router = inject(Router);
@@ -86,6 +88,12 @@ export class AdminLayoutComponent {
             id: 'dashboard',
             label: 'Tổng quan nền tảng',
             route: '/admin/dashboard',
+            visible: () => true
+          },
+          {
+            id: 'demand-forecast',
+            label: 'Dự báo nhu cầu',
+            route: '/admin/reports/demand',
             visible: () => true
           },
           {
@@ -252,7 +260,7 @@ export class AdminLayoutComponent {
     return groups
       .map(g => ({
         ...g,
-        items: g.items.filter(item => item.visible())
+        items: g.items.filter(item => item.visible() && !['config','rbac','disputes','audit','reports','refunds'].includes(item.id))
       }))
       .filter(g => g.visible() && g.items.length > 0);
   });
@@ -263,6 +271,7 @@ export class AdminLayoutComponent {
   }
 
   logout(): void {
+    this.session.logout();
     this.toast.info('Đã đăng xuất khỏi tài khoản Quản trị viên.', 'Đăng xuất');
     this.router.navigate(['/auth/login']);
   }

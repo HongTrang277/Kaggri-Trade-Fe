@@ -64,6 +64,7 @@ export interface VendorOrder {
   orderNumber: string; // e.g. "VO-20261106-ABCD1-01"
   vendorId: string;
   vendorDisplayName: string;
+  trackingCode?: string | null;
   status: VendorOrderStatus;
   paymentMode?: DebtPaymentMode;
   financialStatus?: OrderFinancialStatus;

@@ -66,7 +66,9 @@ export class LoginComponent {
       },
       error: (err) => {
         this.isLoading.set(false);
-        const msg = err?.error?.message || 'Email hoặc mật khẩu không chính xác. Vui lòng thử lại!';
+        const msg = err?.status === 429 ? 'Bạn đã đăng nhập quá nhiều lần. Vui lòng chờ một phút rồi thử lại.'
+          : err?.status === 0 ? 'Không kết nối được với máy chủ.'
+          : err?.error?.error?.message || err?.error?.message || 'Email hoặc mật khẩu không chính xác. Vui lòng thử lại!';
         this.errorMessage.set(msg);
         this.toastService.error(msg, 'Đăng nhập thất bại');
       }

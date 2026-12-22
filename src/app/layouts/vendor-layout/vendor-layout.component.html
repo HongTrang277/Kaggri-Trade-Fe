@@ -1,442 +1,341 @@
-<div class="min-h-screen bg-[#fbfaf6] text-[#19392d] flex font-sans selection:bg-emerald-200 selection:text-emerald-950">
-  
-  <!-- Desktop Sidebar -->
-  <aside 
-    [class.w-64]="!isSidebarCollapsed()" 
+<div class="min-h-screen kt-portal-canvas text-[#14261d] flex font-sans">
+
+  <!-- Desktop SaaS Forest Sidebar (Rich Gradient) -->
+  <aside
+    [class.w-64]="!isSidebarCollapsed()"
     [class.w-20]="isSidebarCollapsed()"
-    class="hidden lg:flex flex-col bg-white border-r border-[#edf1ea] transition-all duration-300 sticky top-0 h-screen z-40 select-none shadow-xs"
+    class="hidden lg:flex flex-col bg-gradient-to-b from-[#072e1d] via-[#0a3c26] to-[#062417] text-[#d6e5dc] shadow-[4px_0_24px_-12px_rgba(6,40,25,0.35)] transition-all duration-300 sticky top-0 h-screen z-40 select-none shrink-0"
   >
     <!-- Brand Header -->
-    <div class="h-20 px-5 flex items-center justify-between border-b border-[#edf1ea]">
-      <a routerLink="/vendor/dashboard" class="flex items-center gap-3 overflow-hidden">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0d623b] to-[#08492d] text-emerald-100 flex items-center justify-center shadow-md flex-shrink-0">
+    <div class="h-[70px] px-4 flex items-center justify-between border-b border-white/10">
+      <a routerLink="/vendor/dashboard" class="flex items-center gap-2.5 overflow-hidden">
+        <div class="w-9 h-9 rounded-[9px] bg-[#137347] text-white flex items-center justify-center shrink-0 shadow-xs">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22v-9m0 0a5 5 0 015-5h2a7 7 0 01-7 7m0-2a5 5 0 00-5-5H5a7 7 0 007 7" />
           </svg>
         </div>
         @if (!isSidebarCollapsed()) {
           <div class="flex flex-col truncate">
-            <span class="text-base font-extrabold text-[#08492d] tracking-tight leading-tight">
-              Kaggri-Trade
-            </span>
-            <span class="text-[10px] font-bold text-[#789285] uppercase tracking-widest">
-              Kênh Người Bán
-            </span>
+            <span class="text-[15px] font-extrabold text-white tracking-tight leading-tight">Kaggri Trade</span>
+            <span class="text-[10px] font-bold text-[#deb04e] uppercase tracking-widest">Vendor Portal</span>
           </div>
         }
       </a>
 
-      <!-- Collapse Toggle -->
-      <button 
-        type="button" 
-        (click)="toggleSidebar()" 
-        class="text-stone-400 hover:text-emerald-800 p-1 rounded-lg hover:bg-emerald-50 transition-colors cursor-pointer"
+      <button
+        type="button"
+        (click)="toggleSidebar()"
+        class="text-[#9eb8aa] hover:text-white p-1.5 rounded-[8px] hover:bg-white/10 transition-colors cursor-pointer"
         [title]="isSidebarCollapsed() ? 'Mở rộng menu' : 'Thu gọn menu'"
+        aria-label="Thu gọn hoặc mở rộng menu"
       >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="isSidebarCollapsed() ? 'M13 5l7 7-7 7M5 5l7 7-7 7' : 'M11 19l-7-7 7-7m8 14l-7-7 7-7'" />
         </svg>
       </button>
     </div>
 
-    <!-- Navigation Links with Professional SVGs -->
-    <div class="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-      
-      <!-- Group: Vận hành & Tổng quan -->
+    <!-- Navigation Groups -->
+    <nav aria-label="Điều hướng nhà cung cấp" class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+
+      <!-- Group 1: Vận hành -->
       <div class="space-y-1">
         @if (!isSidebarCollapsed()) {
-          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-            Tổng quan & Bán hàng
+          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-[#84a896] block mb-1.5">
+            Tổng quan & Đơn hàng
           </span>
         }
 
         <a
           routerLink="/vendor/dashboard"
-          routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
           [routerLinkActiveOptions]="{ exact: true }"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
           [title]="isSidebarCollapsed() ? 'Tổng quan' : ''"
         >
-          <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-5a1 1 0 011-1h4a1 1 0 011 1v9a1 1 0 01-1 1h-4a1 1 0 01-1-1v-9z" />
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-5a1 1 0 011-1h4a1 1 0 011 1v9a1 1 0 01-1 1h-4a1 1 0 01-1-1v-9z" />
           </svg>
-          @if (!isSidebarCollapsed()) {
-            <span>Tổng quan trang trại</span>
-          }
+          @if (!isSidebarCollapsed()) { <span>Tổng quan trang trại</span> }
         </a>
 
         <a
           routerLink="/vendor/orders"
-          routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
-          class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
+          class="flex items-center justify-between px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
           [title]="isSidebarCollapsed() ? 'Đơn hàng' : ''"
         >
           <div class="flex items-center gap-3 overflow-hidden">
-            <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
             </svg>
-            @if (!isSidebarCollapsed()) {
-              <span>Đơn hàng</span>
-            }
+            @if (!isSidebarCollapsed()) { <span>Quản lý đơn hàng</span> }
           </div>
-          <!-- Dynamic Badge for pending orders (Fix VND-11) -->
           @if (vendorData.pendingOrdersCount() > 0) {
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white animate-pulse">
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#c7932b] text-white kt-num">
               {{ vendorData.pendingOrdersCount() }}
             </span>
           }
         </a>
 
         <a
-          routerLink="/vendor/disputes"
-          routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
-          class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
-          [title]="isSidebarCollapsed() ? 'Xử lý khiếu nại' : ''"
+          routerLink="/vendor/market/demand"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
+          [title]="isSidebarCollapsed() ? 'Dự báo nhu cầu AI' : ''"
         >
-          <div class="flex items-center gap-3 overflow-hidden">
-            <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
-            </svg>
-            @if (!isSidebarCollapsed()) {
-              <span>Xử lý khiếu nại</span>
-            }
-          </div>
-          @if (vendorData.pendingDisputesCount() > 0) {
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white">
-              {{ vendorData.pendingDisputesCount() }}
-            </span>
-          }
-        </a>
-
-        <a
-          routerLink="/vendor/subscriptions"
-          routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
-          [title]="isSidebarCollapsed() ? 'Đơn định kỳ' : ''"
-        >
-          <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 17l6-6 4 4 8-8m0 0h-5m5 0v5" />
           </svg>
-          @if (!isSidebarCollapsed()) {
-            <span>Đơn định kỳ</span>
-          }
+          @if (!isSidebarCollapsed()) { <span>Dự báo nhu cầu AI</span> }
         </a>
       </div>
 
-      <!-- Group: Nguồn hàng & Tồn kho -->
+      <!-- Group 2: Sản phẩm & Kho -->
       <div class="space-y-1">
         @if (!isSidebarCollapsed()) {
-          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-            Nông sản & Kho hàng
+          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-[#84a896] block mb-1.5">
+            Sản phẩm & Kho hàng
           </span>
         }
 
         <a
           routerLink="/vendor/products"
-          routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
           [routerLinkActiveOptions]="{ exact: true }"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
           [title]="isSidebarCollapsed() ? 'Sản phẩm của tôi' : ''"
         >
-          <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
           </svg>
-          @if (!isSidebarCollapsed()) {
-            <span>Sản phẩm của tôi</span>
-          }
+          @if (!isSidebarCollapsed()) { <span>Danh mục sản phẩm</span> }
         </a>
 
         <a
           routerLink="/vendor/products/new"
-          routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
           [title]="isSidebarCollapsed() ? 'Đăng bán nông sản' : ''"
         >
-          <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          @if (!isSidebarCollapsed()) {
-            <span>Đăng bán nông sản</span>
-          }
+          @if (!isSidebarCollapsed()) { <span>Đăng bán nông sản</span> }
         </a>
 
         <a
           routerLink="/vendor/inventory"
-          routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
           [title]="isSidebarCollapsed() ? 'Quản lý tồn kho' : ''"
         >
-          <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
           </svg>
-          @if (!isSidebarCollapsed()) {
-            <span>Tồn kho & Lịch sử nhập</span>
-          }
-        </a>
-
-        <a
-          routerLink="/vendor/supply-plan"
-          routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
-          [title]="isSidebarCollapsed() ? 'Nguồn cung dự kiến' : ''"
-        >
-          <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 22v-9m0 0a5 5 0 015-5h2a7 7 0 01-7 7m0-2a5 5 0 00-5-5H5a7 7 0 007 7" />
-          </svg>
-          @if (!isSidebarCollapsed()) {
-            <span>Kế hoạch nguồn cung</span>
-          }
+          @if (!isSidebarCollapsed()) { <span>Tồn kho & Nhập xuất</span> }
         </a>
       </div>
 
-      <!-- Group: Tài chính & Pháp lý -->
+      <!-- Group 3: Tài chính, Chính sách & Tín dụng -->
       <div class="space-y-1">
         @if (!isSidebarCollapsed()) {
-          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-            Tài chính & Hồ sơ
+          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-[#84a896] block mb-1.5">
+            Tài chính & Tín dụng
           </span>
         }
 
-        <a routerLink="/vendor/payment-policy" class="block px-3 py-2.5 rounded-xl text-xs font-semibold hover:bg-emerald-50" title="Chính sách thanh toán">
-          {{ isSidebarCollapsed() ? 'TT' : 'Chính sách thanh toán' }}
-        </a>
         <a
           routerLink="/vendor/settlement"
-          routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
-          [title]="isSidebarCollapsed() ? 'Tài chính & Đối soát' : ''"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
+          [title]="isSidebarCollapsed() ? 'Doanh thu & Đối soát' : ''"
         >
-          <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
           </svg>
-          @if (!isSidebarCollapsed()) {
-            <span>Tài chính & Đối soát</span>
-          }
+          @if (!isSidebarCollapsed()) { <span>Doanh thu & Đối soát</span> }
         </a>
 
-        <!-- Fix VND-21: Distinct Onboarding / KYC Management -->
+        <a
+          routerLink="/vendor/payment-policy"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
+          [title]="isSidebarCollapsed() ? 'Chính sách thanh toán' : ''"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          @if (!isSidebarCollapsed()) { <span>Chính sách thanh toán</span> }
+        </a>
+
+        <a
+          routerLink="/vendor/credit-applications"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
+          [title]="isSidebarCollapsed() ? 'Hồ sơ xin hạn mức' : ''"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          @if (!isSidebarCollapsed()) { <span>Hồ sơ xin hạn mức</span> }
+        </a>
+
+        <a
+          routerLink="/vendor/credit-accounts"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
+          [title]="isSidebarCollapsed() ? 'Tài khoản công nợ' : ''"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+          </svg>
+          @if (!isSidebarCollapsed()) { <span>Tài khoản công nợ</span> }
+        </a>
+
         <a
           routerLink="/vendor/onboarding"
-          routerLinkActive="bg-[#0d623b] text-white font-bold shadow-sm"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-emerald-50/70 hover:text-emerald-900 transition-all group"
-          [title]="isSidebarCollapsed() ? 'Hồ sơ pháp lý' : ''"
+          routerLinkActive="bg-[#137347] text-white font-bold shadow-xs"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs font-semibold text-[#d6e5dc] hover:bg-white/10 hover:text-white transition-all"
+          [title]="isSidebarCollapsed() ? 'Hồ sơ pháp lý KYC' : ''"
         >
-          <svg class="w-5 h-5 flex-shrink-0 text-current opacity-75 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
           </svg>
-          @if (!isSidebarCollapsed()) {
-            <span>Hồ sơ pháp lý & KYC</span>
-          }
+          @if (!isSidebarCollapsed()) { <span>Hồ sơ pháp lý & KYC</span> }
         </a>
       </div>
+    </nav>
 
-    </div>
-
-    <!-- Sidebar Bottom: Storefront Link -->
+    <!-- Bottom Storefront Shortcut -->
     @if (!isSidebarCollapsed()) {
-      <div class="p-3 border-t border-[#edf1ea]">
-        <a 
-          routerLink="/buyer/catalog"
-          class="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 text-emerald-900 text-xs font-bold transition-all"
-        >
-          <svg class="w-4 h-4 flex-shrink-0 text-emerald-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+      <div class="p-3 border-t border-white/10">
+        <a routerLink="/buyer/catalog" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-[10px] bg-white/10 hover:bg-white/18 text-white text-xs font-bold transition-colors">
+          <svg class="w-4 h-4 text-[#deb04e]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
           </svg>
-          <span>Xem sàn Người mua</span>
+          <span>Xem bảng giá công khai</span>
         </a>
       </div>
     }
   </aside>
 
-  <!-- Mobile Drawer Sidebar (Fix BUY-05, VND-21) -->
+  <!-- Mobile Drawer Sidebar -->
   @if (isMobileSidebarOpen()) {
-    <div class="fixed inset-0 z-50 flex lg:hidden bg-black/40 backdrop-blur-xs">
-      <div class="w-72 bg-white h-full flex flex-col p-4 shadow-2xl animate-fadeIn space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
+    <div class="fixed inset-0 z-50 flex lg:hidden bg-[#062819]/60 backdrop-blur-xs">
+      <div class="w-72 bg-[#0a3c26] text-[#d6e5dc] h-full flex flex-col p-4 shadow-2xl animate-fadeIn space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
           <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-lg bg-[#0d623b] text-emerald-100 flex items-center justify-center">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22v-9m0 0a5 5 0 015-5h2a7 7 0 01-7 7m0-2a5 5 0 00-5-5H5a7 7 0 007 7" />
-              </svg>
-            </div>
-            <span class="font-extrabold text-[#08492d]">Kaggri-Trade Người Bán</span>
+            <div class="w-8 h-8 rounded-[8px] bg-[#137347] text-white flex items-center justify-center font-extrabold text-xs">K</div>
+            <span class="font-extrabold text-white text-sm">Kaggri Vendor Portal</span>
           </div>
-          <button (click)="closeMobileSidebar()" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer">
+          <button type="button" (click)="closeMobileSidebar()" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#9eb8aa] hover:text-white hover:bg-white/10 cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
 
-        <nav class="flex-1 overflow-y-auto space-y-1 text-xs font-semibold text-stone-700">
-          <a routerLink="/vendor/dashboard" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
-            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-5a1 1 0 011-1h4a1 1 0 011 1v9a1 1 0 01-1 1h-4a1 1 0 01-1-1v-9z" /></svg>
-            <span>Tổng quan</span>
-          </a>
-          <a routerLink="/vendor/orders" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center justify-between hover:bg-emerald-50 text-stone-700">
-            <div class="flex items-center gap-3">
-              <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
-              <span>Đơn hàng</span>
-            </div>
+        <nav class="flex-1 overflow-y-auto space-y-1 text-xs font-semibold">
+          <a routerLink="/vendor/dashboard" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] flex items-center gap-3 hover:bg-white/10">Tổng quan trang trại</a>
+          <a routerLink="/vendor/orders" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] flex items-center justify-between hover:bg-white/10">
+            <span>Quản lý đơn hàng</span>
             @if (vendorData.pendingOrdersCount() > 0) {
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white">
-                {{ vendorData.pendingOrdersCount() }}
-              </span>
+              <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#c7932b] text-white">{{ vendorData.pendingOrdersCount() }}</span>
             }
           </a>
-          <a routerLink="/vendor/disputes" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center justify-between hover:bg-emerald-50 text-stone-700">
-            <div class="flex items-center gap-3">
-              <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" /></svg>
-              <span>Khiếu nại</span>
-            </div>
-            @if (vendorData.pendingDisputesCount() > 0) {
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white">
-                {{ vendorData.pendingDisputesCount() }}
-              </span>
-            }
-          </a>
-          <a routerLink="/vendor/subscriptions" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
-            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-            <span>Đơn định kỳ</span>
-          </a>
-          <a routerLink="/vendor/products" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
-            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-            <span>Sản phẩm của tôi</span>
-          </a>
-          <a routerLink="/vendor/products/new" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
-            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-            <span>Đăng bán nông sản</span>
-          </a>
-          <a routerLink="/vendor/inventory" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
-            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
-            <span>Tồn kho & Nhập hàng</span>
-          </a>
-          <a routerLink="/vendor/supply-plan" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
-            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 22v-9m0 0a5 5 0 015-5h2a7 7 0 01-7 7m0-2a5 5 0 00-5-5H5a7 7 0 007 7" /></svg>
-            <span>Kế hoạch nguồn cung</span>
-          </a>
-          <a routerLink="/vendor/payment-policy" (click)="closeMobileSidebar()" class="block p-2.5 rounded-xl hover:bg-emerald-50 text-stone-700">
-            Chính sách thanh toán
-          </a>
-          <a routerLink="/vendor/settlement" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
-            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-            <span>Tài chính & Đối soát</span>
-          </a>
-          <a routerLink="/vendor/onboarding" (click)="closeMobileSidebar()" class="p-2.5 rounded-xl flex items-center gap-3 hover:bg-emerald-50 text-stone-700">
-            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-            <span>Hồ sơ pháp lý KYC</span>
-          </a>
+          <a routerLink="/vendor/products" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] block hover:bg-white/10">Danh mục sản phẩm</a>
+          <a routerLink="/vendor/market/demand" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] block hover:bg-white/10">Dự báo nhu cầu AI</a>
+          <a routerLink="/vendor/products/new" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] block hover:bg-white/10">Đăng bán nông sản</a>
+          <a routerLink="/vendor/inventory" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] block hover:bg-white/10">Tồn kho & Nhập xuất</a>
+          <a routerLink="/vendor/settlement" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] block hover:bg-white/10">Doanh thu & Đối soát</a>
+          <a routerLink="/vendor/payment-policy" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] block hover:bg-white/10">Chính sách thanh toán</a>
+          <a routerLink="/vendor/credit-applications" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] block hover:bg-white/10">Hồ sơ xin hạn mức</a>
+          <a routerLink="/vendor/credit-accounts" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] block hover:bg-white/10">Tài khoản công nợ</a>
+          <a routerLink="/vendor/onboarding" routerLinkActive="bg-[#137347] text-white" (click)="closeMobileSidebar()" class="p-2.5 rounded-[9px] block hover:bg-white/10">Hồ sơ pháp lý & KYC</a>
         </nav>
       </div>
       <div class="flex-1" (click)="closeMobileSidebar()"></div>
     </div>
   }
 
-  <!-- Main Content Area -->
+  <!-- Main Workspace Area -->
   <div class="flex-1 flex flex-col min-w-0">
-    
-    <!-- Topbar -->
-    <header class="h-20 bg-white/95 backdrop-blur-md border-b border-[#edf1ea] sticky top-0 z-30 px-4 sm:px-8 flex items-center justify-between gap-4 shadow-2xs">
-      
-      <!-- Left: Mobile toggle + Farm Name Badge -->
-      <div class="flex items-center gap-3">
-        <button 
-          type="button" 
-          (click)="toggleMobileSidebar()" 
-          class="lg:hidden p-2 rounded-xl border border-[#bbd2c2] text-stone-700"
+
+    <!-- Top Utility Header (Frosted Glass) -->
+    <header class="h-[70px] bg-white/78 backdrop-blur-xl border-b border-[#0a3c26]/[0.06] sticky top-0 z-30 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          (click)="toggleMobileSidebar()"
+          class="lg:hidden p-2 rounded-[10px] border border-[#dce5de] text-[#334a3f] hover:bg-[#f2f8f4] cursor-pointer"
+          aria-label="Mở menu nhà cung cấp"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
 
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-[#0d623b] flex items-center justify-center font-black text-xs">
-            LD
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-[9px] bg-[#e7f3ec] text-[#0a3c26] flex items-center justify-center font-extrabold text-xs shrink-0">
+            {{ (authService.currentUser()?.organizationName || authService.currentUser()?.fullName || 'NC').slice(0, 2).toUpperCase() }}
           </div>
-          <div>
-            <h2 class="text-xs sm:text-sm font-extrabold text-[#08492d] truncate max-w-[200px] sm:max-w-xs">
-              {{ vendorData.kycProfile().farmDisplayName }}
-            </h2>
-            <div class="flex items-center gap-1.5 mt-0.5">
-              <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                <span>✓</span> {{ vendorData.kycProfile().approvalStatusLabel }}
-              </span>
-              <span class="text-[10px] text-stone-400 hidden sm:inline">• MS HKD: {{ vendorData.kycProfile().registrationNo }}</span>
+          <div class="min-w-0">
+            <div class="text-sm font-extrabold text-[#0a3c26] truncate">
+              {{ authService.currentUser()?.organizationName || authService.currentUser()?.fullName || 'Kênh nhà cung cấp' }}
             </div>
+            <div class="text-[11px] text-[#5c7368] hidden sm:block">Không gian quản trị bán sỉ B2B</div>
           </div>
         </div>
       </div>
 
-      <!-- Right: Quick Actions & Profile -->
-      <div class="flex items-center gap-3">
-        
-        <!-- Pending Tasks Pill -->
-        @if (vendorData.totalPendingTasksCount() > 0) {
-          <a
-            routerLink="/vendor/dashboard"
-            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 transition-colors"
-          >
-            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-            <span>{{ vendorData.totalPendingTasksCount() }} việc cần xử lý</span>
-          </a>
-        }
+      <div class="flex items-center gap-2.5">
+        <a routerLink="/vendor/products/new" class="hidden sm:inline-flex kt-btn kt-btn-primary kt-btn-sm">
+          + Đăng bán mới
+        </a>
 
-        <!-- User Dropdown & Logout (Fix BUY-02 & VND-20) -->
         <div class="relative">
           <button
             type="button"
             (click)="isUserDropdownOpen.update(v => !v)"
-            class="flex items-center gap-2 p-1.5 sm:px-2.5 rounded-xl border border-[#bbd2c2]/80 hover:border-emerald-600 bg-white cursor-pointer focus:outline-none"
+            class="flex items-center gap-2 p-1.5 sm:px-2.5 rounded-[10px] border border-[#dce5de] hover:border-[#0d5a37] bg-white cursor-pointer"
           >
-            <div class="w-7 h-7 rounded-lg bg-[#0d623b] text-white flex items-center justify-center text-xs font-bold">
-              VN
+            <div class="w-7 h-7 rounded-[7px] bg-[#0a3c26] text-white flex items-center justify-center text-[11px] font-bold">
+              {{ (authService.currentUser()?.fullName || 'VD').slice(0, 2).toUpperCase() }}
             </div>
-            <span class="text-xs font-bold text-stone-800 hidden md:inline">Nguyễn Văn Nông</span>
-            <svg class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <span class="text-xs font-bold text-[#14261d] hidden md:inline max-w-[130px] truncate">{{ authService.currentUser()?.fullName }}</span>
+            <svg class="w-3.5 h-3.5 text-[#82968c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
             </svg>
           </button>
 
           @if (isUserDropdownOpen()) {
-            <div class="absolute right-0 mt-2 w-56 bg-white border border-[#dce9e0] rounded-2xl shadow-xl z-50 p-2 space-y-1 animate-fadeIn text-xs">
-              <div class="p-2.5 bg-emerald-50/60 rounded-xl mb-1">
-                <p class="font-bold text-[#08492d]">Nguyễn Văn Nông</p>
-                <p class="text-[11px] text-stone-500">Chủ hộ kinh doanh trang trại</p>
+            <div class="absolute right-0 mt-2 w-56 bg-white border border-[#dce5de] rounded-[14px] shadow-[0_14px_34px_-10px_rgba(6,40,25,0.18)] z-50 p-2 space-y-1 animate-scaleUp text-xs">
+              <div class="p-2.5 bg-[#faf8f3] rounded-[10px] border border-[#dce5de] mb-1">
+                <p class="font-extrabold text-[#0a3c26] truncate">{{ authService.currentUser()?.fullName }}</p>
+                <p class="text-[11px] text-[#5c7368] truncate">{{ authService.currentUser()?.email }}</p>
               </div>
-
-              <a routerLink="/vendor/onboarding" (click)="isUserDropdownOpen.set(false)" class="flex items-center gap-2 p-2 rounded-lg hover:bg-stone-50 text-stone-700 font-medium">
-                <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                <span>Thông tin pháp lý & Thuế</span>
+              <a routerLink="/vendor/onboarding" (click)="isUserDropdownOpen.set(false)" class="block px-3 py-2 rounded-[8px] hover:bg-[#f2f8f4] text-[#334a3f] font-semibold">
+                Hồ sơ pháp lý & KYC
               </a>
-
-              <a routerLink="/buyer/catalog" (click)="isUserDropdownOpen.set(false)" class="flex items-center gap-2 p-2 rounded-lg hover:bg-stone-50 text-stone-700 font-medium">
-                <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
-                <span>Cổng Người mua Kaggri</span>
+              <a routerLink="/" (click)="isUserDropdownOpen.set(false)" class="block px-3 py-2 rounded-[8px] hover:bg-[#f2f8f4] text-[#334a3f] font-semibold">
+                Trang chủ Kaggri Trade
               </a>
-
-              <div class="border-t border-[#edf1ea] my-1"></div>
-
-              <button
-                type="button"
-                (click)="onLogout()"
-                class="w-full flex items-center gap-2 p-2 rounded-lg text-rose-600 hover:bg-rose-50 font-bold text-left cursor-pointer"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                <span>Đăng xuất Người bán</span>
+              <a routerLink="/buyer/catalog" (click)="isUserDropdownOpen.set(false)" class="block px-3 py-2 rounded-[8px] hover:bg-[#f2f8f4] text-[#334a3f] font-semibold">
+                Xem sàn công khai
+              </a>
+              <div class="border-t border-[#edf2ee] my-1"></div>
+              <button type="button" (click)="onLogout()" class="w-full px-3 py-2 rounded-[8px] text-[#b42336] hover:bg-[#fef1f2] font-bold text-left cursor-pointer">
+                Đăng xuất
               </button>
             </div>
           }
         </div>
-
       </div>
-
     </header>
 
-    <!-- Page Body Outlet -->
+    <!-- Page Body -->
     <main class="flex-1 p-4 sm:p-6 lg:p-8">
       <router-outlet></router-outlet>
     </main>
 
   </div>
-
 </div>
-

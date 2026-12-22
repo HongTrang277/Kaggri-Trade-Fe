@@ -1,4 +1,52 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+<div class="kt-stage kt-stage--compact">
+  <div class="kt-backdrop" aria-hidden="true">
+    <img src="/img/login-bg-highland.jpg" alt="" class="kt-backdrop-img" />
+    <div class="kt-backdrop-overlay"></div>
+  </div>
+  <div class="kt-orb-gold" aria-hidden="true"></div>
+  <div class="kt-orb-emerald" aria-hidden="true"></div>
+
+  <div class="kt-container relative z-10 pt-8 pb-16 space-y-6">
+
+  <!-- Checkout Progress Stepper (Frosted Glass) -->
+  <nav aria-label="Tiến trình đặt hàng" class="kt-glass p-4 sm:px-6">
+    <ol class="grid grid-cols-3 gap-2 sm:gap-4 text-xs">
+      <li class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-full flex items-center justify-center font-bold shrink-0"
+          [class.bg-[#0a3c26]]="currentStep() === 'form' || currentStep() === 'quote_review' || currentStep() === 'success'"
+          [class.text-white]="currentStep() === 'form' || currentStep() === 'quote_review' || currentStep() === 'success'">
+          {{ currentStep() === 'form' ? '1' : '✓' }}
+        </span>
+        <div class="min-w-0">
+          <span class="font-bold text-[#0a3c26] block truncate">Địa chỉ giao nhận</span>
+        </div>
+      </li>
+      <li class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-full flex items-center justify-center font-bold shrink-0"
+          [class.bg-[#0a3c26]]="currentStep() === 'quote_review' || currentStep() === 'success'"
+          [class.text-white]="currentStep() === 'quote_review' || currentStep() === 'success'"
+          [class.bg-[#edf2ee]]="currentStep() === 'form'"
+          [class.text-[#5c7368]]="currentStep() === 'form'">
+          {{ currentStep() === 'success' ? '✓' : '2' }}
+        </span>
+        <div class="min-w-0">
+          <span class="font-bold block truncate" [class.text-[#0a3c26]]="currentStep() !== 'form'" [class.text-[#5c7368]]="currentStep() === 'form'">Báo giá &amp; Thanh toán</span>
+        </div>
+      </li>
+      <li class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-full flex items-center justify-center font-bold shrink-0"
+          [class.bg-[#0a3c26]]="currentStep() === 'success'"
+          [class.text-white]="currentStep() === 'success'"
+          [class.bg-[#edf2ee]]="currentStep() !== 'success'"
+          [class.text-[#5c7368]]="currentStep() !== 'success'">
+          3
+        </span>
+        <div class="min-w-0">
+          <span class="font-bold block truncate" [class.text-[#0a3c26]]="currentStep() === 'success'" [class.text-[#5c7368]]="currentStep() !== 'success'">Hoàn tất đơn hàng</span>
+        </div>
+      </li>
+    </ol>
+  </nav>
 
   <!-- ============================================================== -->
   <!-- STEP 1: FORM NHẬP ĐỊA CHỈ & XÁC NHẬN BÁO GIÁ                   -->
@@ -7,29 +55,23 @@
   <div class="space-y-6 animate-fadeIn">
 
     <!-- Top Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <a routerLink="/buyer/cart"
-          class="text-xs font-bold text-emerald-800 hover:text-emerald-950 flex items-center gap-1.5 mb-1 cursor-pointer">
+          class="text-xs font-semibold text-white/80 hover:text-white inline-flex items-center gap-1.5 mb-1 cursor-pointer transition">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
           </svg>
           <span>Quay lại Giỏ hàng</span>
         </a>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
+        <h1 class="text-2xl sm:text-[28px] font-bold text-white tracking-tight">
           Đặt hàng
         </h1>
-        <p class="text-xs text-stone-500 mt-1">
-          Hệ thống đối chiếu dữ liệu tồn kho, đơn giá phê duyệt và phân nhóm theo từng Nhà cung cấp từ cơ sở dữ liệu sàn
-          Kaggri.
-        </p>
       </div>
 
-      <div
-        class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold">
-        <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-        <span>Phí giao hàng chuẩn: 30.000 ₫ / Nhà cung cấp</span>
-      </div>
+      <span class="kt-glass-pill px-3.5 py-1.5 rounded-full text-white/95 text-xs font-medium w-fit">
+        Phí giao hàng được tính riêng theo từng nhà cung cấp
+      </span>
     </div>
 
     <!-- Main Layout Grid -->
@@ -39,18 +81,9 @@
       <div class="lg:col-span-7 space-y-6">
 
         <!-- 1. Delivery Address Card (Module 4 DeliveryAddressDto) -->
-        <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 space-y-4 shadow-xs">
-          <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
-            <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <h3 class="text-sm font-extrabold text-[#08492d]">Thông tin địa chỉ giao nhận hàng</h3>
-            </div>
-            <span class="text-[11px] text-stone-400">Giao bằng xe lạnh chuyên dụng</span>
+        <div class="kt-glass p-6 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-[#0a3c26]/[0.07]">
+            <h3 class="text-sm font-bold text-[#083b24]">Thông tin địa chỉ giao nhận hàng</h3>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -100,97 +133,14 @@
           </div>
         </div>
 
-        <!-- 2. VAT Invoice Card -->
-        <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 space-y-4 shadow-xs">
-          <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
-            <div class="flex items-center gap-2">
-              <svg class="w-4 h-4 text-[#0d623b]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <h3 class="text-sm font-extrabold text-[#08492d]">Hóa đơn giá trị gia tăng (VAT)</h3>
-            </div>
-            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-              <input type="checkbox" [ngModel]="invoiceRequested()" (ngModelChange)="invoiceRequested.set($event)"
-                class="w-4 h-4 rounded text-emerald-700 focus:ring-emerald-500 accent-[#0d623b]" />
-              <span class="text-xs font-bold text-emerald-950">Yêu cầu xuất hóa đơn điện tử</span>
-            </label>
-          </div>
-
-          @if (invoiceRequested()) {
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs animate-fadeIn">
-            <div>
-              <label class="block text-stone-500 font-medium">Tên công ty xuất hóa đơn</label>
-              <input type="text" [(ngModel)]="invoiceProfile.companyName"
-                class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800" />
-            </div>
-            <div>
-              <label class="block text-stone-500 font-medium">Mã số thuế doanh nghiệp</label>
-              <input type="text" [(ngModel)]="invoiceProfile.taxCode"
-                class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold font-mono text-stone-800" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-stone-500 font-medium">Địa chỉ trụ sở công ty</label>
-              <input type="text" [(ngModel)]="invoiceProfile.billingAddress"
-                class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] text-stone-800" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-stone-500 font-medium">Email nhận hóa đơn điện tử</label>
-              <input type="email" [(ngModel)]="invoiceProfile.invoiceEmail"
-                class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] text-stone-800" />
-            </div>
-          </div>
-          } @else {
-          <p class="text-xs text-stone-500 italic">
-            Bạn đã chọn không xuất hóa đơn VAT cho đơn hàng này.
-          </p>
-          }
-        </div>
-
-        <!-- 3. Payment Method Card -->
-        <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 space-y-4 shadow-xs">
-          <div class="pb-3 border-b border-[#edf1ea]">
-            <h3 class="text-sm font-extrabold text-[#08492d]">Phương thức thanh toán</h3>
-          </div>
-
-          <div class="space-y-3">
-            @for (method of paymentMethods(); track method.id) {
-            <label (click)="selectedMethod.set(method.id)" [class.border-emerald-600]="selectedMethod() === method.id"
-              [class.bg-emerald-50/60]="selectedMethod() === method.id" [class.ring-1]="selectedMethod() === method.id"
-              [class.ring-emerald-600]="selectedMethod() === method.id"
-              class="flex items-start gap-3 p-4 rounded-2xl border border-[#bbd2c2] hover:border-emerald-600 cursor-pointer transition-all">
-              <input type="radio" name="paymentMethod" [value]="method.id" [checked]="selectedMethod() === method.id"
-                class="mt-1 w-4 h-4 text-emerald-700 accent-[#0d623b]" />
-              <div class="flex-1">
-                <div class="flex items-center gap-2">
-                  <strong class="text-xs font-bold text-emerald-950">{{ method.title }}</strong>
-                  @if (method.badge) {
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">{{
-                    method.badge }}</span>
-                  }
-                </div>
-                <p class="text-xs text-stone-500 mt-1">{{ method.description }}</p>
-                @if (selectedMethod() === method.id && (method.id === 'vietqr' || method.id === 'escrow_bank_transfer'))
-                {
-                <div
-                  class="mt-2.5 p-2.5 bg-emerald-50 rounded-xl border border-emerald-200/80 text-[11px] text-[#0d623b] flex items-center gap-2">
-                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>Quét mã QR để chuyển khoản. Số tiền và nội dung chuyển khoản được điền sẵn.</span>
-                </div>
-                }
-              </div>
-            </label>
-            }
-          </div>
-        </div>
-
+        <p class="text-sm text-emerald-900">Chọn phương thức thanh toán cho từng nhà cung cấp sau khi nhận báo giá.</p>
       </div>
 
       <!-- Right Column: Cart Items Snapshot & Action (5 cols) -->
       <div class="lg:col-span-5 space-y-4 sticky top-24">
-        <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-sm space-y-5">
-          <h3 class="text-base font-extrabold text-[#08492d] pb-3 border-b border-[#edf1ea]">
-            Sản Phẩm Trong Giỏ Hàng
+        <div class="kt-glass p-6 space-y-5">
+          <h3 class="text-base font-bold text-[#083b24] pb-3 border-b border-[#0a3c26]/[0.07]">
+            Sản phẩm trong giỏ hàng
           </h3>
 
           <div class="space-y-4 max-h-72 overflow-y-auto pr-1">
@@ -213,8 +163,8 @@
                 }
               </div>
               <div class="pt-1 flex justify-between text-[11px] text-stone-500">
-                <span>Phí xe lạnh chuẩn:</span>
-                <span>30.000 ₫</span>
+                <span>Phí giao hàng</span>
+                <span>Theo báo giá</span>
               </div>
             </div>
             }
@@ -227,12 +177,12 @@
               <strong class="text-stone-900 font-bold font-mono">{{ cartService.selectedSubtotal() | price }}</strong>
             </div>
             <div class="flex justify-between text-stone-600">
-              <span>Phí vận chuyển giao kho ước tính:</span>
-              <strong class="text-stone-900 font-bold font-mono">{{ cartService.selectedShippingFee() | price }}</strong>
+              <span>Phí vận chuyển:</span>
+              <strong class="text-stone-900 font-bold font-mono">Theo báo giá</strong>
             </div>
             <div class="pt-2 border-t border-[#edf1ea] flex justify-between text-sm font-extrabold">
-              <span class="text-emerald-950">Tổng thanh toán dự kiến:</span>
-              <strong class="text-xl text-[#0d623b] font-mono">{{ cartService.selectedGrandTotal() | price }}</strong>
+              <span class="text-emerald-950">Tạm tính chưa gồm phí giao hàng</span>
+              <strong class="text-xl text-[#0d623b] font-mono">{{ cartService.selectedSubtotal() | price }}</strong>
             </div>
           </div>
 
@@ -279,21 +229,15 @@
       <div
         class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#edf1ea]">
         <div>
-          <div class="flex items-center gap-2">
-            <span
-              class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase">
-              Báo giá thanh toán chính thức (Checkout Quote)
-            </span>
-            @if (quotes().length > 1) {
-            <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">
+          @if (quotes().length > 1) {
+            <span class="inline-block mb-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">
               Tự động tách {{ quotes().length }} báo giá
             </span>
-            }
-          </div>
-          <h2 class="text-xl font-extrabold text-[#08492d] mt-1">
+          }
+          <h2 class="text-xl font-extrabold text-[#08492d]">
             Chi tiết báo giá
           </h2>
-          <p class="text-xs text-stone-500">Mã báo giá: <strong class="font-mono text-stone-800">{{
+          <p class="text-xs text-stone-500 mt-0.5">Mã báo giá: <strong class="font-mono text-stone-800">{{
               activeQuote()?.id }}</strong></p>
         </div>
 
@@ -408,7 +352,7 @@
           <strong class="font-mono text-stone-900 font-bold">{{ quote.merchandiseSubtotalVnd | price }}</strong>
         </div>
         <div class="flex justify-between text-stone-600">
-          <span>Tổng phí vận chuyển (Shipping Fee - 30.000 ₫/Vendor):</span>
+          <span>Tổng phí vận chuyển:</span>
           <strong class="font-mono text-stone-900 font-bold">{{ quote.shippingFeeVnd | price }}</strong>
         </div>
         <div class="pt-2 border-t border-emerald-200 flex justify-between text-sm font-extrabold text-emerald-950">
@@ -419,6 +363,7 @@
 
       <section class="space-y-4 pt-4 border-t border-[#edf1ea]" aria-label="Phương thức thanh toán">
         <h4 class="text-sm font-extrabold text-[#08492d]">Thanh toán theo nhà cung cấp</h4>
+        <button type="button" (click)="openPaymentAssistant()" class="text-sm font-semibold text-[#11613c] underline underline-offset-4">Hỏi trợ lý về điều kiện thanh toán</button>
         @if (isLoadingOptions()) {
           <p class="p-4 rounded-xl bg-stone-50 text-sm" role="status">Đang tải phương thức thanh toán…</p>
         } @else if (optionsError(); as error) {
@@ -428,33 +373,47 @@
           </div>
         } @else {
           @for (group of paymentOptions()?.vendorGroups; track group.vendorGroupId) {
-            <fieldset class="p-4 rounded-2xl border border-[#dce9e0] space-y-3">
-              <legend class="px-2 font-bold text-[#08492d]">{{ group.vendorName }}</legend>
-              <p class="text-xs text-stone-600">
-                Hạn mức khả dụng <strong>{{ group.availableCreditVnd | price }}</strong>
-              </p>
+            <fieldset class="p-4 sm:p-5 rounded-[14px] border border-[#dce5de] bg-[#faf8f3]/50 space-y-3.5">
+              <legend class="px-2.5 py-0.5 rounded-full bg-white border border-[#dce5de] font-extrabold text-xs text-[#0a3c26]">{{ group.vendorName }}</legend>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5c7368]">
+                <span>Hạn mức khả dụng tại nhà cung cấp: <strong class="text-[#0a3c26] font-mono">{{ group.availableCreditVnd | price }}</strong></span>
+              </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 @for (option of group.options; track option.mode) {
-                  <div class="p-3 rounded-xl border border-[#dce9e0] text-xs">
-                    <label class="flex items-start gap-2 font-bold text-[#08492d]">
+                  <div
+                    class="p-3.5 rounded-[12px] border text-xs transition-all"
+                    [class.border-[#0d5a37]]="selections()[group.vendorGroupId]?.option?.mode === option.mode"
+                    [class.bg-[#f2f8f4]]="selections()[group.vendorGroupId]?.option?.mode === option.mode"
+                    [class.ring-1]="selections()[group.vendorGroupId]?.option?.mode === option.mode"
+                    [class.ring-[#0d5a37]]="selections()[group.vendorGroupId]?.option?.mode === option.mode"
+                    [class.border-[#dce5de]]="selections()[group.vendorGroupId]?.option?.mode !== option.mode"
+                    [class.bg-white]="selections()[group.vendorGroupId]?.option?.mode !== option.mode"
+                    [class.opacity-65]="!option.eligible"
+                  >
+                    <label class="flex items-start gap-2.5 font-bold text-[#0a3c26] cursor-pointer">
                       <input type="radio" [name]="group.vendorGroupId" [value]="option.mode"
                         [checked]="selections()[group.vendorGroupId]?.option?.mode === option.mode"
                         [disabled]="!option.eligible || isCreatingOrder()"
-                        (change)="selectPaymentMode(group.vendorGroupId, option)" class="accent-[#0d623b]" />
-                      {{ modeLabels[option.mode].label }}
+                        (change)="selectPaymentMode(group.vendorGroupId, option)" class="mt-0.5 accent-[#0d5a37]" />
+                      <span>{{ modeLabels[option.mode].label }}</span>
                     </label>
                     @if (option.eligible) {
-                      <p class="mt-2 text-stone-600">{{ option.dueLabel }}</p>
+                      <p class="mt-1.5 pl-6 text-[#5c7368]">
+                        @if (option.mode === 'DEPOSIT_ON_RECEIPT' || option.mode === 'PARTIAL_CREDIT') {
+                          Trả trước từ {{ option.defaultUpfrontBps / 100 }}% ·
+                        }
+                        {{ option.dueLabel }}
+                      </p>
                     } @else if (!option.supported) {
-                      <p class="mt-2 text-stone-600">Nhà cung cấp chưa hỗ trợ</p>
+                      <p class="mt-1.5 pl-6 text-[#5c7368]">Có mặt hàng trong nhóm này chưa hỗ trợ hình thức này.</p>
                     } @else {
                       @for (code of option.blockedReasons; track code) {
                         @let reason = describeReason(code);
-                        <p class="mt-2 text-rose-800">{{ reason.message }}</p>
+                        <p class="mt-1.5 pl-6 text-[#b42336]">{{ reason.message }}</p>
                       }
                       @if (option.blockedReasons.includes('CREDIT_NOT_APPROVED') || option.blockedReasons.includes('POLICY_NOT_ACCEPTED')) {
                         <a routerLink="/buyer/credit/apply" [queryParams]="{ vendorId: group.vendorId, vendorName: group.vendorName }"
-                          class="mt-2 inline-block font-bold text-[#0d623b] underline">Xem quyền mua chịu</a>
+                          class="mt-1.5 ml-6 inline-block font-bold text-[#0d5a37] underline">Đăng ký / Xem quyền mua chịu →</a>
                       }
                     }
                   </div>
@@ -603,4 +562,5 @@
   </div>
   }
 
+  </div>
 </div>

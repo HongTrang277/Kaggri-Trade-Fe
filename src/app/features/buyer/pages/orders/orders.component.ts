@@ -1,3 +1,5 @@
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../../../environments/environment';
 import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -374,7 +376,30 @@ export class OrdersComponent implements OnInit {
     return null;
   }
 
+  readonly simulatedPayments = 'simulatedPayments' in environment && environment.simulatedPayments === true;
+
+  private async simulatePayment(order: ParentOrder) {
+    try {
+      const attempt = await firstValueFrom(this.paymentService.initiatePayment(order.id));
+      if (!attempt) throw Error('Payment unavailable');
+      const result = await firstValueFrom(this.paymentService.resolveMockPayment(attempt.attemptId));
+      if (result?.orderPaymentStatus !== 'SUCCEEDED') throw Error('Payment pending');
+      this.orderService.loadBuyerOrders();
+      this.notification.success('Đã ghi nhận giao dịch kiểm thử.');
+      const detail = await firstValueFrom(this.orderService.getOrderDetail(order.id));
+      if (this.selectedOrder()?.id === order.id) this.selectedOrder.set(detail);
+    } catch {
+      this.notification.warning('Vui lòng kiểm tra lại trạng thái đơn trước khi thử lại.');
+    } finally { this.isChecking.set(false); }
+  }
+
   payOrder(order: ParentOrder): void {
+    if (this.isChecking()) return;
+    if (this.simulatedPayments) {
+      this.isChecking.set(true);
+      void this.simulatePayment(order);
+      return;
+    }
     this.isChecking.set(true);
     this.notification.info('Đang chuyển hướng sang cổng thanh toán PayOS...', 'Chuyển hướng');
     this.paymentService.createPayosCheckout(order.id).subscribe({

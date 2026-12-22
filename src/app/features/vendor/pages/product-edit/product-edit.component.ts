@@ -1,127 +1,249 @@
-import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { VendorDataService } from '../../services/vendor-data.service';
-import { VendorProduct } from '../../models/vendor.model';
-import { PriceTier } from '../../../../shared/models/product.model';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { CatalogApiService } from '../../../../core/services/catalog-api.service';
+import { VendorApiService, VendorProductInput } from '../../../../core/services/vendor-api.service';
+import {
+  CommodityItem,
+  CommodityVarietyItem,
+  MarketRegionItem,
+  ProductCategory,
+  ProductGradeItem,
+  VendorWarehouseItem,
+} from '../../../../shared/models/product.model';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 
 @Component({
   selector: 'app-vendor-product-edit',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './product-edit.component.html',
-  styleUrl: './product-edit.component.scss'
+  styleUrl: './product-edit.component.scss',
 })
 export class VendorProductEditComponent {
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly vendorData = inject(VendorDataService);
-  private readonly notification = inject(ToastService);
+  private readonly api = inject(VendorApiService);
+  private readonly toast = inject(ToastService);
+  private readonly catalog = inject(CatalogApiService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  isEditMode = signal(false);
-  productId = signal<string | null>(null);
+  id = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  readonly categories = signal<ProductCategory[]>([]);
+  readonly commodities = signal<CommodityItem[]>([]);
+  readonly varieties = signal<CommodityVarietyItem[]>([]);
+  readonly grades = signal<ProductGradeItem[]>([]);
+  readonly regions = signal<MarketRegionItem[]>([]);
+  readonly warehouses = signal<VendorWarehouseItem[]>([]);
 
-  form = {
-    id: '',
+  readonly provinces = computed(() =>
+    this.regions().flatMap((r) => r.provinces.map((p) => ({ ...p, regionName: r.name }))),
+  );
+
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly ready = signal(false);
+  readonly photoPreview = signal<string | null>(null);
+
+  photo?: File;
+  hasPhoto = false;
+  quantity = 0;
+  stockSaved = !!this.id;
+  form: VendorProductInput = {
     name: '',
-    sku: '',
-    category: 'Rau ăn lá',
-    unit: 'kg',
-    basePrice: 20000,
-    minOrderQty: 50,
-    onHandQty: 500,
-    origin: 'Lạc Dương, Lâm Đồng',
-    certificationName: 'VietGAP',
+    categoryId: '',
+    commodityId: '',
+    varietyId: '',
+    gradeId: '',
+    originProvinceCode: '',
+    warehouseId: '',
+    processingForm: '',
+    packWeightKg: undefined,
     description: '',
-    featuredImage: '',
-    status: 'active' as VendorProduct['status']
+    originProvince: '',
+    saleUnit: 'KG',
+    unitPriceVnd: 0,
+    minimumOrderQuantity: 1,
+    packagingDescription: '',
+    storageCondition: '',
   };
 
-  priceTiers = signal<PriceTier[]>([
-    { minQty: 50, maxQty: 199, unitPrice: 20000 },
-    { minQty: 200, maxQty: null, unitPrice: 18500 }
-  ]);
-
-  categories = ['Rau ăn lá', 'Củ quả', 'Rau ăn hoa', 'Nấm & Trái cây'];
-  units = ['kg', 'thùng 10kg', 'bao 25kg', 'bó'];
-
   constructor() {
-    this.route.paramMap.subscribe(params => {
-      const id = params.get('id');
-      if (id) {
-        this.isEditMode.set(true);
-        this.productId.set(id);
-        this.loadProduct(id);
-      }
+    this.destroyRef.onDestroy(() => {
+      const url = this.photoPreview();
+      if (url) URL.revokeObjectURL(url);
     });
+    void this.load();
   }
 
-  private loadProduct(id: string): void {
-    const p = this.vendorData.products().find(item => item.id === id);
-    if (p) {
-      this.form = {
-        id: p.id,
-        name: p.name,
-        sku: p.sku,
-        category: p.category,
-        unit: p.unit,
-        basePrice: p.basePrice,
-        minOrderQty: p.minOrderQty,
-        onHandQty: p.onHandQty,
-        origin: p.origin,
-        certificationName: p.certificationName,
-        description: p.description,
-        featuredImage: p.featuredImage, // Keeps original photo (Fix VND-01)
-        status: p.status
-      };
-      this.priceTiers.set([...p.priceTiers]);
-    }
+  onPhotoSelected(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const prev = this.photoPreview();
+    if (prev) URL.revokeObjectURL(prev);
+    this.photo = file;
+    this.photoPreview.set(URL.createObjectURL(file));
   }
 
-  addTier(): void {
-    const current = this.priceTiers();
-    const last = current[current.length - 1];
-    const nextMin = last ? (last.maxQty ? last.maxQty + 1 : last.minQty + 100) : 100;
-    const nextPrice = last ? Math.max(1000, last.unitPrice - 1500) : 18000;
-
-    this.priceTiers.set([
-      ...current,
-      { minQty: nextMin, maxQty: null, unitPrice: nextPrice }
-    ]);
-  }
-
-  removeTier(index: number): void {
-    const current = this.priceTiers();
-    if (current.length > 1) {
-      this.priceTiers.set(current.filter((_, i) => i !== index));
-    }
-  }
-
-  // Fix VND-01: Does NOT reject existing products if image was already present!
-  onSubmit(): void {
-    if (!this.form.name.trim()) {
-      this.notification.error('Vui lòng nhập tên nông sản', 'Lỗi nhập liệu');
+  async onCategoryChange(categoryId: string): Promise<void> {
+    this.form.categoryId = categoryId;
+    this.form.commodityId = '';
+    this.form.varietyId = '';
+    this.varieties.set([]);
+    if (!categoryId) {
+      this.commodities.set([]);
       return;
     }
+    try {
+      this.commodities.set(await firstValueFrom(this.catalog.getCommodities(categoryId)));
+    } catch {
+      this.commodities.set([]);
+    }
+  }
 
-    if (this.form.basePrice <= 0) {
-      this.notification.error('Đơn giá cơ bản phải lớn hơn 0', 'Lỗi nhập liệu');
+  async onCommodityChange(commodityId: string): Promise<void> {
+    this.form.commodityId = commodityId;
+    this.form.varietyId = '';
+    if (!commodityId) {
+      this.varieties.set([]);
       return;
     }
+    const selected = this.commodities().find((c) => c.id === commodityId);
+    if (selected?.defaultSaleUnit && !this.id) {
+      this.form.saleUnit = selected.defaultSaleUnit;
+    }
+    try {
+      this.varieties.set(await firstValueFrom(this.catalog.getVarieties(commodityId)));
+    } catch {
+      this.varieties.set([]);
+    }
+  }
 
-    // Default image if creating new and none provided
-    const imageToSave = this.form.featuredImage || 
-      'https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?auto=format&fit=crop&w=800&q=80';
+  onOriginProvinceChange(code: string): void {
+    this.form.originProvinceCode = code;
+    const found = this.provinces().find((p) => p.code === code);
+    if (found) {
+      this.form.originProvince = found.name;
+    }
+  }
 
-    this.vendorData.saveProduct({
-      ...this.form,
-      featuredImage: imageToSave,
-      priceTiers: this.priceTiers()
-    }, this.isEditMode());
+  private async load() {
+    try {
+      const [cats, grades, regions, warehouses] = await Promise.all([
+        firstValueFrom(this.catalog.getVendorCategories()),
+        firstValueFrom(this.catalog.getGrades()),
+        firstValueFrom(this.catalog.getMarketRegions()),
+        firstValueFrom(this.api.getWarehouses()).catch(() => [] as VendorWarehouseItem[]),
+      ]);
+      this.categories.set(cats);
+      this.grades.set(grades);
+      this.regions.set(regions);
+      this.warehouses.set(warehouses);
 
-    this.router.navigate(['/vendor/products']);
+      if (!this.id && warehouses.length) {
+        const primary = warehouses.find((w) => w.isPrimary) ?? warehouses[0];
+        this.form.warehouseId = primary.id;
+        this.form.originProvinceCode = primary.provinceCode;
+        this.form.originProvince = primary.province?.name || '';
+      }
+
+      if (this.id) {
+        const product = await firstValueFrom(this.api.getProductDetail(this.id));
+        const rev = product.revisions[0];
+        if (rev.status === 'PENDING_REVIEW') {
+          this.error.set('Sản phẩm đang chờ quản trị viên xét duyệt.');
+          return;
+        }
+        this.hasPhoto = !!rev.images.length;
+        if (rev.categoryId) {
+          this.commodities.set(await firstValueFrom(this.catalog.getCommodities(rev.categoryId)).catch(() => []));
+        }
+        if (rev.commodityId) {
+          this.varieties.set(await firstValueFrom(this.catalog.getVarieties(rev.commodityId)).catch(() => []));
+        }
+        this.form = {
+          name: rev.name,
+          categoryId: rev.categoryId,
+          commodityId: rev.commodityId ?? '',
+          varietyId: rev.varietyId ?? '',
+          gradeId: rev.gradeId ?? '',
+          originProvinceCode: rev.originProvinceCode ?? '',
+          warehouseId: rev.warehouseId ?? '',
+          processingForm: rev.processingForm ?? '',
+          packWeightKg: rev.packWeightKg != null ? Number(rev.packWeightKg) : undefined,
+          description: rev.description,
+          originProvince: rev.originProvince,
+          saleUnit: rev.saleUnit,
+          unitPriceVnd: Number(rev.unitPriceVnd),
+          minimumOrderQuantity: Number(rev.minimumOrderQuantity),
+          packagingDescription: rev.packagingDescription,
+          storageCondition: rev.storageCondition,
+          shelfLifeDays: rev.shelfLifeDays ?? undefined,
+        };
+      }
+      this.ready.set(true);
+    } catch {
+      this.error.set('Không tải được thông tin sản phẩm.');
+    }
+  }
+
+  private buildPayload(): VendorProductInput {
+    const payload: VendorProductInput = {
+      name: this.form.name.trim(),
+      categoryId: this.form.categoryId,
+      commodityId: this.form.commodityId || null,
+      varietyId: this.form.varietyId || null,
+      gradeId: this.form.gradeId || null,
+      originProvinceCode: this.form.originProvinceCode || null,
+      warehouseId: this.form.warehouseId || null,
+      processingForm: this.form.processingForm?.trim() || null,
+      packWeightKg: this.form.packWeightKg ? Number(this.form.packWeightKg) : null,
+      description: this.form.description.trim(),
+      originProvince: this.form.originProvince?.trim() || undefined,
+      saleUnit: this.form.saleUnit,
+      unitPriceVnd: Number(this.form.unitPriceVnd),
+      minimumOrderQuantity: Number(this.form.minimumOrderQuantity),
+      packagingDescription: this.form.packagingDescription?.trim() || undefined,
+      storageCondition: this.form.storageCondition?.trim() || undefined,
+      shelfLifeDays: this.form.shelfLifeDays ? Number(this.form.shelfLifeDays) : undefined,
+    };
+    return payload;
+  }
+
+  async submit() {
+    if (this.busy() || !this.ready()) return;
+    if (!this.form.commodityId) {
+      this.error.set('Vui lòng chọn Loại nông sản chuẩn trước khi gửi duyệt.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const payload = this.buildPayload();
+      if (this.id) await firstValueFrom(this.api.updateProduct(this.id, payload));
+      else {
+        const created = await firstValueFrom(this.api.createProduct(payload));
+        this.id = created.id;
+      }
+      const id = this.id!;
+      if (this.photo) {
+        await firstValueFrom(this.api.uploadProductImage(id, this.photo, { isMain: true, altText: this.form.name }));
+        this.hasPhoto = true;
+        this.photo = undefined;
+      }
+      if (!this.stockSaved && this.quantity > 0) {
+        const stock = await firstValueFrom(this.api.getInventory(id));
+        if (Number(stock.onHandQuantity) === 0) {
+          await firstValueFrom(this.api.adjustInventory(id, this.quantity, 'Nhập kho ban đầu'));
+        }
+        this.stockSaved = true;
+      }
+      await firstValueFrom(this.api.submitProduct(id));
+      this.toast.success('Sản phẩm đã được gửi quản trị viên kiểm duyệt', 'Đã gửi duyệt');
+      await this.router.navigate(['/vendor/products']);
+    } catch (err: any) {
+      this.error.set(err.error?.error?.message || 'Chưa gửi duyệt được. Vui lòng kiểm tra dữ liệu và thử lại.');
+    } finally {
+      this.busy.set(false);
+    }
   }
 }
-
