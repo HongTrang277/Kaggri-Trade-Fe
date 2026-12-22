@@ -255,7 +255,7 @@ export class AdminTransactionsComponent implements OnInit {
   // Fix ADM-R16: Check gateway status & retry webhook
   checkGatewayStatus(txn: TransactionRecord): void {
     if (!this.canManageGateway()) {
-      this.toast.error('Chỉ Quản trị viên Tài chính mới có quyền tra soát cổng thanh toán.', 'Không có quyền');
+      this.toast.error('Chỉ Quản trị viên tài chính mới có quyền tra soát cổng thanh toán.', 'Không có quyền');
       return;
     }
 
@@ -268,7 +268,7 @@ export class AdminTransactionsComponent implements OnInit {
 
   retryWebhook(txn: TransactionRecord): void {
     if (!this.canManageGateway()) {
-      this.toast.error('Chỉ Quản trị viên Tài chính mới có quyền gửi lại webhook.', 'Không có quyền');
+      this.toast.error('Chỉ Quản trị viên tài chính mới có quyền gửi lại webhook.', 'Không có quyền');
       return;
     }
 

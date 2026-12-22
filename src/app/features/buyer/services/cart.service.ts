@@ -1,4 +1,4 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, signal, computed, inject, effect, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { CartApiService } from '../../../core/services/cart-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -106,17 +106,58 @@ export class CartService {
     return this.items().filter(i => !i.isValidForCheckout).length;
   });
 
+  private ownerId: string | null = null;
+  private requestVersion = 0;
+  private mutationInFlight = false;
+
   constructor() {
-    this.loadCart();
+    effect(() => {
+      const owner = this.currentBuyerId();
+      if (owner === this.ownerId) return;
+      untracked(() => {
+        this.syncOwner(owner);
+        if (owner) this.loadCart();
+      });
+    });
+  }
+
+  private currentBuyerId(): string | null {
+    const user = this.auth.currentUser();
+    return user?.role.toLowerCase() === 'buyer' ? user.id : null;
+  }
+
+  private syncOwner(owner: string | null): void {
+    if (owner === this.ownerId) return;
+    this.ownerId = owner;
+    this.requestVersion++;
+    this.mutationInFlight = false;
+    this.cart.set(null);
+    this.selectedItemIds.set(new Set());
+    this.isLoading.set(false);
+  }
+
+  private beginRequest(mutation: boolean): number | null {
+    this.syncOwner(this.currentBuyerId());
+    if (!this.ownerId || this.mutationInFlight || (!mutation && this.isLoading())) return null;
+    this.mutationInFlight = mutation;
+    this.isLoading.set(true);
+    return ++this.requestVersion;
+  }
+
+  private finishRequest(version: number): boolean {
+    if (version !== this.requestVersion || this.currentBuyerId() !== this.ownerId) return false;
+    this.mutationInFlight = false;
+    this.isLoading.set(false);
+    return true;
   }
 
   loadCart(selectOnlyItemId?: string | null): void {
-    if (!this.auth.isAuthenticated()) return;
-    this.isLoading.set(true);
+    const version = this.beginRequest(false);
+    if (version === null) return;
     this.cartApi.getCart().subscribe({
       next: (cart) => {
+        if (!this.finishRequest(version)) return;
         this.cart.set(cart);
-        this.isLoading.set(false);
         if (selectOnlyItemId) {
           const matched = cart.items.find(i => i.id === selectOnlyItemId);
           if (matched) {
@@ -129,7 +170,7 @@ export class CartService {
         this.selectedItemIds.set(validIds);
       },
       error: (err) => {
-        this.isLoading.set(false);
+        if (!this.finishRequest(version)) return;
         console.warn('Chưa nạp được giỏ hàng từ BE:', err);
       }
     });
@@ -143,7 +184,7 @@ export class CartService {
   }
 
   addToCart(productOrId: Product | { id: string; name?: string; unit?: string } | string, quantity = 1, note?: string): void {
-    if (!this.auth.isAuthenticated()) {
+    if (!this.currentBuyerId()) {
       this.notification.warning('Vui lòng đăng nhập tài khoản Người mua (Buyer) để thêm sản phẩm vào giỏ hàng.', 'Chưa đăng nhập');
       this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
       return;
@@ -152,11 +193,12 @@ export class CartService {
     const productId = typeof productOrId === 'string' ? productOrId : productOrId.id;
     const name = typeof productOrId === 'object' ? productOrId.name : '';
 
-    this.isLoading.set(true);
+    const version = this.beginRequest(true);
+    if (version === null) return;
     this.cartApi.addItem({ productId, quantity }).subscribe({
       next: (updatedCart) => {
+        if (!this.finishRequest(version)) return;
         this.cart.set(updatedCart);
-        this.isLoading.set(false);
         const item = updatedCart.items.find(i => i.productId === productId);
         if (item) {
           const current = new Set(this.selectedItemIds());
@@ -169,7 +211,7 @@ export class CartService {
         );
       },
       error: (err) => {
-        this.isLoading.set(false);
+        if (!this.finishRequest(version)) return;
         const msg = err.error?.error?.message || err.message || 'Không thể thêm sản phẩm vào giỏ hàng';
         this.notification.error(msg, 'Lỗi thêm giỏ hàng');
       }
@@ -177,7 +219,7 @@ export class CartService {
   }
 
   buyNow(productOrId: Product | { id: string; name?: string; unit?: string } | string, quantity = 1): void {
-    if (!this.auth.isAuthenticated()) {
+    if (!this.currentBuyerId()) {
       this.notification.warning('Vui lòng đăng nhập tài khoản Người mua (Buyer) để mua sản phẩm.', 'Chưa đăng nhập');
       this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
       return;
@@ -185,11 +227,12 @@ export class CartService {
 
     const productId = typeof productOrId === 'string' ? productOrId : productOrId.id;
 
-    this.isLoading.set(true);
+    const version = this.beginRequest(true);
+    if (version === null) return;
     this.cartApi.addItem({ productId, quantity }).subscribe({
       next: (updatedCart) => {
+        if (!this.finishRequest(version)) return;
         this.cart.set(updatedCart);
-        this.isLoading.set(false);
         const item = updatedCart.items.find(i => i.productId === productId);
         if (item) {
           this.selectedItemIds.set(new Set([item.id]));
@@ -199,7 +242,7 @@ export class CartService {
         this.router.navigate(['/buyer/checkout']);
       },
       error: (err) => {
-        this.isLoading.set(false);
+        if (!this.finishRequest(version)) return;
         const msg = err.error?.error?.message || err.message || 'Không thể mua ngay sản phẩm';
         this.notification.error(msg, 'Lỗi mua ngay');
       }
@@ -216,14 +259,15 @@ export class CartService {
       return;
     }
 
-    this.isLoading.set(true);
+    const version = this.beginRequest(true);
+    if (version === null) return;
     this.cartApi.updateItem(itemId, { quantity: num }).subscribe({
       next: (updatedCart) => {
+        if (!this.finishRequest(version)) return;
         this.cart.set(updatedCart);
-        this.isLoading.set(false);
       },
       error: (err) => {
-        this.isLoading.set(false);
+        if (!this.finishRequest(version)) return;
         const msg = err.error?.error?.message || err.message || 'Không thể cập nhật số lượng';
         this.notification.error(msg, 'Lỗi cập nhật');
       }
@@ -231,18 +275,19 @@ export class CartService {
   }
 
   removeItem(itemId: string): void {
-    this.isLoading.set(true);
+    const version = this.beginRequest(true);
+    if (version === null) return;
     this.cartApi.removeItem(itemId).subscribe({
       next: (updatedCart) => {
+        if (!this.finishRequest(version)) return;
         this.cart.set(updatedCart);
-        this.isLoading.set(false);
         const current = new Set(this.selectedItemIds());
         current.delete(itemId);
         this.selectedItemIds.set(current);
         this.notification.info('Đã xóa sản phẩm khỏi giỏ hàng.', 'Giỏ hàng');
       },
       error: (err) => {
-        this.isLoading.set(false);
+        if (!this.finishRequest(version)) return;
         const msg = err.error?.error?.message || err.message || 'Không thể xóa sản phẩm';
         this.notification.error(msg, 'Lỗi xóa sản phẩm');
       }
@@ -250,16 +295,17 @@ export class CartService {
   }
 
   clearCart(): void {
-    this.isLoading.set(true);
+    const version = this.beginRequest(true);
+    if (version === null) return;
     this.cartApi.clearCart().subscribe({
       next: (emptyCart) => {
+        if (!this.finishRequest(version)) return;
         this.cart.set(emptyCart);
         this.selectedItemIds.set(new Set());
-        this.isLoading.set(false);
         this.notification.info('Đã xóa sạch toàn bộ giỏ hàng.', 'Giỏ hàng');
       },
       error: (err) => {
-        this.isLoading.set(false);
+        if (!this.finishRequest(version)) return;
         this.notification.error('Không thể xóa giỏ hàng', 'Lỗi');
       }
     });

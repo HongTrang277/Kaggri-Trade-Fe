@@ -130,7 +130,7 @@ export class AdminDataService {
 
   approveKyc(id: string, reason?: string): boolean {
     if (!this.auth.canPerformAction('kyc', 'APPROVE')) {
-      this.toast.error('Chỉ Quản trị viên Vận hành hoặc Super Admin mới có quyền phê duyệt hồ sơ KYC.', 'Không có quyền');
+      this.toast.error('Chỉ Quản trị viên vận hành hoặc Super Admin mới có quyền phê duyệt hồ sơ KYC.', 'Không có quyền');
       return false;
     }
 
@@ -169,7 +169,7 @@ export class AdminDataService {
 
   rejectKyc(id: string, reason: string): boolean {
     if (!this.auth.canPerformAction('kyc', 'REJECT')) {
-      this.toast.error('Chỉ Quản trị viên Vận hành hoặc Super Admin mới có quyền từ chối hồ sơ KYC.', 'Không có quyền');
+      this.toast.error('Chỉ Quản trị viên vận hành hoặc Super Admin mới có quyền từ chối hồ sơ KYC.', 'Không có quyền');
       return false;
     }
 
@@ -205,7 +205,7 @@ export class AdminDataService {
 
   requestKycDocs(id: string, reason: string): boolean {
     if (!this.auth.canPerformAction('kyc', 'REQUEST_DOC')) {
-      this.toast.error('Chỉ Quản trị viên Vận hành hoặc Super Admin mới có quyền yêu cầu bổ sung.', 'Không có quyền');
+      this.toast.error('Chỉ Quản trị viên vận hành hoặc Super Admin mới có quyền yêu cầu bổ sung.', 'Không có quyền');
       return false;
     }
 
@@ -368,7 +368,7 @@ export class AdminDataService {
   ): boolean {
     // Rule D2: Ops & Super Admin decide dispute
     if (!this.auth.canPerformAction('disputes', 'DECIDE')) {
-      this.toast.error('Chỉ Quản trị viên Vận hành hoặc Super Admin mới có quyền ra quyết định tranh chấp.', 'Không có quyền');
+      this.toast.error('Chỉ Quản trị viên vận hành hoặc Super Admin mới có quyền ra quyết định tranh chấp.', 'Không có quyền');
       return false;
     }
 
@@ -455,7 +455,7 @@ export class AdminDataService {
   // Finance executes refund (Rule D2, ADM-R15)
   executeRefund(refundId: string): boolean {
     if (!this.auth.canPerformAction('refunds', 'EXECUTE')) {
-      this.toast.error('Chỉ Quản trị viên Tài chính hoặc Super Admin mới có quyền thực thi hoàn tiền.', 'Không có quyền');
+      this.toast.error('Chỉ Quản trị viên tài chính hoặc Super Admin mới có quyền thực thi hoàn tiền.', 'Không có quyền');
       return false;
     }
 
@@ -500,7 +500,7 @@ export class AdminDataService {
 
   retryFailedRefund(refundId: string): boolean {
     if (!this.auth.canPerformAction('refunds', 'RETRY')) {
-      this.toast.error('Chỉ Quản trị viên Tài chính mới có quyền thử lại lệnh hoàn tiền.', 'Không có quyền');
+      this.toast.error('Chỉ Quản trị viên tài chính mới có quyền thử lại lệnh hoàn tiền.', 'Không có quyền');
       return false;
     }
 
@@ -530,7 +530,7 @@ export class AdminDataService {
   // ----------------------------------------------------
   createSettlementPeriod(): boolean {
     if (!this.auth.canPerformAction('settlements', 'CREATE')) {
-      this.toast.error('Chỉ Quản trị viên Tài chính mới có quyền tạo kỳ đối soát.', 'Không có quyền');
+      this.toast.error('Chỉ Quản trị viên tài chính mới có quyền tạo kỳ đối soát.', 'Không có quyền');
       return false;
     }
 
@@ -982,7 +982,7 @@ export class AdminDataService {
   // Export audit logs to CSV (Fix ADM-R11)
   exportAuditCsv(): string {
     if (!this.auth.canPerformAction('audit', 'EXPORT_AUDIT')) {
-      this.toast.error('Chỉ Quản trị viên Tuân thủ hoặc Super Admin mới được quyền xuất file nhật ký kiểm toán.', 'Không có quyền');
+      this.toast.error('Chỉ Quản trị viên tuân thủ hoặc Super Admin mới được quyền xuất file nhật ký kiểm toán.', 'Không có quyền');
       return '';
     }
 
@@ -1276,7 +1276,7 @@ export class AdminDataService {
         documents: [
           {
             id: 'DOC-VND004-01',
-            name: 'Giấy chứng nhận Đăng ký Hộ kinh doanh',
+            name: 'Giấy chứng nhận Đăng ký hộ kinh doanh',
             docNumber: '5400982314',
             issuedBy: 'UBND Huyện Cao Phong',
             issuedDate: '15/01/2024',
@@ -1616,7 +1616,7 @@ export class AdminDataService {
         reason: 'Sai sản phẩm cam kết',
         description: 'Nhà vườn giao cà rốt thường cỡ lớn thay vì cà rốt baby chuẩn như đơn hợp đồng.',
         status: 'AWAITING_VENDOR',
-        statusLabel: 'Chờ Người bán phản hồi',
+        statusLabel: 'Chờ người bán phản hồi',
         slaDeadline: '19/09/2026 18:00',
         slaHoursLeft: 19,
         slaStatus: 'at-risk',

@@ -41,7 +41,7 @@
         </svg>
       </div>
       <div class="text-xs text-indigo-900 leading-relaxed">
-        <span class="font-bold">Nguyên tắc Phân tách Trách nhiệm (Segregation of Duties - SoD):</span>
+        <span class="font-bold">Nguyên tắc phân tách trách nhiệm (Segregation of Duties - SoD):</span>
         Sàn Kaggri tuân thủ tiêu chuẩn tài chính khắt khe: <strong>Vận hành (Ops)</strong> chỉ phê duyệt hồ sơ và phán quyết tranh chấp; <strong>Tài chính (Finance)</strong> chỉ đối soát và thực thi lệnh giải ngân; <strong>Tuân thủ (Compliance)</strong> giám sát độc lập; và chỉ <strong>Super Admin</strong> mới có quyền can thiệp cấp cao hoặc chấm dứt hợp tác nhà cung cấp.
       </div>
     </div>
@@ -67,7 +67,7 @@
         [class.border-transparent]="activeTab() !== 'users'"
         class="pb-3 px-4 font-semibold text-sm border-b-2 transition flex items-center gap-2"
       >
-        <span>Danh sách Quản trị viên</span>
+        <span>Danh sách quản trị viên</span>
         <span class="text-xs px-2 py-0.5 rounded-full" [class.bg-emerald-100]="activeTab() === 'users'" [class.text-emerald-800]="activeTab() === 'users'" [class.bg-stone-100]="activeTab() !== 'users'">
           {{ adminUsers().length }}
         </span>
@@ -349,7 +349,7 @@
               type="text"
               [ngModel]="newRoleName()"
               (ngModelChange)="newRoleName.set($event)"
-              placeholder="VD: Kiểm duyệt viên Nông sản..."
+              placeholder="VD: Kiểm duyệt viên nông sản..."
               class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-lg text-sm text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition"
             />
           </div>
@@ -420,10 +420,10 @@
               (ngModelChange)="selectedNewRole.set($event)"
               class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-lg text-sm text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition"
             >
-              <option value="SUPER_ADMIN">Quản trị viên Tối cao (Super Admin)</option>
-              <option value="OPS_ADMIN">Quản trị viên Vận hành (Ops Admin)</option>
-              <option value="FIN_ADMIN">Quản trị viên Tài chính (Finance Admin)</option>
-              <option value="COMP_ADMIN">Quản trị viên Tuân thủ (Compliance Admin)</option>
+              <option value="SUPER_ADMIN">Quản trị viên tối cao (Super Admin)</option>
+              <option value="OPS_ADMIN">Quản trị viên vận hành (Ops Admin)</option>
+              <option value="FIN_ADMIN">Quản trị viên tài chính (Finance Admin)</option>
+              <option value="COMP_ADMIN">Quản trị viên tuân thủ (Compliance Admin)</option>
             </select>
           </div>
 

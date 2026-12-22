@@ -211,7 +211,12 @@ export class AuthService {
       this.http.post(`${environment.apiUrl}/auth/logout`, {}).pipe(
         catchError(() => of(null))
       ).subscribe();
+    }
+    this.clearSession();
+  }
 
+  clearSession(): void {
+    if (this.isBrowser) {
       sessionStorage.removeItem(this.TOKEN_KEY);
       sessionStorage.removeItem(this.REFRESH_TOKEN_KEY);
       sessionStorage.removeItem(this.USER_KEY);

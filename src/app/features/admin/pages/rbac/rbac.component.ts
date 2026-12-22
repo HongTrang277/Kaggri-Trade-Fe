@@ -33,14 +33,14 @@ export class AdminRbacComponent {
     { key: 'dashboard', label: 'Tổng quan & KPI', category: 'Chung' },
     { key: 'reports', label: 'Báo cáo số liệu', category: 'Chung' },
     { key: 'kyc', label: 'Xét duyệt hồ sơ KYC', category: 'Vận hành' },
-    { key: 'accounts-vendor', label: 'Quản lý Người bán', category: 'Vận hành' },
-    { key: 'accounts-buyer', label: 'Quản lý Người mua', category: 'Vận hành' },
+    { key: 'accounts-vendor', label: 'Quản lý người bán', category: 'Vận hành' },
+    { key: 'accounts-buyer', label: 'Quản lý người mua', category: 'Vận hành' },
     { key: 'transactions', label: 'Giao dịch thanh toán', category: 'Tài chính' },
     { key: 'disputes', label: 'Khiếu nại & Tranh chấp', category: 'Vận hành & Tài chính' },
     { key: 'refunds', label: 'Thực thi lệnh Hoàn tiền', category: 'Tài chính' },
     { key: 'settlements', label: 'Đối soát & Quyết toán', category: 'Tài chính' },
     { key: 'moderation', label: 'Kiểm duyệt nội dung', category: 'Vận hành' },
-    { key: 'categories', label: 'Danh mục & Đơn vị tính', category: 'Cấu hình' },
+    { key: 'categories', label: 'Danh mục & đơn vị tính', category: 'Cấu hình' },
     { key: 'config', label: 'Cấu hình thông số sàn', category: 'Cấu hình' },
     { key: 'rbac', label: 'Quản trị phân quyền (RBAC)', category: 'Bảo mật' },
     { key: 'audit', label: 'Nhật ký kiểm toán', category: 'Bảo mật' }
@@ -126,7 +126,7 @@ export class AdminRbacComponent {
     if (user.role === 'SUPER_ADMIN' && this.selectedNewRole() !== 'SUPER_ADMIN') {
       const superAdmins = this.auth.adminUsers().filter(u => u.role === 'SUPER_ADMIN');
       if (superAdmins.length <= 1) {
-        alert('Không thể giáng cấp Quản trị viên Tối cao (Super Admin) cuối cùng trong hệ thống!');
+        alert('Không thể giáng cấp Quản trị viên tối cao (Super Admin) cuối cùng trong hệ thống!');
         return;
       }
     }

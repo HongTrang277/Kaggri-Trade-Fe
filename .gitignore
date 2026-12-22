@@ -30,10 +30,12 @@ yarn-error.log
 .history/*
 
 # Miscellaneous
+/.local-run/
 /.angular/cache
 .sass-cache/
 /connect.lock
 /coverage
+/test-results/
 /libpeerconnection.log
 testem.log
 /typings

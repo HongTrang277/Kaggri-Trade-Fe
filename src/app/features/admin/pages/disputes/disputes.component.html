@@ -5,7 +5,7 @@
     <div>
       <div class="flex items-center gap-2">
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Giải Quyết Khiếu Nại & Tranh Chấp (Disputes)
+          Giải quyết khiếu nại & Tranh chấp (Disputes)
         </h1>
       </div>
       <p class="text-xs text-stone-500 mt-1">
@@ -44,7 +44,7 @@
     <button type="button" (click)="activeStatusTab.set('PENDING_REFUND')"
       class="px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer whitespace-nowrap"
       [ngClass]="activeStatusTab() === 'PENDING_REFUND' ? 'bg-[#0d623b] text-white' : 'bg-white border border-[#bbd2c2] text-stone-600'">
-      Chờ Tài chính hoàn tiền
+      Chờ tài chính hoàn tiền
     </button>
 
     <button type="button" (click)="activeStatusTab.set('RESOLVED')"
@@ -230,7 +230,7 @@
       <div class="p-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50/30 space-y-4 text-xs">
         <div class="flex items-center justify-between">
           <strong class="font-extrabold text-[#08492d] text-sm">
-            Ban Hành Phán Quyết Trọng Tài (Ops Admin)
+            Ban hành phán quyết trọng tài (Ops Admin)
           </strong>
           <span class="text-[11px] text-stone-500">Đơn giá: {{ disp.unitPrice | price }} / kg</span>
         </div>
