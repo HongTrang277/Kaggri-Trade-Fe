@@ -75,8 +75,8 @@ export class StorefrontLayoutComponent {
     this.isMobileMenuOpen.set(false);
   }
 
-  onLogout(): void {
-    this.authService.logout();
+  async onLogout(): Promise<void> {
+    await this.authService.logout();
     this.isUserDropdownOpen.set(false);
     this.router.navigate(['/auth/login']);
   }

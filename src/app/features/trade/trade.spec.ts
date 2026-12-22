@@ -24,7 +24,7 @@ const empty = (buyerId: string): Cart => ({
 describe('Expired authentication', () => {
   let http: HttpTestingController;
   let client: HttpClient;
-  const clearSession = vi.fn();
+  const clearSession = vi.fn().mockResolvedValue(true);
   const navigate = vi.fn();
   beforeEach(() => {
     clearSession.mockClear();
@@ -36,6 +36,8 @@ describe('Expired authentication', () => {
         {
           provide: AuthService,
           useValue: {
+            getSessionId: () => 'fixture-session',
+            isSessionCurrent: () => true,
             getRefreshToken: () => 'fixture-refresh',
             clearSession,
             refreshToken: () => client.post(base + '/auth/refresh', {}),
@@ -61,10 +63,11 @@ describe('Expired authentication', () => {
     }
     expect(clearSession).not.toHaveBeenCalled();
   });
-  it('expires the session after a failed refresh without recursing through logout', () => {
+  it('expires the session after a failed refresh without recursing through logout', async () => {
     client.get(base + '/cart').subscribe({ error: () => {} });
     http.expectOne(base + '/cart').flush({}, { status: 401, statusText: 'Unauthorized' });
     http.expectOne(base + '/auth/refresh').flush({}, { status: 401, statusText: 'Unauthorized' });
+    await Promise.resolve();
     expect(clearSession).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledTimes(1);
     http.expectNone(base + '/auth/logout');

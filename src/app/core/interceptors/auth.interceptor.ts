@@ -11,13 +11,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const isApiUrl = req.url.startsWith(environment.apiUrl) || req.url.includes('/api/v1/');
 
   const headers: Record<string, string> = {};
-  if (token && isApiUrl) {
+  if (token && isApiUrl && !req.headers.has('Authorization')) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
   const modifiedReq = req.clone({
     setHeaders: headers,
-    // Luôn gửi kèm HTTP-Only Cookie (refresh token) đối với các request gọi tới API
     withCredentials: isApiUrl ? true : req.withCredentials,
   });
 

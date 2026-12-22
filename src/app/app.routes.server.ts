@@ -1,6 +1,6 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
 
-// Session storage is available only in the browser. Run protected route guards there.
+// The shared authentication session is available only in the browser. Run protected route guards there.
 export const serverRoutes: ServerRoute[] = [
   { path: '', renderMode: RenderMode.Client },
   { path: 'admin/**', renderMode: RenderMode.Client },

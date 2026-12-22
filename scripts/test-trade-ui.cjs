@@ -305,11 +305,9 @@ async function main() {
     await page.goto(base + '/auth/login');
     await page.evaluate(
       ({ buyer, role }) => {
-        sessionStorage.setItem('kaggri_access_token', 'fixture-access');
-        sessionStorage.setItem('kaggri_refresh_token', 'fixture-refresh');
-        sessionStorage.setItem(
-          'kaggri_auth_user',
-          JSON.stringify({ ...buyer, id: role === 'buyer' ? buyer.id : role, role }),
+        localStorage.setItem(
+          'kaggri_auth_session',
+          JSON.stringify({ sessionId: `fixture-${role}`, token: 'fixture-access', refreshToken: 'fixture-refresh', user: { ...buyer, id: role === 'buyer' ? buyer.id : role, role } }),
         );
       },
       { buyer, role },
