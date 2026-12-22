@@ -1,249 +1,261 @@
-<div class="max-w-4xl mx-auto space-y-6">
-  
+<section class="max-w-5xl mx-auto space-y-6 animate-fadeIn">
+
   <!-- Header -->
-  <div class="flex items-center justify-between pb-4 border-b border-[#edf1ea]">
+  <div class="kt-page-header">
     <div>
-      <nav class="flex items-center gap-2 text-xs font-semibold text-stone-500 mb-2">
-        <a routerLink="/vendor/products" class="hover:text-emerald-800 transition-colors">← Danh sách sản phẩm</a>
-        <span>/</span>
-        <span class="text-emerald-950 font-bold">
-          {{ isEditMode() ? 'Cập nhật thông tin nông sản' : 'Đăng bán nông sản mới' }}
-        </span>
-      </nav>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-        {{ isEditMode() ? 'Chỉnh sửa nông sản: ' + form.name : 'Đăng bán nông sản mới' }}
-      </h1>
-      <p class="text-xs text-stone-500 mt-1">
-        Cấu hình thông tin quy cách đóng gói, giá sỉ theo bậc và lượng hàng sẵn sàng giao.
+      <a routerLink="/vendor/products" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d5a37] hover:underline mb-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        <span>Quay lại danh mục sản phẩm</span>
+      </a>
+      <h1 class="kt-page-title">{{ id ? 'Cập nhật nông sản' : 'Đăng bán nông sản mới' }}</h1>
+      <p class="kt-page-subtitle">
+        Hoàn thiện thông tin quy cách, đơn giá sỉ, tồn kho ban đầu và hình ảnh thực tế để gửi quản trị viên xét duyệt niêm yết.
       </p>
     </div>
+
+    @if (id) {
+      <a [routerLink]="['/vendor/products', id, 'payment-policy']" class="kt-btn kt-btn-secondary kt-btn-sm">
+        Chính sách thanh toán riêng →
+      </a>
+    }
   </div>
 
-  <form (ngSubmit)="onSubmit()" class="space-y-6 text-xs">
-    
-    <!-- 1. General Info & Image (Fix VND-01) -->
-    <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 sm:p-8 shadow-xs space-y-5">
-      <h3 class="text-sm font-extrabold text-[#08492d] pb-2 border-b border-[#edf1ea]">
-        1. Thông tin chung & Nhận diện sản phẩm
-      </h3>
+  <!-- Error Alert -->
+  @if (error()) {
+    <div role="alert" class="kt-alert kt-alert-danger">
+      <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      <span>{{ error() }}</span>
+    </div>
+  }
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="sm:col-span-2">
-          <label class="block font-bold text-stone-700 mb-1">
-            Tên nông sản <span class="text-rose-500">*</span>
-          </label>
-          <input 
-            type="text" 
-            [(ngModel)]="form.name" 
-            name="name" 
-            placeholder="VD: Cà chua bi đỏ Lạc Dương" 
-            class="w-full p-3 rounded-xl border border-[#bbd2c2] font-bold text-sm text-[#08492d] focus:outline-none focus:ring-1 focus:ring-emerald-500"
-          />
-        </div>
+  @if (!ready() && !error()) {
+    <div class="kt-card p-8 bg-white space-y-4" role="status">
+      <div class="h-6 w-48 kt-skeleton"></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="h-11 kt-skeleton"></div>
+        <div class="h-11 kt-skeleton"></div>
+      </div>
+      <div class="h-28 kt-skeleton"></div>
+    </div>
+  }
 
-        <div>
-          <label class="block font-bold text-stone-700 mb-1">Mã SKU nội bộ</label>
-          <input 
-            type="text" 
-            [(ngModel)]="form.sku" 
-            name="sku" 
-            placeholder="VD: SKU-DALAT-TOM-003" 
-            class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono"
-          />
-        </div>
+  @if (ready()) {
+    <form #editor="ngForm" (ngSubmit)="editor.valid && submit()" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <div>
-          <label class="block font-bold text-stone-700 mb-1">Nhóm hàng nông sản</label>
-          <select 
-            [(ngModel)]="form.category" 
-            name="category" 
-            class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-white font-semibold"
-          >
-            @for (cat of categories; track cat) {
-              <option [value]="cat">{{ cat }}</option>
-            }
-          </select>
-        </div>
+      <!-- Left Column: Basic Info + Pricing & Specs (8 cols) -->
+      <div class="lg:col-span-8 space-y-6">
 
-        <div>
-          <label class="block font-bold text-stone-700 mb-1">Đơn vị đo lường</label>
-          <select 
-            [(ngModel)]="form.unit" 
-            name="unit" 
-            class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-white font-semibold"
-          >
-            @for (u of units; track u) {
-              <option [value]="u">{{ u }}</option>
-            }
-          </select>
-        </div>
+        <!-- Section 1: Thông tin cơ bản -->
+        <div class="kt-card bg-white p-5 sm:p-6 space-y-4">
+          <div class="pb-3 border-b border-[#edf2ee]">
+            <h2 class="text-sm font-extrabold text-[#0a3c26]">1. Thông tin sản phẩm nông sản</h2>
+            <p class="text-xs text-[#5c7368] mt-0.5">Tên sản phẩm rõ ràng, vùng trồng thực tế và mô tả chất lượng lô hàng.</p>
+          </div>
 
-        <div>
-          <label class="block font-bold text-stone-700 mb-1">Nơi trồng / Thu hoạch</label>
-          <input 
-            type="text" 
-            [(ngModel)]="form.origin" 
-            name="origin" 
-            class="w-full p-2.5 rounded-xl border border-[#bbd2c2]"
-          />
-        </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label for="prodName" class="kt-label">Tên thương mại sản phẩm <span class="text-[#b42336]">*</span></label>
+              <input id="prodName" required name="name" maxlength="200" [(ngModel)]="form.name"
+                placeholder="VD: Cà chua bi Đà Lạt loại 1" class="kt-input" />
+            </div>
 
-        <div class="sm:col-span-2">
-          <label class="block font-bold text-stone-700 mb-1">Tiêu chuẩn / Chứng nhận chất lượng</label>
-          <input 
-            type="text" 
-            [(ngModel)]="form.certificationName" 
-            name="certificationName" 
-            placeholder="VD: VietGAP số 2026/LD-TOM-088, GLOBALG.A.P." 
-            class="w-full p-2.5 rounded-xl border border-[#bbd2c2]"
-          />
-        </div>
+            <div>
+              <label for="prodCategory" class="kt-label">Danh mục ngành hàng <span class="text-[#b42336]">*</span></label>
+              <select id="prodCategory" required name="category" [ngModel]="form.categoryId" (ngModelChange)="onCategoryChange($event)" class="kt-select">
+                <option value="" disabled>Chọn danh mục</option>
+                @for (item of categories(); track item.id) {
+                  <option [value]="item.id">{{ item.name }}</option>
+                }
+              </select>
+            </div>
 
-        <!-- Product Image Preview (Fix VND-01: Displays existing photo, no mandatory re-upload error) -->
-        <div class="sm:col-span-2 p-4 bg-[#fbfaf6] rounded-2xl border border-[#dce9e0] space-y-3">
-          <span class="block font-bold text-stone-700">Hình ảnh sản phẩm đại diện</span>
-          
-          <div class="flex items-center gap-4">
-            @if (form.featuredImage) {
-              <img [src]="form.featuredImage" alt="Ảnh sản phẩm" class="w-20 h-20 rounded-xl object-cover border border-[#bbd2c2] shadow-xs" />
-            }
-            <div class="space-y-1">
-              <p class="text-xs text-stone-600 font-medium">
-                {{ isEditMode() ? 'Ảnh sản phẩm hiện tại đã được tải lên.' : 'Sử dụng ảnh nông sản sạch chuẩn VietGAP.' }}
-              </p>
-              <span class="text-[11px] text-stone-400 block">
-                (Đổi giá sản phẩm không bắt buộc phải tải lại ảnh mới - Fix VND-01)
-              </span>
+            <div>
+              <label for="prodCommodity" class="kt-label">Loại nông sản chuẩn <span class="text-[#b42336]">*</span></label>
+              <select id="prodCommodity" required name="commodity" [ngModel]="form.commodityId" (ngModelChange)="onCommodityChange($event)" [disabled]="!form.categoryId" class="kt-select">
+                <option value="" disabled>{{ form.categoryId ? 'Chọn loại nông sản' : 'Chọn danh mục trước' }}</option>
+                @for (cmd of commodities(); track cmd.id) {
+                  <option [value]="cmd.id">{{ cmd.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label for="prodVariety" class="kt-label">Giống / Chủng loại</label>
+              <select id="prodVariety" name="variety" [(ngModel)]="form.varietyId" [disabled]="!form.commodityId" class="kt-select">
+                <option value="">Không chọn / Chưa xác định giống</option>
+                @for (v of varieties(); track v.id) {
+                  <option [value]="v.id">{{ v.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label for="prodGrade" class="kt-label">Phẩm cấp</label>
+              <select id="prodGrade" name="grade" [(ngModel)]="form.gradeId" class="kt-select">
+                <option value="">Chọn phẩm cấp</option>
+                @for (g of grades(); track g.id) {
+                  <option [value]="g.id">{{ g.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label for="prodOriginCode" class="kt-label">Tỉnh / Thành xuất xứ <span class="text-[#b42336]">*</span></label>
+              <select id="prodOriginCode" required name="originCode" [ngModel]="form.originProvinceCode" (ngModelChange)="onOriginProvinceChange($event)" class="kt-select">
+                <option value="" disabled>Chọn tỉnh / thành</option>
+                @for (p of provinces(); track p.code) {
+                  <option [value]="p.code">{{ p.name }} ({{ p.regionName }})</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label for="prodWarehouse" class="kt-label">Kho xuất hàng của NCC</label>
+              <select id="prodWarehouse" name="warehouse" [(ngModel)]="form.warehouseId" class="kt-select">
+                <option value="">Kho mặc định</option>
+                @for (wh of warehouses(); track wh.id) {
+                  <option [value]="wh.id">{{ wh.name }} ({{ wh.province?.name || wh.provinceCode }})</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label for="prodProcessing" class="kt-label">Dạng chế biến / sơ chế</label>
+              <input id="prodProcessing" name="processing" [(ngModel)]="form.processingForm"
+                placeholder="VD: Tươi nguyên quả, Sấy khô, Rang xay..." class="kt-input" />
+            </div>
+
+            <div>
+              <label for="prodPackWeight" class="kt-label">Trọng lượng quy cách (kg)</label>
+              <input id="prodPackWeight" name="packWeight" type="number" min="0.001" step="0.01" [(ngModel)]="form.packWeightKg"
+                placeholder="VD: 1 hoặc 10 (để trống nếu không quy đổi kg)" class="kt-input kt-num" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="prodDesc" class="kt-label">Mô tả chi tiết <span class="text-[#b42336]">*</span></label>
+              <textarea id="prodDesc" required name="description" rows="4" [(ngModel)]="form.description"
+                placeholder="Mô tả giống cây, độ tươi, tiêu chuẩn phân loại, lịch thu hoạch..." class="kt-textarea"></textarea>
             </div>
           </div>
         </div>
 
-      </div>
-    </div>
+        <!-- Section 2: Giá bán sỉ, MOQ & Quy cách -->
+        <div class="kt-card bg-white p-5 sm:p-6 space-y-4">
+          <div class="pb-3 border-b border-[#edf2ee]">
+            <h2 class="text-sm font-extrabold text-[#0a3c26]">2. Đơn giá sỉ, MOQ & Quy cách bảo quản</h2>
+            <p class="text-xs text-[#5c7368] mt-0.5">Thiết lập đơn vị bán, giá niêm yết và điều kiện vận chuyển.</p>
+          </div>
 
-    <!-- 2. Tier Pricing Matrix Configuration -->
-    <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 sm:p-8 shadow-xs space-y-4">
-      <div class="flex items-center justify-between pb-2 border-b border-[#edf1ea]">
-        <div>
-          <h3 class="text-sm font-extrabold text-[#08492d]">2. Cấu hình bảng giá sỉ theo số lượng (Tier Pricing)</h3>
-          <p class="text-stone-500 text-[11px]">Khuyến khích Người mua đặt đơn số lượng lớn với mức chiết khấu hấp dẫn.</p>
-        </div>
-        <button
-          type="button"
-          (click)="addTier()"
-          class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#0d623b] font-bold border border-emerald-200 cursor-pointer"
-        >
-          + Thêm bậc giá
-        </button>
-      </div>
-
-      <div class="space-y-3">
-        @for (tier of priceTiers(); track $index) {
-          <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 p-3 rounded-2xl bg-[#fbfaf6] border border-[#bbd2c2]">
-            <span class="font-bold text-stone-500 w-16">Bậc {{ $index + 1 }}:</span>
-            
-            <div class="flex items-center gap-1.5 flex-1 min-w-[140px]">
-              <span class="text-stone-500">Từ</span>
-              <input 
-                type="number" 
-                [(ngModel)]="tier.minQty" 
-                [name]="'minQty_' + $index" 
-                class="w-20 p-1.5 bg-white rounded-lg border border-[#bbd2c2] text-center font-bold"
-              />
-              <span class="text-stone-500">{{ form.unit }}</span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="prodUnit" class="kt-label">Đơn vị bán <span class="text-[#b42336]">*</span></label>
+              <select id="prodUnit" name="unit" [(ngModel)]="form.saleUnit" class="kt-select">
+                <option value="KG">Kilogram (kg)</option>
+                <option value="BOX">Thùng</option>
+                <option value="BAG">Bao</option>
+                <option value="BUNCH">Bó</option>
+                <option value="PIECE">Cái / Chậu</option>
+              </select>
             </div>
 
-            <div class="flex items-center gap-1.5 flex-1 min-w-[140px]">
-              <span class="text-stone-500">Đến</span>
-              <input 
-                type="number" 
-                [(ngModel)]="tier.maxQty" 
-                [name]="'maxQty_' + $index" 
-                placeholder="Không giới hạn" 
-                class="w-28 p-1.5 bg-white rounded-lg border border-[#bbd2c2] text-center font-bold placeholder:text-stone-300"
-              />
-              <span class="text-stone-500">{{ form.unit }}</span>
+            <div>
+              <label for="prodPrice" class="kt-label">Đơn giá sỉ (VNĐ) <span class="text-[#b42336]">*</span></label>
+              <input id="prodPrice" type="number" min="1" required name="price" [(ngModel)]="form.unitPriceVnd"
+                class="kt-input font-mono font-bold text-[#0d5a37]" />
             </div>
 
-            <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
-              <span class="text-stone-500 font-bold">Đơn giá:</span>
-              <input 
-                type="number" 
-                [(ngModel)]="tier.unitPrice" 
-                [name]="'price_' + $index" 
-                class="w-24 p-1.5 bg-white rounded-lg border border-[#bbd2c2] text-right font-bold text-[#0d623b]"
-              />
-              <span class="font-bold text-stone-700">₫</span>
+            <div>
+              <label for="prodMin" class="kt-label">Đặt tối thiểu (MOQ) <span class="text-[#b42336]">*</span></label>
+              <input id="prodMin" type="number" min="0.001" step="0.001" required name="min" [(ngModel)]="form.minimumOrderQuantity"
+                class="kt-input font-mono font-bold" />
             </div>
 
-            @if (priceTiers().length > 1) {
-              <button
-                type="button"
-                (click)="removeTier($index)"
-                class="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg cursor-pointer transition-colors"
-                title="Xóa bậc này"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
+            <div>
+              <label for="prodPackaging" class="kt-label">Quy cách đóng gói</label>
+              <input id="prodPackaging" name="packaging" [(ngModel)]="form.packagingDescription"
+                placeholder="VD: Thùng carton 10kg lót xốp" class="kt-input" />
+            </div>
+
+            <div>
+              <label for="prodStorage" class="kt-label">Điều kiện bảo quản</label>
+              <input id="prodStorage" name="storage" [(ngModel)]="form.storageCondition"
+                placeholder="VD: Kho mát 4–8°C" class="kt-input" />
+            </div>
+
+            <div>
+              <label for="prodLife" class="kt-label">Hạn sử dụng (ngày)</label>
+              <input id="prodLife" name="life" type="number" min="1" max="3650" [(ngModel)]="form.shelfLifeDays"
+                placeholder="VD: 7" class="kt-input font-mono" />
+            </div>
+
+            @if (!stockSaved) {
+              <div class="sm:col-span-3 pt-2 border-t border-[#edf2ee]">
+                <label for="prodQty" class="kt-label">Số lượng nhập kho ban đầu</label>
+                <input id="prodQty" name="quantity" type="number" min="0" [(ngModel)]="quantity"
+                  placeholder="Nhập số lượng tồn thực tế sẵn sàng bán ngay sau khi duyệt" class="kt-input font-mono max-w-xs" />
+                <p class="text-[11px] text-[#5c7368] mt-1">Hệ thống tự động tạo phiếu nhập kho ban đầu cho sản phẩm mới.</p>
+              </div>
             }
           </div>
-        }
-      </div>
-    </div>
-
-    <!-- 3. Stock & MOQ -->
-    <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 sm:p-8 shadow-xs space-y-4">
-      <h3 class="text-sm font-extrabold text-[#08492d] pb-2 border-b border-[#edf1ea]">
-        3. Số lượng tối thiểu (MOQ) & Tồn kho
-      </h3>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block font-bold text-stone-700 mb-1">
-            Số lượng đặt tối thiểu (MOQ)
-          </label>
-          <input 
-            type="number" 
-            [(ngModel)]="form.minOrderQty" 
-            name="minOrderQty" 
-            class="w-full p-2.5 rounded-xl border border-[#bbd2c2] font-bold"
-          />
-          <span class="text-[11px] text-stone-400 mt-0.5 block">Đơn hàng của Người mua phải đạt ít nhất mức này</span>
         </div>
 
-        <div>
-          <label class="block font-bold text-stone-700 mb-1">
-            Tồn kho vật lý ban đầu (kg)
-          </label>
-          <input 
-            type="number" 
-            [(ngModel)]="form.onHandQty" 
-            name="onHandQty" 
-            class="w-full p-2.5 rounded-xl border border-[#bbd2c2] font-bold text-emerald-950"
-          />
-          <span class="text-[11px] text-stone-400 mt-0.5 block">Có thể ghi nhận thêm sau qua phiếu nhập kho</span>
-        </div>
       </div>
-    </div>
 
-    <!-- Submit CTA (Fix VND-01) -->
-    <div class="flex items-center justify-end gap-3 pt-3">
-      <a
-        routerLink="/vendor/products"
-        class="px-5 py-3 rounded-xl border border-[#bbd2c2] font-bold text-stone-700 hover:bg-stone-50"
-      >
-        Hủy bỏ
-      </a>
+      <!-- Right Column: Photo Upload & Submit Box (4 cols) -->
+      <div class="lg:col-span-4 space-y-5 sticky top-24">
 
-      <button
-        type="submit"
-        class="px-8 py-3 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
-      >
-        {{ isEditMode() ? 'Lưu thay đổi sản phẩm' : 'Đăng bán sản phẩm' }}
-      </button>
-    </div>
+        <!-- Image Upload Card -->
+        <div class="kt-card bg-white p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-[#0a3c26]">3. Hình ảnh nông sản</h2>
+            @if (hasPhoto || photo) {
+              <span class="kt-badge kt-badge-success">Đã có ảnh</span>
+            } @else {
+              <span class="kt-badge kt-badge-warning">Bắt buộc</span>
+            }
+          </div>
 
-  </form>
+          @if (photoPreview(); as preview) {
+            <div class="aspect-[4/3] rounded-[12px] overflow-hidden border border-[#dce5de] bg-[#f2f8f4]">
+              <img [src]="preview" alt="Xem trước ảnh sản phẩm" class="w-full h-full object-cover" />
+            </div>
+          }
 
-</div>
+          <label class="block border-2 border-dashed border-[#c2d2c7] hover:border-[#0d5a37] bg-[#faf8f3] hover:bg-[#f2f8f4] rounded-[12px] p-5 text-center cursor-pointer transition-colors">
+            <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onPhotoSelected($event)" class="sr-only" />
+            <svg class="w-7 h-7 text-[#0d5a37] mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <span class="text-xs font-bold text-[#0a3c26] block">
+              {{ photo ? photo.name : hasPhoto ? 'Chọn ảnh mới để thay thế' : 'Tải lên ảnh nông sản thực tế' }}
+            </span>
+            <span class="text-[11px] text-[#5c7368] block mt-1">PNG, JPG hoặc WebP</span>
+          </label>
+        </div>
 
+        <!-- Submit Card -->
+        <div class="kt-card bg-white p-5 space-y-4">
+          <div class="text-xs text-[#496055] space-y-1.5">
+            <strong class="text-[#0a3c26] block">Quy trình xét duyệt</strong>
+            <p class="leading-relaxed">
+              Sau khi nhấn <strong>Gửi kiểm duyệt</strong>, phiên bản sản phẩm sẽ được chuyển tới Ban quản trị Kaggri Trade kiểm tra nội dung và hình ảnh trước khi hiển thị công khai.
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="editor.invalid || busy() || (!photo && !hasPhoto)"
+            class="kt-btn kt-btn-primary kt-btn-lg w-full"
+          >
+            {{ busy() ? 'Đang lưu & gửi duyệt...' : 'Lưu & Gửi kiểm duyệt' }}
+          </button>
+
+          <a routerLink="/vendor/products" class="kt-btn kt-btn-secondary w-full">
+            Hủy bỏ
+          </a>
+        </div>
+
+      </div>
+    </form>
+  }
+</section>

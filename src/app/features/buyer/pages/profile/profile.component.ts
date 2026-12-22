@@ -1,23 +1,39 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { DebtApiService } from '../../../../core/services/debt-api.service';
+import { BuyerCreditAccount } from '../../../../shared/models/debt.model';
 import { PricePipe } from '../../../../shared/pipes/price.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
+import {
+  CREDIT_ACCOUNT_STATUS_LABELS,
+  PAYMENT_MODE_LABELS,
+  extractApiError,
+} from '../../utils/debt-labels';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, PricePipe],
+  imports: [CommonModule, FormsModule, RouterModule, PricePipe],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss'
 })
 export class ProfileComponent implements OnInit {
   readonly authService = inject(AuthService);
+  private readonly debtApi = inject(DebtApiService);
   private readonly notification = inject(ToastService);
+
+  readonly accountStatusLabels = CREDIT_ACCOUNT_STATUS_LABELS;
+  readonly modeLabels = PAYMENT_MODE_LABELS;
 
   isLoading = signal(false);
   isSaving = signal(false);
+
+  creditAccount = signal<BuyerCreditAccount | null>(null);
+  isLoadingCredit = signal(true);
+  creditLoadError = signal<string | null>(null);
 
   profile = {
     companyName: '',
@@ -25,15 +41,27 @@ export class ProfileComponent implements OnInit {
     email: '',
     phone: '',
     taxCode: '',
-    headquarters: '',
-    creditLimit: 50000000,
-    creditUsed: 0,
-    creditAvailable: 50000000,
-    creditTerm: 'NET 15 ngày từ ngày xuất hóa đơn VAT'
+    headquarters: ''
   };
 
   ngOnInit(): void {
     this.loadProfile();
+    this.loadCreditAccount();
+  }
+
+  loadCreditAccount(): void {
+    this.isLoadingCredit.set(true);
+    this.creditLoadError.set(null);
+    this.debtApi.getBuyerCreditAccounts().subscribe({
+      next: (accounts) => {
+        this.creditAccount.set(accounts.find((acc) => acc.status === 'PENDING_ACCEPTANCE') ?? accounts[0] ?? null);
+        this.isLoadingCredit.set(false);
+      },
+      error: (err) => {
+        this.isLoadingCredit.set(false);
+        this.creditLoadError.set(extractApiError(err, 'Không thể tải thông tin hạn mức mua chịu.').message);
+      }
+    });
   }
 
   loadProfile(): void {
@@ -51,7 +79,6 @@ export class ProfileComponent implements OnInit {
       },
       error: () => {
         this.isLoading.set(false);
-        // Fallback to local session user if offline
         const u = this.authService.currentUser();
         if (u) {
           this.profile.representative = u.fullName || '';
@@ -81,9 +108,9 @@ export class ProfileComponent implements OnInit {
     }
 
     this.authService.updateProfile(dto).subscribe({
-      next: (updatedUser) => {
+      next: () => {
         this.isSaving.set(false);
-        this.notification.success('Thông tin doanh nghiệp đã được cập nhật thành công từ máy chủ.', 'Đã lưu');
+        this.notification.success('Đã cập nhật thông tin doanh nghiệp.', 'Đã lưu');
       },
       error: (err) => {
         this.isSaving.set(false);

@@ -1,8 +1,10 @@
 import { PriceTier } from '../../../shared/models/product.model';
+import type { DebtPaymentMode, OrderFinancialStatus } from '../../../shared/models/debt.model';
 
 export type VendorProductStatus = 'active' | 'hidden';
 
 export interface VendorProduct {
+  reviewStatus?: string;
   id: string;
   sku: string;
   name: string;
@@ -52,8 +54,18 @@ export interface VendorOrderItem {
 }
 
 export interface VendorOrder {
-  id: string; // e.g. "VO-2048"
+  paymentStatus?: string;
+  vendorId?: string;
+  vendorName?: string;
+  id: string; // e.g. "VO-2048" or UUID
   parentOrderId: string; // e.g. "PO-20260917-8831"
+  orderNumber?: string; // Module 5 hierarchical order number
+  rawBackendStatus?: string; // Module 5 VendorOrderStatus enum
+  paymentMode?: DebtPaymentMode;
+  financialStatus?: OrderFinancialStatus;
+  shippedAt?: string | null;
+  deliveredAt?: string | null;
+  acceptedAt?: string | null;
   buyerName: string; // e.g. "Nguyễn Minh Anh" (Fix VND-05)
   buyerCompany: string; // e.g. "HTX Bách Hóa Xanh"
   buyerPhone: string; // e.g. "090 123 4567" (Fix VND-05)
@@ -67,8 +79,11 @@ export interface VendorOrder {
   subtotal: number;
   shippingFee: number;
   totalAmount: number;
-  rejectionReason?: string; // Fix VND-04
+  rejectionReason?: string | null; // Fix VND-04
   rejectedAt?: string;
+  confirmedAt?: string | null;
+  estimatedReadyAt?: string | null;
+  vendorNote?: string | null;
   trackingCode?: string;
   deliveryNotes?: string;
   timeline: OrderTimelineEvent[]; // Fix VND-02, VND-04

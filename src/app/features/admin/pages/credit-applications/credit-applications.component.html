@@ -1,0 +1,260 @@
+<div class="space-y-6">
+  @if (!canAccess()) {
+    <app-admin-forbidden moduleName="Hồ sơ xin hạn mức tín dụng" />
+  } @else {
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
+          Hồ sơ xin hạn mức mua chịu
+        </h1>
+        <p class="text-xs text-stone-500 mt-1">
+          Theo dõi hồ sơ xin hạn mức và kết quả xét duyệt.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select
+          [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event); loadList(1)"
+          class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-white text-xs font-semibold text-stone-800"
+        >
+          <option value="">Tất cả trạng thái</option>
+          <option value="SUBMITTED">Chờ duyệt</option>
+          <option value="UNDER_REVIEW">Đang rà soát</option>
+          <option value="APPROVED">Đã phê duyệt</option>
+          <option value="REJECTED">Đã từ chối</option>
+        </select>
+        <button type="button" (click)="loadList(page())" class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold cursor-pointer">
+          Làm mới
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- List -->
+      <div [class]="selectedApp() ? 'lg:col-span-6' : 'lg:col-span-12'" class="bg-white rounded-3xl border border-[#dce9e0] p-5 shadow-xs space-y-4">
+        <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+              <tr>
+                <th class="py-3 px-4">Người mua / Doanh nghiệp</th>
+                <th class="py-3 px-4 text-right">Hạn mức đề xuất</th>
+                <th class="py-3 px-4">Mã xác minh hồ sơ</th>
+                <th class="py-3 px-4 text-center">Trạng thái</th>
+                <th class="py-3 px-4 text-right">Ngày gửi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#edf1ea]">
+              @if (loading()) {
+                <tr><td colspan="5" class="py-8 text-center text-stone-400">Đang tải danh sách hồ sơ...</td></tr>
+              } @else {
+                @for (app of items(); track app.id) {
+                  @let badge = statusBadge(app.status);
+                  <tr
+                    (click)="openDetail(app.id)"
+                    [class.bg-emerald-50]="selectedApp()?.id === app.id"
+                    class="hover:bg-[#fbfaf6] cursor-pointer transition"
+                  >
+                    <td class="py-3 px-4">
+                      <strong class="font-bold text-stone-900 block">{{ app.buyer?.buyerProfile?.companyName || app.buyer?.fullName || app.buyerId }}</strong>
+                      <span class="text-[11px] text-stone-500">{{ app.buyer?.email || '' }} • v{{ app.version }}</span>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono font-bold text-[#08492d]">{{ app.requestedLimitVnd | price }}</td>
+                    <td class="py-3 px-4 font-mono text-[11px] text-stone-600">{{ app.verificationRef }}</td>
+                    <td class="py-3 px-4 text-center">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ badge.label }}</span>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono text-stone-500">{{ formatDate(app.createdAt) }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="py-8 text-center text-stone-400">Không có hồ sơ xin hạn mức nào.</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (totalPages() > 1) {
+          <div class="flex items-center justify-between text-xs text-stone-600">
+            <span>Trang {{ page() }} / {{ totalPages() }} ({{ total() }} hồ sơ)</span>
+            <div class="flex gap-2">
+              <button type="button" [disabled]="page() <= 1" (click)="loadList(page() - 1)" class="px-3 py-1 rounded-lg border border-stone-300 disabled:opacity-40 cursor-pointer">Trước</button>
+              <button type="button" [disabled]="page() >= totalPages()" (click)="loadList(page() + 1)" class="px-3 py-1 rounded-lg border border-stone-300 disabled:opacity-40 cursor-pointer">Sau</button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Detail & Approval Panel -->
+      @if (selectedApp(); as app) {
+        @let badge = statusBadge(app.status);
+        <div class="lg:col-span-6 bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-5 text-xs">
+          <div class="flex items-start justify-between gap-3 pb-3 border-b border-[#edf1ea]">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-extrabold text-[#08492d]">Chi tiết hồ sơ</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ badge.label }}</span>
+                <span class="px-2 py-0.5 rounded bg-stone-100 font-mono text-[10px] font-bold">v{{ app.version }}</span>
+              </div>
+              <p class="font-mono text-[11px] text-stone-400 mt-0.5">{{ app.id }}</p>
+            </div>
+            <button type="button" (click)="closeDetail()" class="text-stone-400 hover:text-stone-700 font-bold cursor-pointer">✕</button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea] space-y-2">
+            <div class="flex justify-between"><span class="text-stone-500">Người mua</span><strong class="text-stone-900">{{ app.buyer?.fullName }} ({{ app.buyer?.email }})</strong></div>
+            <div class="flex justify-between"><span class="text-stone-500">Doanh nghiệp / mã số thuế:</span><strong class="text-stone-800">{{ app.buyer?.buyerProfile?.companyName || '—' }} • {{ app.buyer?.buyerProfile?.taxCode || '—' }}</strong></div>
+            <div class="flex justify-between"><span class="text-stone-500">Hạn mức đề nghị:</span><strong class="font-mono text-sm text-[#08492d]">{{ app.requestedLimitVnd | price }}</strong></div>
+            <div class="flex justify-between"><span class="text-stone-500">Mã tham chiếu xác minh:</span><strong class="font-mono">{{ app.verificationRef }}</strong></div>
+            <div>
+              <span class="text-stone-500 block">Mục đích sử dụng:</span>
+              <p class="text-stone-800 font-medium mt-0.5">{{ app.purpose }}</p>
+            </div>
+            @if (app.reviewReason) {
+              <div class="pt-2 border-t border-[#edf1ea]">
+                <span class="text-stone-500 block">Ghi chú / Lý do duyệt:</span>
+                <strong class="text-stone-900">{{ app.reviewReason }}</strong>
+              </div>
+            }
+          </div>
+
+          @if (app.approvedPolicy) {
+            <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+              <strong class="text-emerald-900 font-extrabold block">Chính sách đã phê duyệt</strong>
+              <div class="grid grid-cols-2 gap-2 text-[11px]">
+                <span>Hạn mức: <strong>{{ app.approvedPolicy.creditLimitVnd | price }}</strong></span>
+                <span>Kỳ hạn: <strong>{{ app.approvedPolicy.termDays }} ngày</strong></span>
+                <span>Trả trước tối thiểu: <strong>{{ app.approvedPolicy.minUpfrontBps / 100 }}%</strong></span>
+                <span>Tiền cọc tối thiểu: <strong>{{ app.approvedPolicy.minReceiptDepositBps / 100 }}%</strong></span>
+                <span>Cách thanh toán: <strong>{{ paymentModesLabel(app.approvedPolicy.allowedModes) }}</strong></span>
+                <span>Tạm dừng mua chịu khi có nợ quá hạn: <strong>{{ app.approvedPolicy.overdueBlock ? 'Có' : 'Không' }}</strong></span>
+              </div>
+            </div>
+          }
+
+          @if (canReview(app)) {
+            <div class="space-y-4 pt-2 border-t border-[#edf1ea]">
+              <h3 class="text-sm font-extrabold text-[#08492d]">Cấu hình chính sách phê duyệt</h3>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-stone-700 mb-1">Hạn mức duyệt (VNĐ) *</label>
+                  <input type="number" [ngModel]="creditLimitVnd()" (ngModelChange)="creditLimitVnd.set(+$event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+                </div>
+                <div>
+                  <label class="block font-bold text-stone-700 mb-1">Kỳ hạn nợ (ngày) *</label>
+                  <input type="number" [ngModel]="termDays()" (ngModelChange)="termDays.set(+$event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+                </div>
+                <div>
+                  <label class="block font-bold text-stone-700 mb-1">Trả trước tối thiểu (%)</label>
+                  <input type="number" min="0" max="100" step="0.01" [ngModel]="minUpfrontBps() / 100" (ngModelChange)="minUpfrontBps.set(toBasisPoints($event))" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+                </div>
+                <div>
+                  <label class="block font-bold text-stone-700 mb-1">Tiền cọc tối thiểu (%)</label>
+                  <input type="number" min="0" max="100" step="0.01" [ngModel]="minReceiptDepositBps() / 100" (ngModelChange)="minReceiptDepositBps.set(toBasisPoints($event))" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+                </div>
+                <div>
+                  <label class="block font-bold text-stone-700 mb-1">Hiệu lực từ ngày *</label>
+                  <input type="date" [ngModel]="effectiveFrom()" (ngModelChange)="effectiveFrom.set($event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2]" />
+                </div>
+                <div>
+                  <label class="block font-bold text-stone-700 mb-1">Hiệu lực đến ngày (tuỳ chọn)</label>
+                  <input type="date" [ngModel]="effectiveTo()" (ngModelChange)="effectiveTo.set($event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2]" />
+                </div>
+                <div>
+                  <label class="block font-bold text-stone-700 mb-1">Thời gian gia hạn tự động (phút)</label>
+                  <input type="number" min="0" [ngModel]="graceMinutes()" (ngModelChange)="graceMinutes.set(+$event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+                </div>
+                <div class="flex flex-col justify-center gap-1.5 pt-2">
+                  <label class="flex items-center gap-2 font-semibold cursor-pointer">
+                    <input type="checkbox" [ngModel]="depositOnReceiptAllowed()" (ngModelChange)="depositOnReceiptAllowed.set($event)" />
+                    <span>Cho phép đặt cọc, trả phần còn lại khi nhận hàng</span>
+                  </label>
+                  <label class="flex items-center gap-2 font-semibold cursor-pointer">
+                    <input type="checkbox" [ngModel]="partialCreditAllowed()" (ngModelChange)="partialCreditAllowed.set($event)" />
+                    <span>Cho phép mua chịu một phần</span>
+                  </label>
+                  <label class="flex items-center gap-2 font-semibold cursor-pointer">
+                    <input type="checkbox" [ngModel]="fullCreditAllowed()" (ngModelChange)="fullCreditAllowed.set($event)" />
+                    <span>Cho phép mua chịu toàn bộ</span>
+                  </label>
+                  <label class="flex items-center gap-2 font-semibold cursor-pointer">
+                    <input type="checkbox" [ngModel]="overdueBlock()" (ngModelChange)="overdueBlock.set($event)" />
+                    <span>Tạm dừng mua chịu khi có nợ quá hạn</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-bold text-stone-700 mb-1">Ghi chú thẩm định (tuỳ chọn)</label>
+                <input type="text" [ngModel]="approveReason()" (ngModelChange)="approveReason.set($event)" placeholder="VD: Đủ điều kiện theo lịch sử thanh toán" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2]" />
+              </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+                <button type="button" (click)="openRejectModal()" class="px-4 py-2.5 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold cursor-pointer">
+                  Từ chối hồ sơ
+                </button>
+                <button type="button" (click)="openApproveConfirm()" class="px-5 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold shadow-xs cursor-pointer">
+                  Phê duyệt &amp; Cấp chính sách
+                </button>
+              </div>
+            </div>
+          } @else if (!canManage() && (app.status === 'SUBMITTED' || app.status === 'UNDER_REVIEW')) {
+            <div class="p-3 rounded-xl bg-stone-100 text-stone-600 text-[11px] font-semibold">
+              Hồ sơ này do nhà cung cấp xét duyệt.
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Approve Confirmation Modal -->
+  @if (approveConfirmOpen() && selectedApp(); as app) {
+    <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs">
+        <h3 class="text-base font-extrabold text-[#08492d]">Xác nhận phê duyệt hạn mức tín dụng</h3>
+        <div class="p-4 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-1.5">
+          <div class="flex justify-between"><span class="text-stone-500">Người mua</span><strong>{{ app.buyer?.fullName }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Phiên bản hồ sơ:</span><strong class="font-mono">v{{ app.version }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Hạn mức cấp:</span><strong class="font-mono text-[#08492d]">{{ creditLimitVnd() | price }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Kỳ hạn nợ:</span><strong>{{ termDays() }} ngày</strong></div>
+        </div>
+        <p class="text-stone-600">
+          Người mua cần chấp thuận điều khoản để sử dụng hạn mức.
+        </p>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="approveConfirmOpen.set(false)" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>
+          <button type="button" [disabled]="submitting()" (click)="submitApprove()" class="px-5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white font-bold cursor-pointer">
+            {{ submitting() ? 'Đang xử lý...' : 'Xác nhận phê duyệt' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Reject Modal -->
+  @if (rejectModalOpen() && selectedApp(); as app) {
+    <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs">
+        <h3 class="text-base font-extrabold text-rose-700">Từ chối hồ sơ xin hạn mức (v{{ app.version }})</h3>
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Lý do từ chối bắt buộc *</label>
+          <textarea
+            [ngModel]="rejectReason()"
+            (ngModelChange)="rejectReason.set($event)"
+            rows="3"
+            placeholder="Nêu rõ lý do từ chối để thông báo cho người mua"
+            class="w-full p-3 rounded-xl border border-rose-300 bg-rose-50/30 focus:outline-none focus:border-rose-500"
+          ></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="rejectModalOpen.set(false)" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>
+          <button type="button" [disabled]="submitting()" (click)="submitReject()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold cursor-pointer">
+            {{ submitting() ? 'Đang gửi...' : 'Xác nhận từ chối' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

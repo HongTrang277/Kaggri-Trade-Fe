@@ -59,12 +59,9 @@ export class VendorProductsComponent implements OnInit {
     const p = this.selectedProductToDelete();
     if (!p) return;
 
-    const res = this.vendorData.deleteProduct(p.id);
-    if (!res.success && res.message) {
-      this.deleteErrorMessage.set(res.message);
-    } else {
-      this.closeDeleteModal();
-    }
+    this.vendorData.archiveProduct(p.id, error => {
+      if (error) this.deleteErrorMessage.set(error);
+      else this.closeDeleteModal();
+    });
   }
 }
-

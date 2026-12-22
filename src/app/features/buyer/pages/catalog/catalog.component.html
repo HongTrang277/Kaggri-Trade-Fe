@@ -1,140 +1,377 @@
-<div class="catalog-page">
-  <section class="catalog-intro">
-    <div>
-      <p class="eyebrow">Từ nhà vườn đến bạn</p>
-      <h1>Hôm nay bạn cần mua gì?</h1>
-      <p>Rau củ, trái cây và nguồn hàng cho mỗi ngày.</p>
+<div class="pb-12">
+
+  <!-- ==================================================================== -->
+  <!-- ATMOSPHERIC GREENHOUSE BANNER HEADER                                 -->
+  <!-- ==================================================================== -->
+  <section class="relative isolate overflow-hidden bg-[#062819]">
+    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+      <img
+        src="/img/landing-hero-farm.jpg"
+        alt=""
+        aria-hidden="true"
+        class="w-full h-full object-cover object-center opacity-55"
+      />
+      <div class="absolute inset-0 catalog-banner-overlay"></div>
     </div>
-    <img src="/img/home-hero-v2.png" alt="Rau củ và nông sản trong túi vải" />
+
+    <div class="relative z-10 kt-container pt-9 pb-14 sm:pt-11 sm:pb-16 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl lg:text-[34px] font-extrabold text-white tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
+            Thị trường nông sản bán sỉ
+          </h1>
+        </div>
+
+        <!-- Frosted Glass View Switcher -->
+        <div class="inline-flex items-center p-1 rounded-[12px] bg-white/16 backdrop-blur-md border border-white/25 shadow-sm w-fit" role="group" aria-label="Chế độ hiển thị">
+          <button
+            type="button"
+            [attr.aria-pressed]="!cards()"
+            (click)="cards.set(false)"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] text-xs font-bold transition-all cursor-pointer"
+            [class.bg-white]="!cards()"
+            [class.text-[#0a3c26]]="!cards()"
+            [class.shadow-xs]="!cards()"
+            [class.text-white/90]="cards()"
+            [class.hover:text-white]="cards()"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span>Bảng giá</span>
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="cards()"
+            (click)="cards.set(true)"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] text-xs font-bold transition-all cursor-pointer"
+            [class.bg-white]="cards()"
+            [class.text-[#0a3c26]]="cards()"
+            [class.shadow-xs]="cards()"
+            [class.text-white/90]="!cards()"
+            [class.hover:text-white]="!cards()"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            <span>Thẻ sản phẩm</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Glass Category Strip inside Banner -->
+      @if (categories().length > 0) {
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            (click)="selectCategoryChip(undefined)"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap cursor-pointer"
+            [class.bg-[#f2dfb3]]="!query.categoryId"
+            [class.text-[#0a3c26]]="!query.categoryId"
+            [class.border-[#f2dfb3]]="!query.categoryId"
+            [class.shadow-xs]="!query.categoryId"
+            [class.bg-white/12]="!!query.categoryId"
+            [class.text-white/90]="!!query.categoryId"
+            [class.border-white/25]="!!query.categoryId"
+            [class.hover:bg-white/20]="!!query.categoryId"
+          >
+            Tất cả
+          </button>
+          @for (c of categories(); track c.id) {
+            <button
+              type="button"
+              (click)="selectCategoryChip(c.id)"
+              class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap cursor-pointer"
+              [class.bg-[#f2dfb3]]="query.categoryId === c.id"
+              [class.text-[#0a3c26]]="query.categoryId === c.id"
+              [class.border-[#f2dfb3]]="query.categoryId === c.id"
+              [class.shadow-xs]="query.categoryId === c.id"
+              [class.bg-white/12]="query.categoryId !== c.id"
+              [class.text-white/90]="query.categoryId !== c.id"
+              [class.border-white/25]="query.categoryId !== c.id"
+              [class.hover:bg-white/20]="query.categoryId !== c.id"
+            >
+              {{ c.name }}
+            </button>
+          }
+        </div>
+      }
+    </div>
   </section>
-  <app-buyer-category-showcase
-    [categories]="categoryItems()"
-    [products]="products()"
-    [selected]="selectedCategory()"
-    (selectCategory)="onSelectCategory($event)"
-  />
-  <section id="product-catalog-section" class="product-section" aria-labelledby="products-title">
-    <div class="catalog-toolbar">
-      <div class="results-heading">
-        <h2 id="products-title">
-          {{ selectedCategory() === 'all' ? 'Khám phá nông sản' : selectedCategory() }}
-        </h2>
-        <span>{{ filteredProducts().length }} sản phẩm</span>
+
+  <!-- ==================================================================== -->
+  <!-- OVERLAPPING FROSTED GLASS FILTER BAR + RESULTS                       -->
+  <!-- ==================================================================== -->
+  <section class="kt-container -mt-7 relative z-20 space-y-6">
+
+    @if (filtersFailed()) {
+      <div role="alert" class="kt-alert kt-alert-warning items-center justify-between bg-white shadow-sm">
+        <span>Không tải được đầy đủ danh sách bộ lọc từ máy chủ.</span>
+        <button type="button" (click)="retry()" class="kt-btn kt-btn-secondary kt-btn-sm">Thử lại</button>
       </div>
-      <div class="filter-actions">
-        <button
-          type="button"
-          (click)="filtersOpen.set(!filtersOpen())"
-          [attr.aria-expanded]="filtersOpen()"
-          aria-controls="catalog-filters"
-          class="filter-toggle"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            aria-hidden="true"
-          >
-            <path d="M4 7h16M4 17h16" />
-            <circle cx="9" cy="7" r="2" fill="white" />
-            <circle cx="15" cy="17" r="2" fill="white" /></svg
-          >Bộ lọc
-          @if (activeFilterCount()) {
-            <span>{{ activeFilterCount() }}</span>
-          }</button
-        ><select
-          aria-label="Sắp xếp"
-          [ngModel]="sortBy()"
-          (ngModelChange)="sortBy.set($event); page.set(1)"
-        >
-          <option value="default">Gợi ý cho bạn</option>
-          <option value="price_asc">Giá thấp đến cao</option>
-          <option value="price_desc">Giá cao đến thấp</option>
-          <option value="stock_desc">Tồn kho nhiều nhất</option>
-        </select>
-      </div>
-    </div>
-    @if (filtersOpen()) {
-      <div id="catalog-filters" class="filter-panel">
-        <label
-          >Người bán<select
-            aria-label="Người bán"
-            [ngModel]="selectedVendorId()"
-            (ngModelChange)="selectedVendorId.set($event); page.set(1)"
-          >
-            <option value="all">Tất cả nhà vườn</option>
-            @for (v of vendors(); track v.id) {
+    }
+
+    <!-- Overlapping Floating Frosted Filter Panel -->
+    <form (ngSubmit)="apply()" #form="ngForm" class="catalog-glass-filter rounded-[16px] p-4 sm:p-5 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+        <!-- Search -->
+        <div class="lg:col-span-4 relative">
+          <svg class="w-4 h-4 text-[#82968c] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            name="search"
+            type="search"
+            placeholder="Tìm tên chuẩn, giống hoặc tên thương mại..."
+            aria-label="Tìm tên nông sản"
+            [(ngModel)]="query.search"
+            class="kt-input pl-9 bg-[#faf8f3] focus:bg-white"
+          />
+        </div>
+
+        <!-- Category -->
+        <div class="lg:col-span-2">
+          <select name="category" aria-label="Danh mục" [(ngModel)]="query.categoryId" (change)="onCategoryFilterChange()" class="kt-select bg-[#faf8f3] focus:bg-white">
+            <option [ngValue]="undefined">Mọi danh mục</option>
+            @for (c of categories(); track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Commodity (Cascading from Category) -->
+        <div class="lg:col-span-2">
+          <select name="commodity" aria-label="Loại nông sản" [(ngModel)]="query.commodityId" (change)="onCommodityFilterChange()" class="kt-select bg-[#faf8f3] focus:bg-white">
+            <option [ngValue]="undefined">Mọi mặt hàng</option>
+            @for (cmd of filteredCommodities(); track cmd.id) {
+              <option [value]="cmd.id">{{ cmd.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Variety (Cascading from Commodity) -->
+        <div class="lg:col-span-2">
+          <select name="variety" aria-label="Giống" [(ngModel)]="query.varietyId" (change)="apply()" [disabled]="!query.commodityId || filteredVarieties().length === 0" class="kt-select bg-[#faf8f3] focus:bg-white disabled:opacity-60">
+            <option [ngValue]="undefined">Mọi giống</option>
+            @for (v of filteredVarieties(); track v.id) {
               <option [value]="v.id">{{ v.name }}</option>
             }
-          </select></label
-        ><label
-          >Tình trạng<select
-            aria-label="Tình trạng"
-            [ngModel]="availability()"
-            (ngModelChange)="availability.set($event); page.set(1)"
-          >
-            <option value="all">Tất cả</option>
-            <option value="IN_STOCK">Có sẵn</option>
-            <option value="PREORDER_AVAILABLE">Nhận đặt trước</option>
-          </select></label
-        ><button class="text-action" (click)="resetFilters()">Xóa bộ lọc</button>
+          </select>
+        </div>
+
+        <!-- Grade -->
+        <div class="lg:col-span-2">
+          <select name="grade" aria-label="Phẩm cấp" [(ngModel)]="query.gradeId" (change)="apply()" class="kt-select bg-[#faf8f3] focus:bg-white">
+            <option [ngValue]="undefined">Mọi phẩm cấp</option>
+            @for (g of (filters().grades ?? []); track g.id) {
+              <option [value]="g.id">{{ g.name }}</option>
+            }
+          </select>
+        </div>
       </div>
-    }
-    @if (searchKeyword()) {
-      <div class="search-summary">
-        Kết quả cho “{{ searchKeyword() }}”<button
-          (click)="clearSearch()"
-          aria-label="Xóa tìm kiếm"
-        >
-          ×
-        </button>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+        <!-- Vendor -->
+        <div class="lg:col-span-2">
+          <select name="vendor" aria-label="Nhà cung cấp" [(ngModel)]="query.vendorId" (change)="apply()" class="kt-select bg-[#faf8f3] focus:bg-white">
+            <option [ngValue]="undefined">Mọi nhà cung cấp</option>
+            @for (v of filters().vendors; track v.id) {
+              <option [value]="v.id">{{ v.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Region (3 Miền) -->
+        <div class="lg:col-span-2">
+          <select name="region" aria-label="Khu vực" [(ngModel)]="query.regionCode" (change)="apply()" class="kt-select bg-[#faf8f3] focus:bg-white">
+            <option [ngValue]="undefined">Cả 3 miền</option>
+            @for (r of (filters().regions ?? []); track r.code) {
+              <option [value]="r.code">{{ r.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Province -->
+        <div class="lg:col-span-2">
+          <select name="province" aria-label="Vùng trồng" [(ngModel)]="query.province" (change)="apply()" class="kt-select bg-[#faf8f3] focus:bg-white">
+            <option [ngValue]="undefined">Mọi tỉnh/thành</option>
+            @for (p of filters().provinces; track p) {
+              <option [value]="p">{{ p }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Availability -->
+        <div class="lg:col-span-2">
+          <select name="availability" aria-label="Tình trạng hàng" [(ngModel)]="query.availability" (change)="apply()" class="kt-select bg-[#faf8f3] focus:bg-white">
+            <option [ngValue]="undefined">Mọi tình trạng</option>
+            <option value="IN_STOCK">Sẵn hàng</option>
+            <option value="PREORDER_AVAILABLE">Đặt trước</option>
+            <option value="OUT_OF_STOCK">Hết hàng</option>
+          </select>
+        </div>
+
+        <!-- Sort -->
+        <div class="lg:col-span-2">
+          <select name="sort" aria-label="Sắp xếp" [(ngModel)]="query.sort" (change)="apply()" class="kt-select bg-[#faf8f3] focus:bg-white font-semibold">
+            <option value="newest">Mới nhất</option>
+            <option value="priceAsc">Giá tăng dần</option>
+            <option value="priceDesc">Giá giảm dần</option>
+            <option value="stockDesc">Tồn kho nhiều nhất</option>
+          </select>
+        </div>
+
+        <!-- Apply / Clear -->
+        <div class="lg:col-span-2 flex items-center justify-end gap-2">
+          <button type="submit" [disabled]="form.invalid" class="kt-btn kt-btn-primary flex-1 sm:flex-initial">
+            Lọc
+          </button>
+          <button type="button" (click)="clearFilters()" class="kt-btn kt-btn-secondary">
+            Xóa lọc
+          </button>
+        </div>
       </div>
-    }
-    @if (isLoading()) {
-      <div class="product-grid" aria-label="Đang tải sản phẩm" role="status">
-        @for (i of [1, 2, 3, 4]; track i) {
-          <div class="skeleton">
-            <div></div>
-            <span></span><span></span>
-          </div>
+
+      @if (priceError()) {
+        <p role="alert" class="text-xs font-semibold text-[#b42336]">
+          Giá tối đa phải lớn hơn hoặc bằng giá tối thiểu.
+        </p>
+      }
+    </form>
+
+    <!-- Results Area -->
+    @if (loading()) {
+      @if (cards()) {
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5" role="status" aria-label="Đang tải sản phẩm">
+          @for (i of [1,2,3,4,5,6,7,8]; track i) {
+            <div class="kt-card p-4 space-y-3 bg-white">
+              <div class="aspect-[4/3] kt-skeleton"></div>
+              <div class="h-4 w-2/3 kt-skeleton"></div>
+              <div class="h-5 w-full kt-skeleton"></div>
+              <div class="h-9 w-full kt-skeleton"></div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="kt-card p-5 space-y-3 bg-white" role="status" aria-label="Đang tải bảng giá">
+          @for (i of [1,2,3,4,5,6]; track i) {
+            <div class="h-14 kt-skeleton"></div>
+          }
+        </div>
+      }
+    } @else if (failed()) {
+      <div role="alert" class="kt-card p-10 text-center space-y-3 bg-white">
+        <div class="w-12 h-12 rounded-full bg-[#fef1f2] text-[#b42336] flex items-center justify-center mx-auto">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h2 class="text-base font-extrabold text-[#0a3c26]">Không tải được bảng giá thị trường</h2>
+        <p class="text-xs text-[#5c7368]">Kiểm tra kết nối máy chủ API và thử tải lại.</p>
+        <button type="button" (click)="retry()" class="kt-btn kt-btn-primary">Thử lại</button>
+      </div>
+    } @else if (!products().length) {
+      <div class="kt-card p-12 text-center space-y-3 bg-white">
+        <div class="w-12 h-12 rounded-full bg-[#e7f3ec] text-[#0d5a37] flex items-center justify-center mx-auto">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+        <h2 class="text-base font-extrabold text-[#0a3c26]">Không tìm thấy nông sản phù hợp</h2>
+        <p class="text-xs text-[#5c7368]">Thử điều chỉnh khoảng giá, vùng trồng hoặc đặt lại bộ lọc để xem toàn bộ thị trường.</p>
+        <button type="button" (click)="clearFilters()" class="kt-btn kt-btn-secondary">Xóa toàn bộ bộ lọc</button>
+      </div>
+    } @else if (cards()) {
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 animate-fadeIn">
+        @for (p of products(); track p.id) {
+          <app-product-card [product]="p" />
         }
       </div>
-    } @else if (loadError()) {
-      <div class="empty-state" role="alert">
-        <h3>Chưa tải được sản phẩm</h3>
-        <p>Kiểm tra kết nối và thử lại nhé.</p>
-        <button (click)="retryLoad()">Thử lại</button>
-      </div>
-    } @else if (visibleProducts().length) {
-      <div class="product-grid">
-        @for (item of visibleProducts(); track item.id) {
-          <app-product-card [product]="item" [priority]="$index < 2" />
-        }
-      </div>
-      <nav aria-label="Phân trang sản phẩm" class="pagination">
-        <button
-          [disabled]="page() <= 1"
-          (click)="page.set(page() - 1); scrollToProducts()"
-          aria-label="Trang trước"
-        >
-          ←</button
-        ><span
-          >{{ page() }} <span class="page-divider">/ {{ pageCount() }}</span></span
-        ><button
-          [disabled]="page() >= pageCount()"
-          (click)="page.set(page() + 1); scrollToProducts()"
-          aria-label="Trang sau"
-        >
-          →
-        </button>
-      </nav>
     } @else {
-      <div class="empty-state">
-        <h3>Chưa tìm thấy sản phẩm phù hợp</h3>
-        <p>Thử tên khác hoặc bỏ bớt bộ lọc nhé.</p>
-        <button (click)="resetFilters()">Xem tất cả sản phẩm</button>
+      <div class="offers animate-fadeIn">
+        <div class="offer labels">
+          <span>Nông sản & Xuất xứ</span>
+          <span>Nhà cung cấp</span>
+          <span class="text-right-desktop">Giá sỉ</span>
+          <span class="text-right-desktop">Đặt tối thiểu</span>
+          <span class="text-right-desktop">Tồn khả dụng</span>
+          <span class="text-right-desktop">Đặt mua</span>
+        </div>
+
+        @for (p of products(); track p.id) {
+          <article class="offer">
+            <a [routerLink]="['/buyer/product', p.slug || p.id]" class="product group">
+              <img
+                [src]="p.featuredImage"
+                [alt]="p.name"
+                loading="lazy"
+                (error)="$any($event.target).src = '/img/home-pantry.png'"
+              />
+              <div class="min-w-0">
+                <span class="product-name group-hover:text-[#0d5a37] group-hover:underline">{{ p.name }}</span>
+                <div class="product-meta">
+                  <span>{{ p.category }}</span>
+                  @if (p.originProvince) {
+                    <span>·</span>
+                    <span>{{ p.originProvince }}</span>
+                  }
+                </div>
+              </div>
+            </a>
+
+            <div class="seller">
+              <span class="seller-avatar">{{ p.vendor?.avatarCode || 'NB' }}</span>
+              <span class="truncate">{{ p.vendor?.name || 'Nhà cung cấp Kaggri' }}</span>
+            </div>
+
+            <div class="price-cell">
+              <strong class="kt-num">{{ p.basePrice | price: '₫' }}</strong>
+              <small>/ {{ p.unit }}</small>
+            </div>
+
+            <div class="metric-cell">
+              <span class="mobile-label">Tối thiểu: </span>
+              <span class="font-mono font-semibold text-[#334a3f]">{{ p.minOrderQty | numberDot }} {{ p.unit }}</span>
+            </div>
+
+            <div class="metric-cell">
+              <span class="mobile-label">Tồn kho: </span>
+              <div class="inline-flex flex-col items-start lg:items-end gap-0.5">
+                <span class="font-mono font-bold text-[#14261d]">{{ p.availableQty | numberDot }} {{ p.unit }}</span>
+                <span class="text-[11px] font-semibold"
+                  [class.text-[#0d5a37]]="p.availableQty >= p.minOrderQty"
+                  [class.text-[#0e5a8a]]="p.availableQty < p.minOrderQty && p.preorderEnabled"
+                  [class.text-[#82968c]]="p.availableQty < p.minOrderQty && !p.preorderEnabled">
+                  {{ p.availableQty >= p.minOrderQty ? '● Sẵn hàng' : p.preorderEnabled ? '● Đặt trước' : '● Hết hàng' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="action-cell">
+              <button
+                type="button"
+                class="kt-btn kt-btn-sm w-full"
+                [class.kt-btn-primary]="p.availableQty >= p.minOrderQty"
+                [class.kt-btn-secondary]="p.availableQty < p.minOrderQty && p.preorderEnabled"
+                [class.kt-btn-ghost]="p.availableQty < p.minOrderQty && !p.preorderEnabled"
+                [disabled]="p.availableQty < p.minOrderQty && !p.preorderEnabled"
+                (click)="cart.addToCart(p, p.minOrderQty)"
+              >
+                {{ p.availableQty >= p.minOrderQty ? '+ Thêm giỏ' : p.preorderEnabled ? 'Đặt trước' : 'Hết hàng' }}
+              </button>
+            </div>
+          </article>
+        }
       </div>
+    }
+
+    <!-- Pagination -->
+    @if (pages() > 1 || page() > 1) {
+      <nav aria-label="Phân trang bảng giá" class="flex items-center justify-between kt-card px-5 py-3.5 bg-white text-xs">
+        <span class="text-[#5c7368]">
+          Trang <strong class="text-[#0a3c26] kt-num">{{ page() }}</strong> / <strong class="kt-num">{{ pages() }}</strong>
+        </span>
+        <div class="flex items-center gap-2">
+          <button type="button" [disabled]="page() <= 1" (click)="apply(page() - 1)" class="kt-btn kt-btn-secondary kt-btn-sm">
+            ← Trang trước
+          </button>
+          <button type="button" [disabled]="page() >= pages()" (click)="apply(page() + 1)" class="kt-btn kt-btn-secondary kt-btn-sm">
+            Trang tiếp →
+          </button>
+        </div>
+      </nav>
     }
   </section>
 </div>

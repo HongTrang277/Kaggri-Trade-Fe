@@ -1,84 +1,78 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-  @if (product(); as p) {
-    <!-- Breadcrumb (Fix BUY-13: Clickable links) -->
-    <nav
-      class="flex items-center gap-2 text-xs font-semibold text-stone-500"
-      aria-label="Breadcrumb"
-    >
-      <a routerLink="/" class="hover:text-emerald-800 transition-colors">Trang chủ</a>
-      <span>/</span>
-      <a routerLink="/buyer/catalog" class="hover:text-emerald-800 transition-colors"
-        >Sàn nông sản</a
-      >
-      <span>/</span>
-      <a
-        [routerLink]="['/buyer/catalog']"
-        [queryParams]="{ category: p.category }"
-        class="hover:text-emerald-800 transition-colors"
-      >
+<div class="kt-stage kt-stage--compact">
+  <div class="kt-backdrop" aria-hidden="true">
+    <img src="/img/login-bg-highland.jpg" alt="" class="kt-backdrop-img" />
+    <div class="kt-backdrop-overlay"></div>
+  </div>
+  <div class="kt-orb-gold" aria-hidden="true"></div>
+  <div class="kt-orb-emerald" aria-hidden="true"></div>
+
+  <div class="kt-container relative z-10 pt-7 pb-16 space-y-6">
+
+  @if (isLoading()) {
+    <!-- Loading Skeleton -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8" role="status" aria-label="Đang tải chi tiết sản phẩm">
+      <div class="lg:col-span-5 space-y-4">
+        <div class="aspect-[4/3] kt-skeleton rounded-[16px]"></div>
+        <div class="grid grid-cols-4 gap-2.5">
+          <div class="aspect-square kt-skeleton rounded-[10px]"></div>
+          <div class="aspect-square kt-skeleton rounded-[10px]"></div>
+          <div class="aspect-square kt-skeleton rounded-[10px]"></div>
+          <div class="aspect-square kt-skeleton rounded-[10px]"></div>
+        </div>
+      </div>
+      <div class="lg:col-span-7 space-y-4">
+        <div class="h-6 w-36 kt-skeleton"></div>
+        <div class="h-9 w-3/4 kt-skeleton"></div>
+        <div class="h-20 w-full kt-skeleton"></div>
+        <div class="h-44 w-full kt-skeleton rounded-[14px]"></div>
+        <div class="h-48 w-full kt-skeleton rounded-[14px]"></div>
+      </div>
+    </div>
+  } @else if (product(); as p) {
+    <!-- Hierarchical Taxonomy Breadcrumb -->
+    <nav class="flex flex-wrap items-center gap-2 text-xs font-medium text-white/75" aria-label="Breadcrumb">
+      <a routerLink="/" class="hover:text-white transition-colors">Trang chủ</a>
+      <span class="opacity-50">/</span>
+      <a routerLink="/buyer/catalog" class="hover:text-white transition-colors">Sàn Nông Sản</a>
+      <span class="opacity-50">/</span>
+      <a [routerLink]="['/buyer/catalog']" [queryParams]="{ category: p.categoryId }" class="hover:text-white transition-colors">
         {{ p.category }}
       </a>
-      <span>/</span>
-      <span class="text-emerald-950 font-bold truncate max-w-[200px]">{{ p.name }}</span>
+      @if (p.commodity) {
+        <span class="opacity-50">/</span>
+        <a [routerLink]="['/buyer/catalog']" [queryParams]="{ category: p.categoryId, commodity: p.commodity.id }" class="hover:text-white transition-colors">
+          {{ p.commodity.name }}
+        </a>
+      }
+      @if (p.commodityVariety) {
+        <span class="opacity-50">/</span>
+        <a [routerLink]="['/buyer/catalog']" [queryParams]="{ category: p.categoryId, commodity: p.commodity?.id, variety: p.commodityVariety.id }" class="hover:text-white transition-colors">
+          {{ p.commodityVariety.name }}
+        </a>
+      }
+      <span class="opacity-50">/</span>
+      <span class="text-white font-semibold truncate max-w-[260px]">{{ p.name }}</span>
     </nav>
-
-    <!-- Top Badge (Fix BUY-10: Dùng chuẩn tiếng Việt Người bán) -->
-    <div
-      class="flex items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 w-fit"
-    >
-      <svg
-        class="w-3.5 h-3.5 text-emerald-700"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-        />
-      </svg>
-      <span>Nông sản từ Người bán · Hồ sơ đã xác minh VietGAP</span>
-      <span>•</span>
-      <span>Mã sản phẩm: {{ p.sku }}</span>
-    </div>
 
     <!-- Main Product Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <!-- Left: Image Gallery (5 cols) -->
+
+      <!-- Left: Image Gallery & Supplier Info (5 cols) -->
       <div class="lg:col-span-5 space-y-4">
-        <!-- Main Image -->
-        <div
-          class="aspect-[4/3] bg-white rounded-3xl border border-[#dce9e0] overflow-hidden shadow-sm relative"
-        >
+        <div class="aspect-[4/3] bg-white rounded-2xl overflow-hidden shadow-[0_20px_50px_-22px_rgba(6,40,25,0.35)] relative">
           <img
+            (error)="$any($event.target).src = '/img/home-pantry.png'"
             [src]="selectedImage()"
             [alt]="p.name"
             class="w-full h-full object-cover transition-all duration-300"
           />
-          <span
-            class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-emerald-900/85 backdrop-blur-md text-white text-xs font-bold inline-flex items-center gap-1"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-              />
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-              />
-            </svg>
+          <span class="absolute top-3 left-3 px-3 py-1 rounded-[8px] bg-[#062819]/85 backdrop-blur-sm text-white text-xs font-bold inline-flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-[#deb04e]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
             <span>{{ p.origin }}</span>
           </span>
         </div>
 
-        <!-- Thumbnails Gallery -->
+        <!-- Thumbnails -->
         @if (p.images.length > 0) {
           <div class="grid grid-cols-4 gap-2.5">
             @for (img of p.images; track img.id) {
@@ -86,8 +80,8 @@
                 type="button"
                 (click)="selectGalleryImage(img)"
                 [class.ring-2]="selectedImage() === img.src"
-                [class.ring-emerald-600]="selectedImage() === img.src"
-                class="aspect-square rounded-xl overflow-hidden border border-[#bbd2c2] bg-white cursor-pointer hover:opacity-90 transition-all focus:outline-none"
+                [class.ring-[#0d5a37]]="selectedImage() === img.src"
+                class="aspect-square rounded-[10px] overflow-hidden border border-[#dce5de] bg-white cursor-pointer hover:opacity-90 transition-all"
                 [title]="img.label || ''"
               >
                 <img [src]="img.src" [alt]="img.alt || p.name" class="w-full h-full object-cover" />
@@ -96,329 +90,390 @@
           </div>
         }
 
-        <!-- Vendor Profile Card (Fix BUY-09: Correct Avatar Code) -->
-        <div class="bg-white rounded-2xl border border-[#dce9e0] p-4 space-y-3">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 block"
-            >Thông tin Người bán</span
-          >
-          <div class="flex items-center gap-3">
-            <!-- Dynamic Avatar by Vendor -->
-            <div
-              class="w-12 h-12 rounded-2xl bg-emerald-700 text-white flex items-center justify-center text-sm font-black shadow-md flex-shrink-0"
-            >
+        <!-- Supplier Card -->
+        <div class="kt-card p-5 bg-white space-y-3.5">
+          <span class="kt-kpi-label block">Nhà cung cấp niêm yết</span>
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-[12px] bg-[#0a3c26] text-[#f3efe6] flex items-center justify-center text-sm font-extrabold shrink-0">
               {{ p.vendor?.avatarCode || 'NB' }}
             </div>
             <div class="flex-1 min-w-0">
-              <h4 class="text-sm font-extrabold text-[#08492d] truncate">{{ p.vendor?.name }}</h4>
-              <p class="text-xs text-stone-500 flex items-center gap-1 mt-0.5">
-                <svg
-                  class="w-3.5 h-3.5 text-stone-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  />
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-                <span>{{ p.vendor?.location }}</span>
-              </p>
-              <span
-                class="inline-flex items-center gap-1.5 text-[11px] text-emerald-800 font-semibold mt-1"
-              >
-                <span class="inline-flex items-center gap-0.5 text-amber-600">
-                  <svg class="w-3.5 h-3.5 fill-amber-400 text-amber-500" viewBox="0 0 20 20">
-                    <path
-                      d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"
-                    />
-                  </svg>
-                  <span>{{ p.vendor?.rating }}</span>
-                </span>
-                <span>• {{ p.vendor?.ordersFulfilled | numberDot }} đơn hoàn tất</span>
-              </span>
+              <h2 class="text-sm font-extrabold text-[#0a3c26] truncate">{{ p.vendor?.name }}</h2>
+              @if (p.vendor?.location) {
+                <p class="text-xs text-[#5c7368] flex items-center gap-1 mt-0.5">
+                  <svg class="w-3.5 h-3.5 text-[#82968c]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                  <span>{{ p.vendor?.location }}</span>
+                </p>
+              }
             </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#edf2ee] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <a class="font-bold text-[#0d5a37] hover:underline" routerLink="/buyer/catalog" [queryParams]="{ q: p.name, sort: 'priceAsc' }">
+              So sánh giá giữa các nhà cung cấp →
+            </a>
+            @if (p.catalogItemCode) {
+              <a class="font-bold text-[#9f7019] hover:underline" routerLink="/buyer/market/demand" [queryParams]="{ item: p.catalogItemCode }">
+                Dự báo nhu cầu 4 tuần →
+              </a>
+            }
+            @if (p.vendorId) {
+              <a class="text-[#5c7368] hover:text-[#0a3c26] font-semibold" routerLink="/buyer/catalog" [queryParams]="{ vendor: p.vendorId }">
+                Xem gian hàng
+              </a>
+            }
           </div>
         </div>
       </div>
 
-      <!-- Right: Pricing, Specs & Order Config (7 cols) -->
-      <div class="lg:col-span-7 space-y-6">
-        <!-- Title & Category -->
-        <div>
-          <div class="flex items-center gap-2 mb-2">
-            <span
-              class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold"
-            >
-              {{ p.category }}
-            </span>
-            <span class="text-xs text-stone-500 font-medium">Hạn sử dụng: {{ p.shelfLife }}</span>
+      <!-- Right: Pricing, Order Calculator & Specs (7 cols) -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Title & Metadata (Frosted Glass Hero Card) -->
+        <div class="kt-glass p-6 space-y-3">
+          <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+            <span class="text-[#0d5a37]">{{ p.category }}</span>
+            <span class="text-[#c2d2c7]">·</span>
+            @if (p.availableQty >= p.minOrderQty) {
+              <span class="inline-flex items-center gap-1.5 text-[#0f6b40]">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Sẵn hàng tại kho
+              </span>
+            } @else if (p.preorderEnabled) {
+              <span class="inline-flex items-center gap-1.5 text-sky-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                Nhận đặt trước · {{ p.preorderLeadDays || 3 }} ngày
+              </span>
+            } @else {
+              <span class="inline-flex items-center gap-1.5 text-rose-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                Tạm hết hàng
+              </span>
+            }
           </div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
+          <h1 class="text-2xl sm:text-3xl font-bold text-[#083b24] tracking-tight leading-tight">
             {{ p.name }}
           </h1>
-          <p class="text-sm text-stone-600 mt-2 leading-relaxed">
-            {{ p.description }}
-          </p>
+          @if (p.description) {
+            <p class="text-sm text-[#496055] leading-relaxed">
+              {{ p.description }}
+            </p>
+          }
         </div>
 
-        <!-- Tier Price Matrix Box -->
-        <div class="bg-white rounded-2xl border border-[#dce9e0] p-5 space-y-4 shadow-xs">
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-emerald-950"
-                >Giá và số lượng</span
-              >
-              <p class="text-xs text-stone-500">
-                Đơn giá theo đơn vị bán. Kiểm tra giá cuối cùng ở bước xem lại.
-              </p>
+        @if (p.publicPaymentPolicy; as policy) {
+          <section class="kt-card p-4 bg-[#faf8f3] border-[#dce5de] space-y-2.5 text-xs leading-relaxed" aria-live="polite">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-extrabold text-[#0a3c26] uppercase tracking-wider text-[11px]">Thanh toán tại {{ p.vendor?.name }}</h2>
+              @if (account(); as acc) {
+                @if (acc.status === 'PENDING_ACCEPTANCE' || acc.status === 'NOT_APPLIED' || acc.status === 'EXPIRED') {
+                  <a routerLink="/buyer/credit/apply" [queryParams]="{ vendorId: p.vendorId, vendorName: p.vendor?.name }" class="font-bold text-[#0d5a37] hover:underline">
+                    {{ acc.allowedActions.includes('ACCEPT_POLICY') ? 'Xem và chấp nhận điều khoản' : acc.allowedActions.includes('APPLY_CREDIT') ? 'Đăng ký hạn mức' : 'Xem hồ sơ' }} →
+                  </a>
+                } @else {
+                  <a routerLink="/buyer/debts" class="font-bold text-[#0d5a37] hover:underline">Xem công nợ →</a>
+                }
+              }
             </div>
-            <span
-              class="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200"
-            >
-              Đơn vị: {{ p.unit }}
-            </span>
+            <div class="flex flex-wrap gap-2">
+              <span class="kt-badge kt-badge-neutral">Trả toàn bộ khi đặt</span>
+              @if (paymentTerms(); as terms) {
+                @if (terms.deposit) {
+                  <span class="kt-badge kt-badge-gold">Cọc từ {{ terms.depositBps / 100 }}% · trả phần còn lại khi nhận</span>
+                }
+                @if (terms.partial) {
+                  <span class="kt-badge kt-badge-info">Trả trước từ {{ terms.partialBps / 100 }}% · mua chịu {{ terms.partialDays }} ngày</span>
+                }
+                @if (terms.full) {
+                  <span class="kt-badge kt-badge-success">Mua chịu toàn bộ · {{ terms.fullDays }} ngày</span>
+                }
+              }
+            </div>
+            @if (auth.currentRole() !== 'buyer') {
+              <p>Đăng nhập bằng tài khoản người mua để xem điều kiện đặt cọc và mua chịu tại nhà cung cấp này.</p>
+              @if (!auth.isAuthenticated()) {
+                <a routerLink="/auth/login" [queryParams]="{ returnUrl: '/buyer/product/' + (p.slug || p.id) }" class="font-bold text-[#0d5a37]">Đăng nhập →</a>
+              }
+            } @else if (credit.isLoading()) {
+              <p>Đang kiểm tra hạn mức của bạn…</p>
+            } @else if (credit.error()) {
+              <p>Chưa kiểm tra được hạn mức. <button type="button" (click)="credit.reload()" class="font-bold underline">Thử lại</button></p>
+            } @else if (creditNotice()) {
+              <p>{{ creditNotice() }} Đặt cọc và mua chịu đều cần hạn mức khả dụng tại đây.</p>
+            } @else if (paymentTerms(); as terms) {
+              <p>Hạn mức khả dụng <strong>{{ account()?.availableCreditVnd | price }}</strong>.
+                @if (terms.shortfall && policy.supportedModes.includes('FULL_CREDIT') && account()?.policy?.fullCreditAllowed) {
+                  Còn thiếu {{ terms.shortfall | price }} để mua chịu toàn bộ tiền hàng.
+                }
+                @if (!terms.deposit && !terms.partial && !terms.full) {
+                  Chưa có phương thức trả sau phù hợp với hạn mức và điều khoản của bạn.
+                }
+              </p>
+              <p class="text-[#5c7368]">Tạm tính cho sản phẩm này. Khi thanh toán, hệ thống xét chung các mặt hàng cùng nhà cung cấp. Phí giao hàng trả trước.</p>
+            }
+          </section>
+        }
+
+        <!-- Wholesale Price Matrix -->
+        <div class="kt-card p-5 bg-white space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="kt-kpi-label block">Bảng giá sỉ theo số lượng</span>
+              <p class="text-xs text-[#5c7368] mt-0.5">Đơn giá áp dụng tự động theo khối lượng đặt mua.</p>
+            </div>
+            <span class="kt-badge kt-badge-neutral">ĐVT: {{ p.unit }}</span>
           </div>
 
-          <!-- Price Tiers Grid (Fix BUY-12: Formatted numbers with dots) -->
-          <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
             @for (tier of p.priceTiers; track tier.minQty) {
               <div
-                [class.ring-2]="currentUnitPrice() === tier.unitPrice"
-                [class.ring-[#0d623b]]="currentUnitPrice() === tier.unitPrice"
-                [class.bg-emerald-50/70]="currentUnitPrice() === tier.unitPrice"
-                [class.bg-[#fbfaf6]]="currentUnitPrice() !== tier.unitPrice"
-                class="p-3 rounded-xl border border-[#bbd2c2] transition-all relative"
+                class="p-3.5 rounded-[12px] border transition-all relative"
+                [class.border-[#0d5a37]]="currentUnitPrice() === tier.unitPrice"
+                [class.bg-[#f2f8f4]]="currentUnitPrice() === tier.unitPrice"
+                [class.ring-1]="currentUnitPrice() === tier.unitPrice"
+                [class.ring-[#0d5a37]]="currentUnitPrice() === tier.unitPrice"
+                [class.border-[#dce5de]]="currentUnitPrice() !== tier.unitPrice"
+                [class.bg-[#faf8f3]]="currentUnitPrice() !== tier.unitPrice"
               >
                 @if (currentUnitPrice() === tier.unitPrice) {
-                  <span
-                    class="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#0d623b] text-white text-[9px] font-bold uppercase tracking-wider"
-                  >
+                  <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#0a3c26] text-white text-[9.5px] font-bold uppercase tracking-wider">
                     Đang áp dụng
                   </span>
                 }
-                <span class="text-xs text-stone-500 font-medium block">
+                <span class="text-xs text-[#5c7368] font-medium block">
                   @if (tier.maxQty) {
-                    {{ tier.minQty | numberDot }} - {{ tier.maxQty | numberDot }} {{ p.unit }}
+                    {{ tier.minQty | numberDot }} – {{ tier.maxQty | numberDot }} {{ p.unit }}
                   } @else {
                     ≥ {{ tier.minQty | numberDot }} {{ p.unit }}
                   }
                 </span>
-                <strong class="text-sm sm:text-base font-extrabold text-[#0d623b] mt-1 block">
+                <strong class="text-base font-extrabold text-[#0d5a37] font-mono mt-1 block">
                   {{ tier.unitPrice | price }}
                 </strong>
-                <span class="text-[10px] text-stone-400">/{{ p.unit }}</span>
+                <span class="text-[10.5px] text-[#82968c]">/{{ p.unit }}</span>
               </div>
             }
           </div>
         </div>
 
-        <!-- Stock & Order Quantity Selector -->
-        <div class="bg-white rounded-2xl border border-[#dce9e0] p-5 space-y-4">
-          <div class="flex items-center justify-between text-xs pb-3 border-b border-[#edf1ea]">
+        <!-- Order Quantity & Checkout Actions -->
+        <div class="kt-card p-5 bg-white space-y-4">
+          <div class="grid grid-cols-2 gap-4 pb-3.5 border-b border-[#edf2ee] text-xs">
             <div>
-              <span class="text-stone-500 block">Tồn kho khả dụng hôm nay:</span>
-              <strong class="text-sm font-extrabold text-[#08492d]">
+              <span class="text-[#5c7368] block">
+                {{ p.availableQty >= p.minOrderQty ? 'Tồn kho khả dụng' : p.preorderEnabled ? 'Đặt trước (' + (p.preorderLeadDays || 3) + ' ngày)' : 'Tình trạng kho' }}
+              </span>
+              <strong class="text-base font-extrabold text-[#0a3c26] font-mono mt-0.5 block">
                 {{ p.availableQty | numberDot: p.unit }}
               </strong>
             </div>
             <div>
-              <span class="text-stone-500 block">Số lượng đặt tối thiểu (MOQ):</span>
-              <strong class="text-sm font-bold text-stone-800">
+              <span class="text-[#5c7368] block">Đặt tối thiểu (MOQ)</span>
+              <strong class="text-base font-extrabold text-[#14261d] font-mono mt-0.5 block">
                 {{ p.minOrderQty | numberDot: p.unit }}
               </strong>
             </div>
           </div>
 
-          <!-- Quantity Stepper & Validation (Fix BUY-14) -->
-          <div class="space-y-2">
+          <!-- Quantity Input & Dynamic Quick Pills -->
+          <div class="space-y-2.5">
             <div class="flex items-center justify-between">
-              <label
-                for="orderQtyInput"
-                class="text-xs font-bold text-emerald-950 uppercase tracking-wider"
-              >
-                Chọn số lượng cần mua:
-              </label>
-              <span class="text-xs text-stone-500">Đơn vị: {{ p.unit }}</span>
+              <label for="orderQtyInput" class="kt-label !mb-0">Số lượng đặt mua ({{ p.unit }})</label>
             </div>
 
-            <div class="flex items-center gap-3">
-              <div
-                class="flex items-center border border-[#bbd2c2] rounded-xl overflow-hidden bg-[#fbfaf6]"
-              >
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="inline-flex items-center border border-[#c2d2c7] rounded-[10px] overflow-hidden bg-[#faf8f3]">
                 <button
                   type="button"
-                  (click)="decreaseQty(1)"
-                  class="w-10 h-10 flex items-center justify-center text-stone-600 hover:bg-emerald-100 font-extrabold text-base transition-colors cursor-pointer"
-                >
-                  -
-                </button>
+                  (click)="decreaseQty(p.minOrderQty >= 50 ? 50 : 10)"
+                  class="w-10 h-10 flex items-center justify-center text-[#334a3f] hover:bg-[#e7f3ec] font-extrabold text-base transition-colors cursor-pointer"
+                  aria-label="Giảm số lượng"
+                >−</button>
                 <input
                   id="orderQtyInput"
                   type="number"
                   [ngModel]="orderQty()"
                   (ngModelChange)="onQtyChange($event)"
                   [min]="p.minOrderQty"
-                  [max]="p.availableQty"
-                  class="w-24 text-center font-extrabold text-sm text-[#08492d] bg-white border-x border-[#bbd2c2] py-2 focus:outline-none"
+                  [max]="p.preorderEnabled ? null : p.availableQty"
+                  class="w-24 text-center font-extrabold text-sm text-[#0a3c26] font-mono bg-white border-x border-[#c2d2c7] py-2 focus:outline-none"
                 />
                 <button
                   type="button"
-                  (click)="increaseQty(1)"
-                  class="w-10 h-10 flex items-center justify-center text-stone-600 hover:bg-emerald-100 font-extrabold text-base transition-colors cursor-pointer"
-                >
-                  +
-                </button>
+                  (click)="increaseQty(p.minOrderQty >= 50 ? 50 : 10)"
+                  class="w-10 h-10 flex items-center justify-center text-[#334a3f] hover:bg-[#e7f3ec] font-extrabold text-base transition-colors cursor-pointer"
+                  aria-label="Tăng số lượng"
+                >+</button>
               </div>
 
-              <!-- Quick Step Pills -->
-              <div class="flex items-center gap-1.5 text-xs">
-                <button
-                  type="button"
-                  (click)="onQtyChange(p.minOrderQty)"
-                  class="px-2.5 py-1.5 rounded-lg border border-[#bbd2c2] bg-white hover:bg-emerald-50 text-stone-700 font-semibold cursor-pointer"
-                >
-                  {{ p.minOrderQty }} {{ p.unit }}
+              <!-- Dynamic unit-aware quick quantities -->
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <button type="button" (click)="onQtyChange(p.minOrderQty)" class="kt-btn kt-btn-secondary kt-btn-sm font-mono">
+                  {{ p.minOrderQty | numberDot }} {{ p.unit }}
                 </button>
-                <button
-                  type="button"
-                  (click)="onQtyChange(p.minOrderQty * 2)"
-                  class="px-2.5 py-1.5 rounded-lg border border-[#bbd2c2] bg-white hover:bg-emerald-50 text-stone-700 font-semibold cursor-pointer"
-                >
-                  {{ p.minOrderQty * 2 }} {{ p.unit }}
+                <button type="button" (click)="onQtyChange(p.minOrderQty * 2)" class="kt-btn kt-btn-secondary kt-btn-sm font-mono">
+                  {{ p.minOrderQty * 2 | numberDot }} {{ p.unit }}
                 </button>
-                <button
-                  type="button"
-                  (click)="onQtyChange(p.minOrderQty * 5)"
-                  class="px-2.5 py-1.5 rounded-lg border border-[#bbd2c2] bg-white hover:bg-emerald-50 text-stone-700 font-semibold cursor-pointer"
-                >
-                  {{ p.minOrderQty * 5 }} {{ p.unit }}
+                <button type="button" (click)="onQtyChange(p.minOrderQty * 5)" class="kt-btn kt-btn-secondary kt-btn-sm font-mono">
+                  {{ p.minOrderQty * 5 | numberDot }} {{ p.unit }}
                 </button>
               </div>
             </div>
 
-            <!-- Fix BUY-14: Clear Warning Alert Banner -->
             @if (quantityWarning()) {
-              <div
-                class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 animate-fadeIn"
-              >
-                <svg
-                  class="w-4 h-4 text-amber-600 flex-shrink-0"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                  />
-                </svg>
+              <div class="kt-alert kt-alert-warning animate-fadeIn">
+                <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
                 <span>{{ quantityWarning() }}</span>
               </div>
             }
           </div>
 
-          <!-- Total Calculation Preview (Fix BUY-12) -->
-          <div
-            class="p-4 rounded-xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between"
-          >
+          <!-- Order Note -->
+          <div>
+            <label for="orderNote" class="kt-label">Ghi chú đóng gói / giao nhận (tùy chọn)</label>
+            <input
+              id="orderNote"
+              type="text"
+              [(ngModel)]="orderNote"
+              placeholder="VD: Đóng thùng xốp lạnh, giao trước 06:00 sáng..."
+              class="kt-input"
+            />
+          </div>
+
+          <!-- Estimated Merchandise Subtotal -->
+          <div class="p-4 rounded-[12px] bg-[#f2f8f4] border border-[#b8dfca] flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-xs text-stone-500 block"
-                >Ước tính tiền hàng (chưa gồm phí ship):</span
-              >
-              <span class="text-xs text-emerald-800 font-medium">
+              <span class="text-xs text-[#496055] block">Ước tính tiền hàng (chưa gồm phí vận chuyển)</span>
+              <span class="text-xs text-[#0d5a37] font-semibold font-mono">
                 {{ orderQty() | numberDot }} {{ p.unit }} × {{ currentUnitPrice() | price }}
               </span>
             </div>
-            <strong class="text-xl font-extrabold text-[#0d623b]">
+            <strong class="text-xl font-extrabold text-[#0a3c26] font-mono kt-num">
               {{ totalEstimatedAmount() | price }}
             </strong>
           </div>
 
-          <!-- Action Buttons (Fix BUY-01: Add to cart vs Buy now) -->
-          <div class="grid grid-cols-2 gap-3 pt-2">
-            <!-- Add to Cart (Stays on page, updates header count) -->
+          <!-- CTA Buttons -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <button
               type="button"
               (click)="addToCart()"
-              [disabled]="purchase.busy()"
-              class="py-3.5 px-4 rounded-xl border-2 border-[#0d623b] text-[#0d623b] hover:bg-emerald-50 font-bold text-sm text-center transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              [disabled]="p.availableQty < p.minOrderQty && !p.preorderEnabled"
+              class="kt-btn kt-btn-secondary kt-btn-lg"
             >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-                />
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
-              <span>Thêm vào giỏ</span>
+              <span>Thêm vào giỏ hàng</span>
             </button>
 
-            <!-- Buy Now (Direct to Checkout) -->
             <button
               type="button"
               (click)="buyNow()"
-              [disabled]="purchase.busy()"
-              class="py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#0d623b] to-[#08492d] hover:from-[#0b5432] hover:to-[#063823] text-white font-bold text-sm text-center transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md hover:shadow-lg"
+              [disabled]="p.availableQty < p.minOrderQty && !p.preorderEnabled"
+              class="kt-btn kt-btn-primary kt-btn-lg"
             >
-              <span>Mua ngay</span>
+              <span>{{ p.availableQty >= orderQty() ? 'Mua ngay' : p.preorderEnabled ? 'Đặt trước ngay' : 'Hết hàng' }}</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M14 5l7 7m0 0l-7 7m7-7H3"
-                />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
             </button>
           </div>
         </div>
 
-        <!-- Quality Specs Table -->
-        <div class="bg-white rounded-2xl border border-[#dce9e0] p-5 space-y-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-950">
-            Quy cách & Tiêu chuẩn chất lượng
-          </h3>
-          <div class="divide-y divide-[#edf1ea] text-xs">
+        <!-- Quality & Packaging Specs -->
+        <div class="kt-glass p-5 space-y-3">
+          <h3 class="kt-kpi-label">Quy cách &amp; Thông số sản phẩm</h3>
+          <div class="divide-y divide-[#0a3c26]/[0.06] text-xs">
             @for (spec of p.qualitySpecs; track spec.key) {
-              <div class="py-2.5 flex items-center justify-between">
-                <span class="text-stone-500 font-medium">{{ spec.key }}</span>
-                <strong class="text-stone-800 text-right">{{ spec.value }}</strong>
+              <div class="py-2.5 flex items-center justify-between gap-4">
+                <span class="text-[#5c7368] font-medium">{{ spec.key }}</span>
+                <strong class="text-[#14261d] text-right font-semibold">{{ spec.value }}</strong>
               </div>
             }
           </div>
         </div>
+
       </div>
     </div>
+
+    <!-- Equivalent Vendor Comparison Table (Same Commodity) -->
+    @if (peerOffers().length > 1) {
+      <section class="kt-glass p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-[#083b24]">So sánh nhà cung cấp cùng mặt hàng {{ p.commodity?.name }}</h2>
+            <p class="text-xs text-[#5c7368]">Đối chiếu trực tiếp giá sỉ, phẩm cấp, MOQ, tồn kho và xuất xứ giữa các nhà cung cấp đang niêm yết.</p>
+          </div>
+          <a [routerLink]="['/buyer/catalog']" [queryParams]="{ category: p.categoryId, commodity: p.commodity?.id, sort: 'priceAsc' }" class="text-xs font-semibold text-[#0d5a37] hover:underline">
+            Xem trên bảng giá →
+          </a>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="kt-table">
+            <thead>
+              <tr>
+                <th>Nhà cung cấp</th>
+                <th>Tên niêm yết / Giống</th>
+                <th>Phẩm cấp</th>
+                <th>Xuất xứ</th>
+                <th class="text-right">MOQ</th>
+                <th class="text-right">Tồn khả dụng</th>
+                <th class="text-right">Đơn giá sỉ</th>
+                <th class="text-right"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (offer of peerOffers(); track offer.id) {
+                <tr [class.bg-[#eef6f1]]="offer.id === p.id">
+                  <td class="font-bold text-[#083b24]">
+                    {{ offer.vendor?.name }}
+                    @if (offer.id === p.id) {
+                      <span class="ml-1.5 text-[11px] font-semibold text-[#0d5a37]">(Đang xem)</span>
+                    }
+                  </td>
+                  <td>
+                    <div class="font-semibold text-[#14261d]">{{ offer.name }}</div>
+                    @if (offer.commodityVariety?.name || offer.variety) {
+                      <div class="text-[11px] text-[#5c7368]">{{ offer.commodityVariety?.name || offer.variety }}</div>
+                    }
+                  </td>
+                  <td class="text-xs">{{ offer.productGrade?.name || offer.grade || 'Chưa phân loại' }}</td>
+                  <td class="text-xs">{{ offer.originProvince || offer.origin }}</td>
+                  <td class="text-right kt-num">{{ offer.minOrderQty | numberDot }} {{ offer.unit }}</td>
+                  <td class="text-right kt-num font-semibold" [class.text-[#0f6b40]]="offer.availableQty > 0" [class.text-rose-700]="offer.availableQty <= 0">
+                    {{ offer.availableQty | numberDot }} {{ offer.unit }}
+                  </td>
+                  <td class="text-right kt-num font-bold text-[#083b24] whitespace-nowrap">
+                    {{ offer.basePrice | price }}/{{ offer.unit }}
+                  </td>
+                  <td class="text-right whitespace-nowrap">
+                    @if (offer.id !== p.id) {
+                      <a [routerLink]="['/buyer/product', offer.slug || offer.id]" class="text-xs font-semibold text-[#0d5a37] hover:underline">
+                        Xem báo giá →
+                      </a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
   } @else {
-    <div class="py-20 text-center space-y-3">
-      <div
-        class="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 text-[#0d623b] flex items-center justify-center"
-      >
-        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-          />
-        </svg>
+    <div class="kt-card py-16 px-6 text-center space-y-3 bg-white max-w-lg mx-auto">
+      <div class="w-14 h-14 mx-auto rounded-[14px] bg-[#e7f3ec] text-[#0d5a37] flex items-center justify-center">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
       </div>
-      <h3 class="text-lg font-bold text-[#08492d]">Không tìm thấy thông tin sản phẩm</h3>
-      <a routerLink="/buyer/catalog" class="text-xs font-bold text-[#0d623b] underline">
-        Quay lại Sàn nông sản
+      <h2 class="text-lg font-extrabold text-[#0a3c26]">Không tìm thấy thông tin sản phẩm</h2>
+      <p class="text-xs text-[#5c7368]">Sản phẩm có thể đã thay đổi trạng thái hiển thị hoặc đường dẫn không tồn tại.</p>
+      <a routerLink="/buyer/catalog" class="kt-btn kt-btn-primary mt-2">
+        Quay lại Sàn Nông Sản
       </a>
     </div>
   }
+
+  </div>
 </div>

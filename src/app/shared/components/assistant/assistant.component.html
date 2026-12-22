@@ -1,0 +1,62 @@
+@if (visible()) {
+  @if (!open()) {
+    <button class="launcher" (click)="toggle()" aria-label="Mở Kaggri Assistant"><span>✦</span> <span>Trợ lý AI</span></button>
+  } @else {
+    <section class="panel" [class.expanded]="expanded()" aria-label="Kaggri Assistant">
+      <header><div class="logo">✦</div><div class="heading"><strong>Kaggri Assistant</strong><small>Gemini 3.1 Flash-Lite · {{ role()==='buyer'?'Trợ lý thu mua':role()==='vendor'?'Trợ lý kinh doanh':'Trợ lý quản trị' }}</small></div><button (click)="showHistory.set(!showHistory())" aria-label="Lịch sử" title="Lịch sử">☰</button><button (click)="expanded.set(!expanded())" aria-label="Mở rộng">⤢</button><button (click)="toggle()" aria-label="Đóng">×</button></header>
+      @if(showHistory()){
+        <div class="history"><button (click)="newChat()">＋ Hội thoại mới</button>@for(c of conversations();track c.id){<div><button (click)="select(c.id)">{{c.title}}</button><button (click)="remove(c.id)" aria-label="Xóa hội thoại">×</button></div>}</div>
+      }
+      <div class="body">
+        @if(!messages().length){<div class="welcome"><span>✦</span><h2>Hôm nay bạn cần gì?</h2><p>Hỏi về nông sản, giao dịch và phân tích thị trường.</p></div><div class="suggestions">@for(q of suggestions();track q){<button [disabled]="busy()||!available()" (click)="send(q)">{{q}} <span>↗</span></button>}</div>}
+        @for(m of messages();track m.id){
+          <article class="message" [class.user]="m.role==='USER'"><small>{{m.role==='USER'?'Bạn':'Kaggri Assistant'}}</small><p>{{m.content}}</p>
+          @if(m.status==='FAILED'){<small>Gửi thất bại</small>}
+          @for(c of m.structuredContent??[];track $index){
+            <div class="card"><h3>{{c.title}}</h3>
+              @if(c.type==='PRODUCTS'){@for(r of c.rows;track $index){<div class="offer">@if(image(r['image'])){<img [src]="image(r['image'])" alt="">}<div><strong>{{r['name']}}</strong><small>{{r['vendor']}} · {{r['grade']}}</small><b>{{display('unitPriceVnd',r['unitPriceVnd'])}}/{{r['unit']}}</b><small>MOQ {{r['moq']}} · Tồn {{r['available']}}</small>@if(r['estimatedGoodsVnd']){<small>{{display('estimatedGoodsVnd',r['estimatedGoodsVnd'])}} tiền hàng</small>}@if(role()==='buyer'&&r['slug']){<a [routerLink]="['/buyer/product',r['slug']]">Xem sản phẩm →</a>}</div></div>}}
+              @else if(c.type==='KNOWLEDGE'){@for(r of c.rows;track $index){<p><b>{{r['title']}}</b><br>{{r['content']}}</p>}}
+              @else if(c.source==='my_orders'||c.source==='debt_list'){
+                @for(r of c.rows;track $index){
+                  <section class="record">
+                    <div class="record-head">
+                      <strong>{{r['customer'] || r['vendor'] || 'Đơn hàng'}}</strong>
+                      <span>{{display(c.source==='my_orders'?'totalVnd':'outstandingAmountVnd',r[c.source==='my_orders'?'totalVnd':'outstandingAmountVnd'])}}</span>
+                    </div>
+                    <small>Mã đơn {{r['orderNumber']}} @if(r['customer']&&r['vendor']){ · {{r['vendor']}} }</small>
+                    @if(r['products']){<p>{{r['products']}}</p>}
+                    @if(c.source==='my_orders'){
+                      <div class="record-meta"><b>{{display('status',r['status'])}}</b><span>{{display('createdAt',r['createdAt'])}}</span></div>
+                      @if(r['paymentStatus']){<small>Thanh toán · {{display('paymentStatus',r['paymentStatus'])}}</small>}
+                    } @else {
+                      <div class="record-meta"><b>{{display('dueStatus',r['dueStatus'])}}</b><span>Hạn {{display('dueAt',r['dueAt'])}}</span></div>
+                    }
+                  </section>
+                }
+              }
+              @else if(c.source==='debt_summary'||c.source==='overview'){
+                <dl class="summary-grid">
+                  @for(r of c.rows;track $index){
+                    @for(k of columns(c);track k){<div><dt>{{label(k)}}</dt><dd>{{display(k,r[k])}}</dd></div>}
+                  }
+                </dl>
+              }
+              @else {
+                @if(c.type==='FORECAST'){@for(r of c.rows;track $index){@if(r['P50']!==null&&r['P50']!==undefined){<div class="bar-row"><small>{{r['week']}}</small><div><span [style.width.%]="percent(c,r)"></span></div><b>{{display('P50',r['P50'])}}</b></div>}}}
+                @if(c.rows.length){<div class="scroll"><table><thead><tr>@for(k of columns(c);track k){<th>{{label(k)}}</th>}</tr></thead><tbody>@for(r of c.rows;track $index){<tr>@for(k of columns(c);track k){<td>{{display(k,r[k])}}</td>}</tr>}</tbody></table></div>}
+              }
+              @if(!c.rows.length){<p>Chưa có dữ liệu phù hợp.</p>}
+              @if(c.note){<p class="note">{{c.type==='FORECAST'?forecastSourceText(c.note):c.note}}</p>}
+              <footer> {{c.type==='FORECAST'?'Dự báo AI-01':c.type==='KNOWLEDGE'?'Hướng dẫn Kaggri':'Dữ liệu Kaggri Trade'}} · {{c.retrievedAt|date:'dd/MM HH:mm'}} @if(canNavigate(c.route)){<a [routerLink]="c.route">Xem chi tiết →</a>}</footer>
+            </div>
+          }
+          </article>
+        }
+        @if(busy()){<div class="loading">✦ Đang truy xuất dữ liệu…</div>}
+        @if(error()){<div class="error" role="alert">{{error()}} <button (click)="retry()" [disabled]="busy()">Thử lại</button></div>}
+      </div>
+      <div class="composer">@if(contextEnabled()&&context().page){<div class="context">Ngữ cảnh trang hiện tại <button (click)="contextEnabled.set(false)">×</button></div>}
+      <form (ngSubmit)="send()"><textarea name="message" [(ngModel)]="draft" rows="2" maxlength="2000" placeholder="Nhập câu hỏi…" [disabled]="busy()||!available()"></textarea><button type="submit" [disabled]="busy()||!available()||!draft.trim()" aria-label="Gửi">➤</button></form><small>Gemini API · Chỉ gửi thông tin cần thiết. Kiểm tra số liệu trước khi giao dịch.</small></div>
+    </section>
+  }
+}

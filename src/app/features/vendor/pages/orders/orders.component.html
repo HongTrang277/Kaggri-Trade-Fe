@@ -1,31 +1,35 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+@if (vendorData.ordersError()) {
+  <div role="alert" class="max-w-7xl mx-auto mb-4 kt-alert kt-alert-danger items-center justify-between">
+    <span>Không tải được danh sách đơn hàng từ máy chủ.</span>
+    <button type="button" (click)="vendorData.fetchOrdersFromBackend()" class="kt-btn kt-btn-secondary kt-btn-sm">Thử lại</button>
+  </div>
+} @else if (vendorData.ordersLoading()) {
+  <div role="status" class="max-w-7xl mx-auto mb-4 kt-card bg-white p-6 space-y-3">
+    <div class="h-6 w-48 kt-skeleton"></div>
+    <div class="h-12 kt-skeleton"></div>
+    <div class="h-12 kt-skeleton"></div>
+  </div>
+}
+<div class="max-w-7xl mx-auto space-y-6">
 
   <!-- ============================================================== -->
   <!-- VIEW 1: ORDERS LIST TABLE (Giao diện chuẩn Master-Detail)       -->
   <!-- ============================================================== -->
   @if (!selectedOrder()) {
     <div class="space-y-6 animate-fadeIn">
-      
+
       <!-- Top Page Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="kt-page-header">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-[#0d623b] block mb-1">
-            BÁN HÀNG
-          </span>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d] tracking-tight">
-            Đơn của trang trại
-          </h1>
-          <p class="text-xs text-stone-500 mt-1">
-            Mỗi đơn ở đây chỉ gồm phần hàng thuộc trang trại của bạn.
+          <span class="kt-eyebrow">Vận hành bán hàng</span>
+          <h1 class="kt-page-title mt-1.5">Đơn hàng của trang trại</h1>
+          <p class="kt-page-subtitle">
+            Mỗi đơn con chỉ bao gồm phần nông sản thuộc nhà cung cấp của bạn. Cập nhật tiến độ chuẩn bị và mã vận đơn trực tiếp.
           </p>
         </div>
 
         @if (pendingCount() > 0) {
-          <button
-            type="button"
-            (click)="quickFilterPending()"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold transition-all shadow-xs w-fit cursor-pointer flex-shrink-0"
-          >
+          <button type="button" (click)="quickFilterPending()" class="kt-btn kt-btn-gold">
             <span>Xử lý đơn chờ xác nhận ({{ pendingCount() }})</span>
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
@@ -34,8 +38,8 @@
         }
       </div>
 
-      <!-- Main White Card Container -->
-      <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-6">
+      <!-- Main Card Container -->
+      <div class="kt-card bg-white p-5 sm:p-6 space-y-5">
         
         <!-- Toolbar: Search on left, Filter Tabs on right -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -49,7 +53,7 @@
               type="text"
               [ngModel]="searchQuery()"
               (ngModelChange)="searchQuery.set($event)"
-              placeholder="Tìm mã đơn hoặc Buyer..."
+              placeholder="Tìm theo mã đơn hoặc người mua"
               class="w-full pl-9 pr-4 py-2 bg-[#fbfaf6] border border-[#dce9e0] rounded-xl text-xs text-stone-800 placeholder-stone-400 focus:bg-white focus:border-emerald-600 focus:outline-none transition"
             />
           </div>
@@ -152,7 +156,7 @@
             <thead>
               <tr class="border-b border-stone-200/80 text-[11px] font-bold uppercase tracking-wider text-stone-400">
                 <th class="py-3 px-4">Đơn</th>
-                <th class="py-3 px-4">Buyer</th>
+                <th class="py-3 px-4">Người mua</th>
                 <th class="py-3 px-4">Sản phẩm</th>
                 <th class="py-3 px-4">Ngày giao</th>
                 <th class="py-3 px-4 text-right sm:text-left">Giá trị</th>
@@ -169,7 +173,7 @@
                 >
                   <!-- Code Column -->
                   <td class="py-4 px-4 font-mono font-bold text-stone-900 group-hover:text-emerald-800 transition whitespace-nowrap">
-                    <div>{{ ord.id }}</div>
+                    <div>{{ ord.orderNumber || ord.id }}</div>
                     @if (ord.orderTag) {
                       <span class="text-[10px] text-stone-400 font-sans block mt-0.5">
                         {{ ord.orderTag }}
@@ -256,16 +260,13 @@
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h2 class="text-xl sm:text-2xl font-extrabold text-[#08492d]">
-                Đơn bán #{{ ord.id }}
+                Đơn bán #{{ ord.orderNumber || ord.id }}
               </h2>
               <span
                 class="text-xs font-bold px-2.5 py-0.5 rounded-full border"
                 [ngClass]="getOrderStatusInfo(ord).class"
               >
                 {{ getOrderStatusInfo(ord).label }}
-              </span>
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                Đã thanh toán Escrow an toàn
               </span>
             </div>
             <p class="text-xs text-stone-500 mt-0.5">
@@ -296,7 +297,7 @@
             <span>Đơn hàng đã bị từ chối vào lúc {{ ord.rejectedAt }}</span>
           </strong>
           <p class="leading-relaxed">
-            Lý do từ chối gửi cho Người mua: <strong>"{{ ord.rejectionReason }}"</strong>. Hệ thống đã tự động giải phóng tiền bảo chứng Escrow an toàn.
+            Lý do từ chối gửi cho người mua: <strong>{{ ord.rejectionReason }}</strong>
           </p>
         </div>
       }
@@ -309,7 +310,7 @@
             </svg>
             <div>
               <strong class="font-bold block">Xe tải lạnh đang vận chuyển</strong>
-              <span class="text-blue-700">Mã vận đơn giao hàng: <strong class="font-mono">{{ ord.trackingCode || 'TRK-LD-2026-991' }}</strong></span>
+              <span class="text-blue-700">Mã vận đơn giao hàng: <strong class="font-mono">{{ ord.trackingCode || 'Chưa có mã' }}</strong></span>
             </div>
           </div>
           <span class="text-[11px] text-blue-600">Dự kiến giao: {{ ord.receivingWindow }}</span>
@@ -331,57 +332,98 @@
           <div class="flex flex-col sm:flex-row items-center gap-3 pt-1">
             <button
               type="button"
-              (click)="onConfirmOrder(ord.id)"
+              (click)="openConfirmModal()"
               class="w-full sm:w-auto flex-1 py-3 px-5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span>Xác nhận có thể giao (Giữ tồn kho)</span>
+              <span>Xác nhận có thể cung ứng</span>
             </button>
 
             <button
               type="button"
               (click)="openRejectModal()"
-              class="w-full sm:w-auto py-3 px-5 rounded-xl border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-bold transition-all cursor-pointer"
+              class="w-full sm:w-auto py-3 px-5 rounded-xl border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
             >
-              Không thể giao? Từ chối và nêu lý do
+              <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+              <span>Từ chối (All-or-Nothing)</span>
             </button>
           </div>
         }
 
-        @if (ord.status === 'confirmed') {
-          <div class="flex items-center gap-3 pt-1">
-            <button
-              type="button"
-              (click)="onPrepareOrder(ord.id)"
-              class="py-3 px-6 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-2"
-            >
-              <span>Chuyển sang "Đang chuẩn bị hàng" (Đóng gói)</span>
-            </button>
-          </div>
-        }
+        @if (canPrepareOrder(ord) || canAllocateStock(ord) || canReadyToShip(ord) || canShipOrder(ord) || canDeliverOrder(ord)) {
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            @if (canPrepareOrder(ord)) {
+              <button
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="onPrepareOrder(ord.id)"
+                class="py-3 px-6 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                <span>Bắt đầu đóng gói chuẩn bị hàng</span>
+              </button>
+            }
 
-        @if (ord.status === 'preparing') {
-          <div class="flex items-center gap-3 pt-1">
-            <button
-              type="button"
-              (click)="openShipModal()"
-              class="py-3 px-6 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" /></svg>
-              <span>Xuất hàng bàn giao xe lạnh</span>
-            </button>
+            @if (canAllocateStock(ord)) {
+              <button
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="onAllocateStock(ord.id)"
+                class="py-3 px-5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 text-emerald-900 text-xs font-bold shadow-2xs transition-all cursor-pointer flex items-center gap-2"
+                title="Phân bổ tồn kho thực tế khi nông sản đã thu hoạch xong"
+              >
+                <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Phân bổ kho thực tế</span>
+              </button>
+            }
+
+            @if (canReadyToShip(ord)) {
+              <button
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="onReadyToShip(ord.id)"
+                class="py-3 px-5 rounded-xl border border-blue-300 bg-blue-50 hover:bg-blue-100 disabled:opacity-50 text-blue-900 text-xs font-bold shadow-2xs transition-all cursor-pointer flex items-center gap-2"
+              >
+                <svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Báo sẵn sàng giao</span>
+              </button>
+            }
+
+            @if (canShipOrder(ord)) {
+              <button
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="onShipOrder(ord.id)"
+                class="py-3 px-6 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" /></svg>
+                <span>Giao vận chuyển</span>
+              </button>
+            }
+
+            @if (canDeliverOrder(ord)) {
+              <button
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="onDeliverOrder(ord.id)"
+                class="py-3 px-6 rounded-xl bg-emerald-700 hover:bg-[#08492d] disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Xác nhận đã giao tới nơi</span>
+              </button>
+            }
           </div>
         }
 
         @if (ord.status === 'shipped') {
           <p class="text-xs text-stone-600 pt-1">
-            Đơn hàng đã bàn giao tài xế xe lạnh. Người mua sẽ kiểm tra số lượng và chất lượng lúc nhận hàng tại kho.
+            Đơn hàng đã bàn giao đơn vị vận chuyển. Khi xe lạnh giao tới kho của Người mua, bấm <strong>Xác nhận đã giao tới nơi</strong> để Người mua tiến hành nghiệm thu.
           </p>
         }
 
         @if (ord.status === 'delivered') {
           <p class="text-xs text-emerald-800 font-semibold pt-1">
-            ✓ Đơn hàng đã hoàn tất giao hàng. Doanh thu đã được ghi nhận vào tài khoản Escrow của trang trại.
+            ✓ Đơn hàng đã giao tới nơi{{ ord.rawBackendStatus === 'COMPLETED' ? ' và đã được người mua nghiệm thu' : ', đang chờ người mua nghiệm thu' }}.
           </p>
         }
       </div>
@@ -427,7 +469,7 @@
             [class.text-stone-500]="activeDetailTab() !== 'buyer'"
             class="pb-2 border-b-2 transition whitespace-nowrap cursor-pointer"
           >
-            Thông tin Người mua & Escrow
+            Người mua và thanh toán
           </button>
 
           <button
@@ -440,7 +482,7 @@
             [class.text-stone-500]="activeDetailTab() !== 'timeline'"
             class="pb-2 border-b-2 transition whitespace-nowrap cursor-pointer"
           >
-            Tiến trình đơn hàng (Audit Trail)
+            Tiến trình đơn hàng
           </button>
         </div>
 
@@ -480,16 +522,12 @@
                 </span>
                 <div class="space-y-1.5 mt-2">
                   <div class="flex justify-between text-stone-600">
-                    <span>Tiền nông sản (Subtotal):</span>
+                    <span>Tiền nông sản:</span>
                     <strong class="text-stone-800">{{ ord.subtotal | price }}</strong>
                   </div>
                   <div class="flex justify-between text-stone-600">
                     <span>Phí xe tải lạnh:</span>
                     <strong class="text-stone-800">{{ ord.shippingFee | price }}</strong>
-                  </div>
-                  <div class="flex justify-between text-stone-600">
-                    <span>Trạng thái bảo chứng:</span>
-                    <span class="font-bold text-emerald-800">Đã khóa bảo đảm trong Escrow</span>
                   </div>
                 </div>
               </div>
@@ -510,11 +548,9 @@
               @for (it of ord.items; track it.sku) {
                 <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white transition-colors">
                   <div class="flex items-center gap-3">
-                    <img [src]="it.image" [alt]="it.productName" class="w-14 h-14 rounded-xl object-cover border border-emerald-100 flex-shrink-0" />
                     <div>
                       <strong class="font-bold text-stone-900 block text-sm">{{ it.productName }}</strong>
                       <span class="text-[11px] text-stone-400 font-mono">{{ it.sku }}</span>
-                      <span class="text-[11px] text-stone-500 block mt-0.5">Tiêu chuẩn: VietGAP đóng thùng xuất kho</span>
                     </div>
                   </div>
 
@@ -530,8 +566,7 @@
               }
             </div>
 
-            <div class="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <span class="text-stone-600">Đã giữ tồn kho tự động trong module Quản lý kho của trang trại.</span>
+            <div class="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-100 flex justify-end text-xs">
               <span class="font-extrabold text-stone-900 text-sm">
                 Tổng cộng: <span class="text-[#08492d]">{{ ord.totalAmount | price }}</span>
               </span>
@@ -545,7 +580,7 @@
             
             <div class="p-5 bg-[#fbfaf6] rounded-2xl border border-stone-200/80 space-y-3">
               <span class="text-stone-400 font-bold uppercase tracking-wider block text-[11px]">
-                Hồ sơ Người mua (Buyer)
+                Thông tin người mua
               </span>
               <div>
                 <span class="text-stone-400 block">Doanh nghiệp đặt mua:</span>
@@ -567,20 +602,23 @@
 
             <div class="p-5 bg-[#fbfaf6] rounded-2xl border border-stone-200/80 space-y-3">
               <span class="text-stone-400 font-bold uppercase tracking-wider block text-[11px]">
-                Bảo chứng Ký quỹ Kaggri Escrow
+                Thanh toán đơn hàng
               </span>
-              <p class="text-stone-600 leading-relaxed">
-                Người mua đã ký quỹ thành công 100% số tiền <strong>{{ ord.totalAmount | price }}</strong> vào tài khoản Escrow trung lập.
-              </p>
-              <div class="p-3 bg-white rounded-xl border border-emerald-200 text-stone-700 space-y-1">
-                <div class="flex items-center gap-1.5 font-bold text-emerald-800">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                  <span>Cơ chế bảo vệ thanh toán B2B</span>
-                </div>
-                <p class="text-[11px] text-stone-500">
-                  Tiền hàng sẽ tự động giải ngân về ví tài khoản ngân hàng của trang trại ngay khi Người mua ký xác nhận biên bản giao nhận kho (POD).
-                </p>
+              <div>
+                <span class="text-stone-500 block">Tổng tiền đơn hàng</span>
+                <strong class="text-sm font-bold text-stone-900 block mt-0.5">{{ ord.totalAmount | price }}</strong>
               </div>
+              @if (ord.paymentMode) {
+                <div>
+                  <span class="text-stone-500 block">Phương thức thanh toán</span>
+                  <span class="font-bold text-stone-800">{{ getPaymentModeLabel(ord.paymentMode) }}</span>
+                </div>
+              }
+              @if (ord.financialStatus && financialStatusLabels[ord.financialStatus]; as status) {
+                <span class="inline-block border rounded-full px-2.5 py-1 font-semibold" [ngClass]="status.badgeClass">
+                  {{ status.label }}
+                </span>
+              }
             </div>
 
           </div>
@@ -590,7 +628,7 @@
         @if (activeDetailTab() === 'timeline') {
           <div class="space-y-4 animate-fadeIn">
             <span class="text-stone-400 font-bold uppercase tracking-wider block text-[11px]">
-              Nhật ký xử lý đơn hàng (Audit Trail)
+              Lịch sử xử lý đơn hàng
             </span>
             <div class="space-y-4 pl-3 border-l-2 border-emerald-200">
               @for (evt of ord.timeline; track evt.timestamp) {
@@ -606,7 +644,7 @@
                     </strong>
                     <span class="text-[11px] font-mono text-stone-400">{{ evt.timestamp }}</span>
                   </div>
-                  <p class="text-stone-600 text-xs">{{ evt.description }}</p>
+                  <p class="text-stone-600 text-xs">{{ formatDebtMessage(evt.description, '—') }}</p>
                   <span class="text-[10px] text-stone-400 font-medium block">Người thao tác: {{ evt.actor }}</span>
                 </div>
               }
@@ -616,6 +654,69 @@
 
       </div>
 
+    </div>
+  }
+
+  <!-- ============================================================== -->
+  <!-- MODAL: XÁC NHẬN NGUỒN CUNG PREORDER (Module 5)                  -->
+  <!-- ============================================================== -->
+  @if (confirmModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
+      <div class="bg-white rounded-3xl border border-[#dce9e0] max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-[#edf1ea]">
+          <h4 class="text-sm font-extrabold text-[#08492d]">Xác nhận nguồn cung nông sản</h4>
+          <button (click)="closeConfirmModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-950 space-y-1">
+          <strong class="font-bold flex items-center gap-1.5 text-emerald-900">
+            <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <span>Sau khi xác nhận</span>
+          </strong>
+          <p class="text-[11px] leading-relaxed text-emerald-800">
+            Khi tất cả nhà cung cấp xác nhận, người mua có thể thanh toán theo phương thức đã chọn.
+          </p>
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Ngày dự kiến thu hoạch / Sẵn sàng giao hàng *</label>
+          <input
+            type="date"
+            [(ngModel)]="estimatedReadyAtInput"
+            class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-white font-mono focus:outline-none focus:border-emerald-600"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Ghi chú nguồn cung nông sản (tùy chọn)</label>
+          <textarea
+            [(ngModel)]="vendorNoteInput"
+            rows="2"
+            placeholder="VD: Luống rau VietGAP B1 dự kiến thu hoạch sáng sớm ngày giao..."
+            class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-white text-xs focus:outline-none focus:border-emerald-600"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button
+            type="button"
+            (click)="closeConfirmModal()"
+            class="px-4 py-2 rounded-xl border border-[#bbd2c2] text-stone-700 font-semibold cursor-pointer"
+          >
+            Hủy
+          </button>
+          <button
+            type="button"
+            (click)="submitConfirmPreorder()"
+            class="px-5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span>Xác nhận cung ứng</span>
+          </button>
+        </div>
+      </div>
     </div>
   }
 
@@ -632,14 +733,24 @@
           </button>
         </div>
 
+        <div class="p-3 bg-rose-50 rounded-2xl border border-rose-200 text-rose-950 space-y-1 text-xs">
+          <strong class="font-bold flex items-center gap-1.5 text-rose-900">
+            <svg class="w-4 h-4 text-rose-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            <span>Quy tắc Tất-cả-hoặc-Không (All-or-Nothing)</span>
+          </strong>
+          <p class="text-[11px] leading-relaxed text-rose-800">
+            Nếu bạn từ chối, toàn bộ đơn đặt trước của người mua sẽ bị hủy.
+          </p>
+        </div>
+
         <p class="text-xs text-stone-600 leading-relaxed">
-          Vui lòng nêu rõ lý do không thể cung ứng đơn hàng này để hệ thống thông báo cho Người mua và giải phóng tiền ký quỹ Escrow an toàn:
+          Vui lòng nêu rõ lý do không thể cung ứng đơn hàng này để hệ thống thông báo cho Người mua:
         </p>
 
         <textarea
           [(ngModel)]="rejectReasonText"
           rows="3"
-          placeholder="VD: Sản phẩm đợt này tại luống bị sâu bệnh/mưa úng, không đạt tiêu chuẩn VietGAP..."
+          placeholder="VD: Sản phẩm đợt này tại luống bị ảnh hưởng thời tiết/không đạt tiêu chuẩn VietGAP..."
           class="w-full p-3 rounded-xl border border-rose-300 bg-rose-50/40 text-xs focus:outline-none focus:border-rose-500"
         ></textarea>
 

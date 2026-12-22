@@ -1,99 +1,282 @@
-<div class="storefront">
-  <header class="site-header">
-    <div class="header-inner">
-      <a routerLink="/buyer/catalog" class="brand" aria-label="Kaggri-Trade, trang chủ"
-        ><span class="brand-mark" aria-hidden="true"
-          ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path
-              d="M12 21V10m0 5C5 15 3 11 3 5c6 0 9 3 9 8m0 1c0-6 3-9 9-9 0 6-3 10-9 10"
-            /></svg></span
-        >Kaggri<span class="brand-trade">Trade</span></a
-      >
-      <form (ngSubmit)="onSearch()" class="header-search" role="search">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          aria-hidden="true"
-        >
-          <circle cx="10.5" cy="10.5" r="6.5" />
-          <path d="m16 16 5 5" /></svg
-        ><input
-          type="search"
-          aria-label="Tìm nông sản"
-          name="search"
-          placeholder="Bạn đang tìm nông sản gì?"
-          [ngModel]="searchKeyword()"
-          (ngModelChange)="searchKeyword.set($event)"
-        /><button type="submit" aria-label="Tìm kiếm">Tìm</button>
-      </form>
-      <nav class="header-links" aria-label="Điều hướng chính">
-        <a routerLink="/buyer/catalog" routerLinkActive="active">Khám phá</a>
-        @if (authService.isAuthenticated()) {
-          <a routerLink="/buyer/orders" routerLinkActive="active">Đơn mua</a>
-        }
-      </nav>
-      <a routerLink="/buyer/cart" class="cart-link" aria-label="Giỏ hàng"
-        ><svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          aria-hidden="true"
-        >
-          <path d="M3 3h2l3 13h11l2-9H6" />
-          <circle cx="9" cy="20" r="1" />
-          <circle cx="18" cy="20" r="1" />
-        </svg>
-        @if (cartService.uniqueProductsCount() > 0) {
-          <span class="cart-count">{{ cartService.uniqueProductsCount() }}</span>
-        }
+<div class="min-h-screen bg-[#f7f6f1] text-[#14261d] flex flex-col font-sans">
+
+  <!-- Main Storefront Header (Translucent Frosted Glass) -->
+  <header class="bg-white/82 backdrop-blur-xl border-b border-[#0a3c26]/[0.06] sticky top-0 z-50 shadow-[0_6px_24px_-14px_rgba(6,40,25,0.14)]">
+    <div class="kt-container h-[72px] flex items-center justify-between gap-3">
+
+      <!-- Brand Logo (Links to Landing Page /) -->
+      <a routerLink="/" aria-label="Kaggri Trade Trang chủ" class="flex items-center gap-2.5 shrink-0 group rounded-[10px] p-1">
+        <div class="w-10 h-10 rounded-[10px] bg-[#0a3c26] text-[#f3efe6] flex items-center justify-center shadow-xs group-hover:bg-[#0d5a37] transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22v-9m0 0a5 5 0 015-5h2a7 7 0 01-7 7m0-2a5 5 0 00-5-5H5a7 7 0 007 7" />
+          </svg>
+        </div>
+        <div class="hidden sm:flex flex-col">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[17px] font-extrabold text-[#0a3c26] tracking-tight leading-none group-hover:text-[#0d5a37] transition-colors">
+              Kaggri Trade
+            </span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#fbf3df] text-[#9f7019] border border-[#f0dcb0] uppercase">
+              B2B
+            </span>
+          </div>
+          <span class="text-[11px] font-medium text-[#5c7368] mt-0.5">
+            Nông sản bán sỉ
+          </span>
+        </div>
       </a>
-      @if (authService.currentUser(); as user) {
-        <div class="account">
+
+      <!-- Search Bar -->
+      <div class="hidden md:flex flex-1 max-w-md mx-2">
+        <form (ngSubmit)="onSearch()" class="relative w-full">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#82968c]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            [(ngModel)]="searchKeyword"
+            name="searchKeyword"
+            placeholder="Tìm nông sản, vùng trồng, nhà cung cấp..."
+            class="kt-input pl-10 pr-10 py-2 bg-[#f3f6f3]/80 border-0 focus:bg-white rounded-full"
+          />
           <button
-            class="account-button"
-            (click)="toggleUserDropdown()"
-            [attr.aria-expanded]="isUserDropdownOpen()"
-            aria-label="Tài khoản"
+            type="submit"
+            class="absolute inset-y-0 right-0 pr-3 flex items-center text-[#0d5a37] hover:text-[#0a3c26] cursor-pointer"
+            aria-label="Tìm kiếm"
           >
-            {{ user.fullName.split(' ').slice(-1)[0] }} <span aria-hidden="true">⌄</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
           </button>
-          @if (isUserDropdownOpen()) {
-            <nav class="account-menu" aria-label="Tài khoản">
-              <a routerLink="/buyer/profile" (click)="isUserDropdownOpen.set(false)">Hồ sơ</a
-              ><a routerLink="/buyer/orders" (click)="isUserDropdownOpen.set(false)">Đơn mua</a
-              ><a routerLink="/buyer/quotes" (click)="isUserDropdownOpen.set(false)">Báo giá đã lưu</a><a routerLink="/buyer/subscriptions" (click)="isUserDropdownOpen.set(false)"
-                >Lịch mua định kỳ</a
-              ><a routerLink="/buyer/dispute" (click)="isUserDropdownOpen.set(false)"
-                >Hỗ trợ đơn hàng</a
-              ><button (click)="onLogout()">Đăng xuất</button>
-            </nav>
+        </form>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav aria-label="Điều hướng người mua" class="hidden lg:flex items-center gap-1 text-[13px] font-bold text-[#334a3f]">
+        <a
+          routerLink="/"
+          routerLinkActive="bg-[#e7f3ec] text-[#0a3c26]"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="px-3 py-2 rounded-[9px] hover:bg-[#f2f8f4] hover:text-[#0a3c26] transition-colors"
+        >
+          Trang chủ
+        </a>
+        <a
+          routerLink="/buyer/catalog"
+          routerLinkActive="bg-[#e7f3ec] text-[#0a3c26]"
+          class="px-3 py-2 rounded-[9px] hover:bg-[#f2f8f4] hover:text-[#0a3c26] transition-colors"
+        >
+          Sàn Nông Sản
+        </a>
+        <a
+          routerLink="/buyer/market/demand"
+          routerLinkActive="bg-[#e7f3ec] text-[#0a3c26]"
+          class="px-3 py-2 rounded-[9px] hover:bg-[#f2f8f4] hover:text-[#0a3c26] transition-colors"
+        >
+          Dự Báo Nhu Cầu
+        </a>
+        <a
+          routerLink="/buyer/orders"
+          routerLinkActive="bg-[#e7f3ec] text-[#0a3c26]"
+          class="px-3 py-2 rounded-[9px] hover:bg-[#f2f8f4] hover:text-[#0a3c26] transition-colors"
+        >
+          Đơn Mua
+        </a>
+        <a
+          routerLink="/buyer/debts"
+          routerLinkActive="bg-[#e7f3ec] text-[#0a3c26]"
+          class="px-3 py-2 rounded-[9px] hover:bg-[#f2f8f4] hover:text-[#0a3c26] transition-colors"
+        >
+          Công Nợ
+        </a>
+      </nav>
+
+      <!-- Right Actions: Cart & Profile / Auth -->
+      <div class="flex items-center gap-2">
+
+        <!-- Cart Button -->
+        <a
+          routerLink="/buyer/cart"
+          class="relative w-10 h-10 rounded-[10px] border border-[#dce5de] hover:border-[#0d5a37] bg-white hover:bg-[#f2f8f4] flex items-center justify-center text-[#334a3f] hover:text-[#0a3c26] transition-all"
+          aria-label="Giỏ hàng"
+          title="Xem giỏ hàng"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          @if (cartService.uniqueProductsCount() > 0) {
+            <span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0d5a37] text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-white kt-num">
+              {{ cartService.uniqueProductsCount() }}
+            </span>
+          }
+        </a>
+
+        <!-- User Profile Dropdown or Auth Buttons -->
+        <div class="relative">
+          @if (authService.currentUser(); as user) {
+            <button
+              type="button"
+              (click)="toggleUserDropdown()"
+              class="flex items-center gap-2.5 p-1.5 sm:px-2.5 rounded-[10px] border border-[#dce5de] hover:border-[#0d5a37] bg-white hover:bg-[#f2f8f4] transition-all cursor-pointer"
+            >
+              <div class="w-7 h-7 rounded-[8px] bg-[#0a3c26] text-[#f3efe6] flex items-center justify-center text-[11px] font-extrabold">
+                {{ getInitials() }}
+              </div>
+              <div class="hidden sm:flex flex-col text-left">
+                <span class="text-xs font-bold text-[#0a3c26] max-w-[140px] truncate leading-tight">
+                  {{ getDisplayName() }}
+                </span>
+                <span class="text-[10px] text-[#5c7368] font-medium">
+                  {{ getAccountLabel() }}
+                </span>
+              </div>
+              <svg class="w-3.5 h-3.5 text-[#82968c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            @if (isUserDropdownOpen()) {
+              <div class="absolute right-0 mt-2 w-64 bg-white/92 backdrop-blur-xl rounded-2xl shadow-[0_20px_48px_-14px_rgba(6,40,25,0.24)] ring-1 ring-[#0a3c26]/[0.06] z-50 p-2 space-y-1 animate-scaleUp">
+                <div class="p-3 bg-[#f5f8f6] rounded-xl mb-1">
+                  <p class="text-xs font-bold text-[#0a3c26] truncate">{{ getDisplayName() }}</p>
+                  <p class="text-[11px] text-[#5c7368] truncate">{{ user.email }}</p>
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0d5a37] mt-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    {{ getAccountLabel() }}
+                  </span>
+                </div>
+
+                <a
+                  routerLink="/buyer/profile"
+                  (click)="isUserDropdownOpen.set(false)"
+                  class="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#334a3f] hover:text-[#0a3c26] hover:bg-[#f2f8f4] rounded-[9px] transition-colors"
+                >
+                  <svg class="w-4 h-4 text-[#5c7368]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                  <span>Hồ sơ tài khoản</span>
+                </a>
+
+                <a
+                  routerLink="/buyer/orders"
+                  (click)="isUserDropdownOpen.set(false)"
+                  class="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#334a3f] hover:text-[#0a3c26] hover:bg-[#f2f8f4] rounded-[9px] transition-colors"
+                >
+                  <svg class="w-4 h-4 text-[#5c7368]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                  <span>Đơn mua của tôi</span>
+                </a>
+
+                <a
+                  routerLink="/buyer/debts"
+                  (click)="isUserDropdownOpen.set(false)"
+                  class="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#334a3f] hover:text-[#0a3c26] hover:bg-[#f2f8f4] rounded-[9px] transition-colors"
+                >
+                  <svg class="w-4 h-4 text-[#5c7368]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+                  <span>Công nợ & Hạn mức</span>
+                </a>
+
+                <div class="border-t border-[#edf2ee] my-1"></div>
+
+                <button
+                  type="button"
+                  (click)="onLogout()"
+                  class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#b42336] hover:bg-[#fef1f2] rounded-[9px] transition-colors text-left cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                  </svg>
+                  <span>Đăng xuất</span>
+                </button>
+              </div>
+            }
+          } @else {
+            <div class="flex items-center gap-2">
+              <a routerLink="/auth/login" class="kt-btn kt-btn-secondary kt-btn-sm">
+                Đăng nhập
+              </a>
+              <a routerLink="/auth/register" class="kt-btn kt-btn-primary kt-btn-sm hidden sm:inline-flex">
+                Đăng ký
+              </a>
+            </div>
           }
         </div>
-      } @else {
-        <a routerLink="/auth/login" class="login-link">Đăng nhập</a>
-      }
+
+        <!-- Mobile Menu Button -->
+        <button
+          type="button"
+          (click)="toggleMobileMenu()"
+          class="lg:hidden p-2 rounded-[10px] border border-[#dce5de] text-[#334a3f] hover:bg-[#f2f8f4] cursor-pointer"
+          aria-label="Mở menu điều hướng"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+      </div>
     </div>
-  </header>
-  <main id="main-content">
-    @if (isPreviewPage) {
-      <div class="preview-note" role="note">
-        Bạn đang xem bản thử. Đơn hàng và thanh toán ở đây chưa tạo giao dịch thực tế.
+
+    <!-- Mobile Drawer Navigation -->
+    @if (isMobileMenuOpen()) {
+      <div class="lg:hidden border-t border-[#dce5de] bg-white px-4 py-4 space-y-3 animate-fadeIn">
+        <form (ngSubmit)="onSearch()" class="relative w-full">
+          <input
+            type="text"
+            [(ngModel)]="searchKeyword"
+            name="mobileSearch"
+            placeholder="Tìm nông sản, vùng trồng, nhà cung cấp..."
+            class="kt-input pl-10 bg-[#faf8f3]"
+          />
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#82968c]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </form>
+
+        <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+          <a routerLink="/" (click)="closeMobileMenu()" class="p-3 bg-[#faf8f3] border border-[#dce5de] rounded-[10px] text-[#0a3c26]">
+            Trang chủ
+          </a>
+          <a routerLink="/buyer/catalog" (click)="closeMobileMenu()" class="p-3 bg-[#e7f3ec] border border-[#b8dfca] rounded-[10px] text-[#0a3c26]">
+            Sàn Nông Sản
+          </a>
+          <a routerLink="/buyer/orders" (click)="closeMobileMenu()" class="p-3 bg-[#faf8f3] border border-[#dce5de] rounded-[10px] text-[#334a3f]">
+            Đơn Mua
+          </a>
+          <a routerLink="/buyer/debts" (click)="closeMobileMenu()" class="p-3 bg-[#faf8f3] border border-[#dce5de] rounded-[10px] text-[#334a3f]">
+            Công Nợ
+          </a>
+          <a routerLink="/buyer/market/demand" (click)="closeMobileMenu()" class="p-3 bg-[#f2f8f4] border border-[#cde0d4] rounded-[10px] text-[#0a3c26] col-span-2">
+            Dự Báo Nhu Cầu Thị Trường (AI-01)
+          </a>
+        </div>
       </div>
     }
-    <router-outlet />
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1">
+    <router-outlet></router-outlet>
   </main>
-  <footer class="site-footer">
-    <div>
-      <a routerLink="/buyer/catalog" class="footer-brand">KaggriTrade</a>
-      <p>Kết nối người mua và nhà vườn.</p>
+
+  <!-- Cohesive B2B Storefront Footer -->
+  <footer class="bg-[#062819] text-[#a8c2b3] border-t border-white/10 mt-12">
+    <div class="kt-container py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-[7px] bg-[#0d5a37] text-white flex items-center justify-center font-extrabold text-xs">K</span>
+        <div>
+          <strong class="text-white font-bold">Kaggri Trade</strong>
+          <span class="text-[#84a393] ml-2">Sàn giao dịch nông sản B2B</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-5">
+        <a routerLink="/" class="hover:text-white transition-colors">Trang chủ</a>
+        <a routerLink="/buyer/catalog" class="hover:text-white transition-colors">Bảng giá sỉ</a>
+        <a routerLink="/buyer/orders" class="hover:text-white transition-colors">Đơn mua</a>
+        <a routerLink="/buyer/debts" class="hover:text-white transition-colors">Công nợ</a>
+        <a routerLink="/auth/register" [queryParams]="{ role: 'vendor' }" class="hover:text-[#deb04e] transition-colors">Đăng ký bán hàng</a>
+      </div>
     </div>
-    <nav aria-label="Liên kết cuối trang">
-      <a routerLink="/vendor">Dành cho người bán ↗</a><a routerLink="/buyer/orders">Đơn mua</a
-      ><a routerLink="/buyer/profile">Tài khoản</a>
-    </nav>
-    <span>© 2026 Kaggri-Trade</span>
   </footer>
 </div>

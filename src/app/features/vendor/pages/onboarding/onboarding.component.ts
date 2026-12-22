@@ -406,7 +406,7 @@ export class VendorOnboardingComponent implements OnInit {
         approvalStatus: 'approved',
         approvalStatusLabel: 'Hồ sơ đã được phê duyệt'
       });
-      this.notification.success('Đã chuyển trạng thái: Đã phê duyệt (Trang trại chính thức).', 'Mô phỏng');
+      this.notification.success('Đã chuyển trạng thái: Đã phê duyệt (Trang trại chính thức).', 'Kiểm thử trạng thái');
     } else if (status === 'pending') {
       this.vendorData.kycProfile.set({
         ...cur,
@@ -414,7 +414,7 @@ export class VendorOnboardingComponent implements OnInit {
         approvalStatus: 'pending',
         approvalStatusLabel: 'Hồ sơ đang chờ Admin xét duyệt'
       });
-      this.notification.info('Đang chờ Admin xét duyệt.', 'Mô phỏng');
+      this.notification.info('Đang chờ Admin xét duyệt.', 'Kiểm thử trạng thái');
     } else {
       this.vendorData.kycProfile.set({
         ...cur,
@@ -422,7 +422,7 @@ export class VendorOnboardingComponent implements OnInit {
         approvalStatus: 'draft',
         approvalStatusLabel: 'Chưa nộp hồ sơ đăng ký'
       });
-      this.notification.warning('Bản thảo hồ sơ mới.', 'Mô phỏng');
+      this.notification.warning('Bản thảo hồ sơ mới.', 'Kiểm thử trạng thái');
     }
   }
 }

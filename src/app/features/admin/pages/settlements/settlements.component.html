@@ -1,236 +1,367 @@
 <div class="space-y-6">
-
-  <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
-    <div>
-      <div class="flex items-center gap-2">
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-          Đối soát & Thanh toán doanh số (Settlement)
-        </h1>
-      </div>
-      <p class="text-xs text-stone-500 mt-1">
-        Quy trình 5 bước: Nháp → Tính toán → Rà soát → Chốt kỳ (Khóa sổ) → Giải ngân Net Payout chuyển khoản cho Người
-        bán.
-      </p>
-    </div>
-
-    @if (canManage()) {
-    <button type="button" (click)="onCreatePeriod()"
-      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold transition-all shadow-xs cursor-pointer w-fit">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-      </svg>
-      <span>Tạo kỳ đối soát mới</span>
-    </button>
-    } @else {
-    <span
-      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 text-xs font-bold border border-stone-200">
-      <svg class="w-3.5 h-3.5 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-      </svg>
-      <span>Chế độ chỉ xem</span>
-    </span>
-    }
-  </div>
-
-  <!-- Periods Grid / Selector -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    @for (period of settlements(); track period.id) {
-    <div (click)="selectPeriod(period)" class="p-4 rounded-2xl border transition-all cursor-pointer shadow-xs space-y-3"
-      [class.ring-2]="selectedPeriod()?.id === period.id" [class.ring-[#0d623b]]="selectedPeriod()?.id === period.id"
-      [class.bg-white]="selectedPeriod()?.id === period.id" [class.bg-[#fbfaf6]]="selectedPeriod()?.id !== period.id"
-      [class.border-[#bbd2c2]]="selectedPeriod()?.id !== period.id"
-      [class.border-emerald-600]="selectedPeriod()?.id === period.id">
-      <div class="flex items-center justify-between">
-        <strong class="font-extrabold text-xs text-[#08492d]">{{ period.period }}</strong>
-        <span class="px-2 py-0.5 rounded text-[10px] font-bold" [ngClass]="{
-              'bg-stone-100 text-stone-700': period.status === 'DRAFT',
-              'bg-sky-100 text-sky-800': period.status === 'CALCULATED',
-              'bg-purple-100 text-purple-800': period.status === 'REVIEWED',
-              'bg-amber-100 text-amber-800': period.status === 'FINALIZED',
-              'bg-emerald-100 text-emerald-900': period.status === 'PAID'
-            }">
-          {{ period.statusLabel }}
-        </span>
-      </div>
-
-      <div class="text-xs space-y-1 text-stone-500">
-        <div class="flex justify-between">
-          <span>Chốt số liệu:</span>
-          <strong class="text-stone-700 font-mono">{{ period.cutOffDate }}</strong>
-        </div>
-        <div class="flex justify-between">
-          <span>Dự kiến thanh toán:</span>
-          <strong class="text-stone-700 font-mono">{{ period.payDate }}</strong>
-        </div>
-        <div class="flex justify-between pt-1 border-t border-[#edf1ea]">
-          <span>Số nhà vườn liên kết:</span>
-          <strong class="text-stone-900">{{ period.vendors.length }} đơn vị</strong>
-        </div>
-      </div>
-    </div>
-    }
-  </div>
-
-  <!-- Detail Selected Period View -->
-  @if (selectedPeriod(); as period) {
-  @let totals = getTotals(period);
-  <div class="p-6 rounded-3xl bg-white border border-[#dce9e0] shadow-xs space-y-6">
-
-    <!-- Stepper Action Header (Fix ADM-R17) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+  @if (!canAccess()) {
+    <app-admin-forbidden moduleName="Đối soát và chi trả nhà cung cấp" />
+  } @else {
+    <!-- Header -->
+    <div class="kt-page-header">
       <div>
-        <span class="text-xs font-mono font-bold text-[#0d623b]">Kỳ: {{ period.id }}</span>
-        <h2 class="text-lg font-extrabold text-[#08492d]">
-          Bảng đối chiếu doanh số: {{ period.period }}
-        </h2>
-        <p class="text-xs text-stone-400 mt-0.5">Công thức chuẩn: Net Payout = GMV − Hoàn tiền − 5% Hoa hồng − 5% Dự trữ
-          Escrow + Điều chỉnh</p>
+        <span class="kt-eyebrow">Đối soát & Chi trả</span>
+        <h1 class="kt-page-title mt-1.5">Đối soát và chi trả nhà cung cấp</h1>
+        <p class="kt-page-subtitle">
+          Tạo kỳ đối soát, tính toán bảng kê, chốt kỳ và khởi tạo lệnh chi trả tới nhà cung cấp.
+        </p>
       </div>
 
-      <!-- 5-Step Workflow Action Buttons -->
       @if (canManage()) {
-      <div class="flex items-center gap-2">
-        @if (period.status === 'DRAFT') {
-        <button type="button" (click)="onCalculate()"
-          class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold transition-all shadow-xs cursor-pointer">
-          1. Tính toán doanh số
+        <button type="button" (click)="openCreateModal()" class="kt-btn kt-btn-primary">
+          + Tạo kỳ đối soát mới
         </button>
-        } @else if (period.status === 'CALCULATED') {
-        <button type="button" (click)="onReview()"
-          class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold transition-all shadow-xs cursor-pointer">
-          2. Rà soát số liệu
-        </button>
-        } @else if (period.status === 'REVIEWED') {
-        <button type="button" (click)="onFinalize()"
-          class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer">
-          3. Chốt kỳ (Khóa sửa)
-        </button>
-        } @else if (period.status === 'FINALIZED') {
-        <button type="button" (click)="onPayout()"
-          class="px-5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold transition-all shadow-xs cursor-pointer">
-          4. Giải ngân thanh toán (Pay)
-        </button>
-        } @else {
-        <span
-          class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-200">
-          <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-          </svg>
-          <span>Kỳ đối soát đã hoàn tất thanh toán</span>
-        </span>
-        }
-      </div>
+      } @else {
+        <span class="kt-badge kt-badge-neutral">Chế độ chỉ xem</span>
       }
     </div>
 
-    <!-- Vendor Reconciliation Table (Fix ADM-23, ADM-25, ADM-R18: Accurate Net Payout & Summary Row) -->
-    <div class="overflow-x-auto rounded-2xl border border-[#dce9e0]">
-      <table class="w-full text-left text-xs">
-        <thead
-          class="bg-[#fbfaf6] border-b border-[#edf1ea] text-stone-500 font-extrabold uppercase tracking-wider text-[11px]">
-          <tr>
-            <th class="py-3 px-4">Nhà vườn / HTX</th>
-            <th class="py-3 px-4 text-right">Gross GMV</th>
-            <th class="py-3 px-4 text-right">Hoàn tiền</th>
-            <th class="py-3 px-4 text-right">Hoa hồng (5%)</th>
-            <th class="py-3 px-4 text-right">Dự trữ Escrow (5%)</th>
-            <th class="py-3 px-4 text-right">Điều chỉnh</th>
-            <th class="py-3 px-4 text-right">Net Payout thực chi</th>
-            @if (canManage() && (period.status === 'FINALIZED' || period.status === 'PAID')) {
-            <th class="py-3 px-4 text-center">Thao tác</th>
+    <!-- Settlements List -->
+    <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" [ngModel]="vendorIdFilter()" (ngModelChange)="vendorIdFilter.set($event)" placeholder="Mã nhà cung cấp" class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono" />
+          <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); loadList(1)" class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold">
+            <option value="">Tất cả trạng thái</option>
+            <option value="DRAFT">Bản nháp</option>
+            <option value="CALCULATED">Đã tính số tiền</option>
+            <option value="UNDER_REVIEW">Đang rà soát</option>
+            <option value="FINALIZED">Đã chốt kỳ</option>
+            <option value="PAID">Đã chi trả</option>
+            <option value="RECONCILED">Đã đối chiếu</option>
+          </select>
+          <button type="button" (click)="loadList(1)" class="px-3.5 py-2 rounded-xl bg-[#0d623b] text-white font-bold cursor-pointer">Lọc</button>
+        </div>
+        <button type="button" (click)="loadList(page())" class="px-3 py-2 rounded-xl border border-[#bbd2c2] font-bold cursor-pointer">Làm mới</button>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+            <tr>
+              <th class="py-3 px-4">Nhà cung cấp / Kỳ</th>
+              <th class="py-3 px-4 text-center">Phiên bản</th>
+              <th class="py-3 px-4 text-right">Tổng phải trả</th>
+              <th class="py-3 px-4 text-right">Đã chi trả</th>
+              <th class="py-3 px-4 text-right">Giữ sau chốt</th>
+              <th class="py-3 px-4 text-right">Còn phải trả</th>
+              <th class="py-3 px-4 text-center">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#edf1ea]">
+            @if (loading()) {
+              <tr><td colspan="7" class="py-8 text-center text-stone-400">Đang tải danh sách kỳ đối soát...</td></tr>
+            } @else {
+              @for (s of settlements(); track s.id) {
+                @let badge = statusBadge(s.status);
+                <tr (click)="selectSettlement(s.id)" [class.bg-emerald-50]="selectedDetail()?.id === s.id" class="hover:bg-[#fbfaf6] cursor-pointer">
+                  <td class="py-3 px-4">
+                    <strong class="font-bold text-stone-900 block">{{ s.vendorDisplayName || s.vendorId }}</strong>
+                    <span class="font-mono text-[11px] text-stone-500">{{ formatDate(s.periodStart) }} – {{ formatDate(s.periodEnd) }} • {{ s.id }}</span>
+                  </td>
+                  <td class="py-3 px-4 text-center font-mono font-bold">v{{ s.revision }}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-[#08492d]">{{ s.netPayableVnd | price }}</td>
+                  <td class="py-3 px-4 text-right font-mono text-emerald-700">{{ s.paidAmountVnd | price }}</td>
+                  <td class="py-3 px-4 text-right font-mono text-amber-700">{{ s.heldAfterFinalizationVnd | price }}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold">{{ s.remainingPayableVnd | price }}</td>
+                  <td class="py-3 px-4 text-center">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ badge.label }}</span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="py-8 text-center text-stone-400">Chưa có kỳ đối soát nào.</td></tr>
+              }
             }
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#edf1ea]">
-          @for (v of period.vendors; track v.vendorId) {
-          <tr class="hover:bg-[#fcfdfa] transition-colors">
-            <td class="py-3 px-4">
-              <strong class="font-bold text-stone-900 block">{{ v.name }}</strong>
-              <span class="text-[10px] text-stone-400 font-mono">{{ v.vendorId }}</span>
-            </td>
-            <td class="py-3 px-4 text-right font-mono">{{ v.grossGMV | price }}</td>
-            <td class="py-3 px-4 text-right font-mono text-amber-700">{{ v.refunds | price }}</td>
-            <td class="py-3 px-4 text-right font-mono text-stone-600">{{ v.commission | price }}</td>
-            <td class="py-3 px-4 text-right font-mono text-stone-600">{{ v.escrowReserve | price }}</td>
-            <td class="py-3 px-4 text-right font-mono"
-              [ngClass]="v.adjustments > 0 ? 'text-emerald-700 font-bold' : 'text-stone-400'">
-              {{ v.adjustments > 0 ? '+' : '' }}{{ v.adjustments | price }}
-            </td>
-            <td class="py-3 px-4 text-right font-mono font-extrabold text-sm text-[#0d623b]">
-              {{ v.netPayout | price }}
-            </td>
-            @if (canManage() && (period.status === 'FINALIZED' || period.status === 'PAID')) {
-            <td class="py-3 px-4 text-center">
-              <button type="button" (click)="openAdjustmentModal(v)"
-                class="px-2 py-0.5 rounded text-[11px] font-bold border border-amber-300 hover:bg-amber-50 text-amber-900 transition-all cursor-pointer">
-                + Điều chỉnh
-              </button>
-            </td>
-            }
-          </tr>
-          }
-        </tbody>
-        <!-- FIXED TOTALS ROW AT BOTTOM (Fix ADM-25, ADM-R18) -->
-        <tfoot class="bg-[#f0f7f2] border-t-2 border-[#bbd2c2] font-extrabold text-stone-900">
-          <tr>
-            <td class="py-3.5 px-4 text-xs uppercase tracking-wider text-[#08492d]">
-              Tổng cộng đối soát toàn sàn:
-            </td>
-            <td class="py-3.5 px-4 text-right font-mono text-xs">{{ totals.gross | price }}</td>
-            <td class="py-3.5 px-4 text-right font-mono text-xs text-amber-700">{{ totals.refunds | price }}</td>
-            <td class="py-3.5 px-4 text-right font-mono text-xs">{{ totals.comm | price }}</td>
-            <td class="py-3.5 px-4 text-right font-mono text-xs">{{ totals.escrow | price }}</td>
-            <td class="py-3.5 px-4 text-right font-mono text-xs text-emerald-800">
-              +{{ period.adjustments.length > 0 ? totals.net - (totals.gross - totals.refunds - totals.comm -
-              totals.escrow) : 0 | price }}
-            </td>
-            <td class="py-3.5 px-4 text-right font-mono font-extrabold text-base text-[#08492d]">
-              {{ totals.net | price }}
-            </td>
-            @if (canManage() && (period.status === 'FINALIZED' || period.status === 'PAID')) {
-            <td></td>
-            }
-          </tr>
-        </tfoot>
-      </table>
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="flex items-center justify-between text-xs text-stone-600">
+          <span>Trang {{ page() }} / {{ totalPages() }} ({{ total() }} kỳ)</span>
+          <div class="flex gap-2">
+            <button type="button" [disabled]="page() <= 1" (click)="loadList(page() - 1)" class="px-3 py-1 rounded-lg border border-stone-300 disabled:opacity-40 cursor-pointer">Trước</button>
+            <button type="button" [disabled]="page() >= totalPages()" (click)="loadList(page() + 1)" class="px-3 py-1 rounded-lg border border-stone-300 disabled:opacity-40 cursor-pointer">Sau</button>
+          </div>
+        </div>
+      }
     </div>
 
-    <!-- Adjustments List if any (Fix ADM-R18) -->
-    @if (period.adjustments && period.adjustments.length > 0) {
-    <div class="space-y-2 pt-2">
-      <h4 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">
-        Các bản ghi điều chỉnh phát sinh ({{ period.adjustments.length }})
-      </h4>
-      <div class="space-y-2">
-        @for (adj of period.adjustments; track adj.id) {
-        <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/40 flex items-center justify-between text-xs">
+    <!-- Selected Detail -->
+    @if (selectedDetail(); as detail) {
+      @let badge = statusBadge(detail.status);
+      <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-5 text-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
           <div>
-            <div class="flex items-center gap-2">
-              <strong class="font-bold text-stone-900">{{ adj.vendorName }}</strong>
-              <span class="font-mono text-[10px] text-stone-400">#{{ adj.id }} • {{ adj.createdAt }}</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-extrabold text-[#08492d]">
+                Bảng kê: {{ detail.vendorDisplayName || detail.vendorId }} ({{ formatDate(detail.periodStart) }} – {{ formatDate(detail.periodEnd) }})
+              </h2>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ badge.label }}</span>
+              <span class="px-2 py-0.5 rounded bg-stone-100 font-mono text-[10px] font-bold">v{{ detail.revision }}</span>
             </div>
-            <p class="text-stone-600 mt-0.5">Lý do: {{ adj.reason }} (Bởi {{ adj.createdBy }})</p>
+            <p class="font-mono text-[11px] text-stone-500 mt-1">
+              Mã kỳ {{ detail.id }} • Mã kiểm chứng {{ detail.snapshotHash || 'Chưa chốt' }}
+            </p>
           </div>
-          <strong class="text-[#0d623b] font-mono text-sm">+{{ adj.amount | price }}</strong>
+
+          <div class="flex flex-wrap items-center gap-2">
+            @if (canManage()) {
+              @if (canCalculate(detail)) {
+                <button type="button" (click)="openStepConfirm('CALCULATE')" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold cursor-pointer">
+                  Tính số tiền
+                </button>
+              }
+              @if (canFinalize(detail)) {
+                <button type="button" (click)="openStepConfirm('FINALIZE')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer">
+                  Chốt kỳ
+                </button>
+              }
+              @if (canInitiatePayout(detail)) {
+                <button type="button" (click)="openPayoutModal()" class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold cursor-pointer">
+                  Tạo lệnh chi trả
+                </button>
+              }
+              <button type="button" (click)="openAgreementModal()" class="px-3.5 py-2 rounded-xl border border-indigo-300 text-indigo-800 hover:bg-indigo-50 font-bold cursor-pointer">
+                + Biên bản đối soát
+              </button>
+            }
+          </div>
         </div>
+
+        @if (isLockedAfterFinalized()) {
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 font-semibold">
+            Bảng kê đã chốt lúc {{ formatDateTime(detail.finalizedAt) }}. Các khoản trong kỳ đã được cố định.
+          </div>
+        }
+
+        @if (hasHoldWarning()) {
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 font-semibold">
+            Đang tạm giữ {{ detail.heldAfterFinalizationVnd | price }}. Số tiền có thể chi còn {{ detail.remainingPayableVnd | price }}.
+          </div>
+        }
+
+        @if (detail.vendorDisputeReason) {
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900">
+            <strong>Phản hồi chênh lệch từ nhà cung cấp:</strong> {{ detail.vendorDisputeReason }}
+          </div>
+        }
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Tổng phải trả</span><strong class="font-mono text-base text-[#08492d]">{{ detail.netPayableVnd | price }}</strong></div>
+          <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Đã chi trả</span><strong class="font-mono text-base text-emerald-700">{{ detail.paidAmountVnd | price }}</strong></div>
+          <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Giữ lại sau chốt</span><strong class="font-mono text-base text-amber-700">{{ detail.heldAfterFinalizationVnd | price }}</strong></div>
+          <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]"><span class="text-stone-500 block">Còn phải chi trả</span><strong class="font-mono text-base text-stone-900">{{ detail.remainingPayableVnd | price }}</strong></div>
+        </div>
+
+        <!-- Items -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">Dòng khoản mục đối soát ({{ detail.items.length }})</h3>
+          <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+                <tr>
+                  <th class="py-2.5 px-4">Mã dòng</th>
+                  <th class="py-2.5 px-4">Mã khoản phải trả</th>
+                  <th class="py-2.5 px-4 text-right">Số tiền</th>
+                  <th class="py-2.5 px-4 text-right">Đang tạm giữ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#edf1ea]">
+                @for (it of detail.items; track it.id) {
+                  <tr>
+                    <td class="py-2.5 px-4 font-mono text-stone-600">{{ it.id }}</td>
+                    <td class="py-2.5 px-4 font-mono font-bold">{{ it.payableId }}</td>
+                    <td class="py-2.5 px-4 text-right font-mono font-bold text-[#08492d]">{{ it.amountVnd | price }}</td>
+                    <td class="py-2.5 px-4 text-right font-mono text-amber-700">{{ it.reservedAmountVnd | price }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4" class="py-6 text-center text-stone-400">Chưa có khoản đối soát. Chọn Tính số tiền để thêm các khoản đủ điều kiện.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Payouts -->
+        @if (detail.payouts && detail.payouts.length > 0) {
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">Lệnh chi trả đã tạo ({{ detail.payouts.length }})</h3>
+            <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+                  <tr>
+                    <th class="py-2.5 px-4">Mã lệnh chi trả</th>
+                    <th class="py-2.5 px-4">Tài khoản nhận</th>
+                    <th class="py-2.5 px-4 text-right">Số tiền</th>
+                    <th class="py-2.5 px-4">Mã tham chiếu ngân hàng</th>
+                    <th class="py-2.5 px-4 text-center">Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#edf1ea]">
+                  @for (po of detail.payouts; track po.id) {
+                    @let pBadge = statusBadge(po.status);
+                    <tr>
+                      <td class="py-2.5 px-4 font-mono">{{ po.id }}</td>
+                      <td class="py-2.5 px-4 font-mono">{{ po.maskedBankAccount || '****' }}</td>
+                      <td class="py-2.5 px-4 text-right font-mono font-bold text-[#08492d]">{{ po.amountVnd | price }}</td>
+                      <td class="py-2.5 px-4 font-mono">{{ po.externalReference || '—' }}</td>
+                      <td class="py-2.5 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="pBadge.cls">{{ pBadge.label }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        <!-- G3 Agreements -->
+        @if (detail.debtAgreements && detail.debtAgreements.length > 0) {
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">Biên bản đối soát ({{ detail.debtAgreements.length }})</h3>
+            <div class="space-y-2">
+              @for (ag of detail.debtAgreements; track ag.id) {
+                <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200 flex items-center justify-between">
+                  <div>
+                    <strong class="font-bold text-indigo-950">{{ financeLabel(ag.type) }}</strong> • <span class="font-mono">{{ ag.documentId }}</span> ({{ financeLabel(ag.status) }})
+                    @if (ag.reason) { <p class="text-stone-700 mt-0.5">{{ ag.reason }}</p> }
+                  </div>
+                  <span class="font-mono text-stone-500">{{ formatDateTime(ag.effectiveAt) }}</span>
+                </div>
+              }
+            </div>
+          </div>
         }
       </div>
-    </div>
     }
-
-  </div>
   }
 
-  <!-- Adjustment Modal -->
-  @if (adjustmentModalOpen()) {
-  <app-admin-reason-modal title="Tạo bản ghi điều chỉnh đối soát"
-    [subtitle]="selectedVendorForAdj()?.name + ' (Kỳ ' + selectedPeriod()?.id + ')'"
-    confirmText="Lưu bản ghi điều chỉnh"
-    placeholder="Nêu rõ lý do bù cước, đền bù chênh lệch hoặc hỗ trợ bảo quản lạnh..." [minLength]="10"
-    (confirm)="onAdjustmentConfirm($event)" (cancel)="closeAdjustmentModal()" />
+  <!-- Create Settlement Modal -->
+  @if (createModalOpen()) {
+    <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs">
+        <h3 class="text-base font-extrabold text-[#08492d]">Tạo kỳ đối soát mới</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block font-bold mb-1">Mã nhà cung cấp *</label>
+            <input type="text" [ngModel]="createVendorId()" (ngModelChange)="createVendorId.set($event)" placeholder="Nhập mã nhà cung cấp" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Từ ngày *</label>
+            <input type="date" [ngModel]="createPeriodStart()" (ngModelChange)="createPeriodStart.set($event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2]" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Đến ngày *</label>
+            <input type="date" [ngModel]="createPeriodEnd()" (ngModelChange)="createPeriodEnd.set($event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2]" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="createModalOpen.set(false)" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>
+          <button type="button" [disabled]="creating()" (click)="submitCreatePeriod()" class="px-5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white font-bold cursor-pointer">
+            {{ creating() ? 'Đang tạo...' : 'Tạo kỳ đối soát' }}
+          </button>
+        </div>
+      </div>
+    </div>
   }
 
+  <!-- Calculate / Finalize Confirmation Modal -->
+  @if (stepConfirmOpen() && selectedDetail(); as detail) {
+    <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs">
+        <h3 class="text-base font-extrabold text-[#08492d]">
+          {{ stepAction() === 'CALCULATE' ? 'Xác nhận tính toán bảng kê' : 'Xác nhận chốt kỳ đối soát' }}
+        </h3>
+        <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-1.5">
+          <div class="flex justify-between"><span class="text-stone-500">Mã kỳ đối soát</span><strong class="font-mono">{{ detail.id }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Phiên bản</span><strong class="font-mono">v{{ detail.revision }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Tổng phải trả:</span><strong class="font-mono text-[#08492d]">{{ detail.netPayableVnd | price }}</strong></div>
+          @if (hasHoldWarning()) {
+            <div class="flex justify-between text-amber-800"><span>Đang tạm giữ</span><strong>{{ detail.heldAfterFinalizationVnd | price }}</strong></div>
+          }
+        </div>
+        <p class="text-stone-600">
+          @if (stepAction() === 'FINALIZE') {
+            Chốt kỳ sẽ cố định bảng kê và chuyển các khoản phải trả sang chờ chi.
+          } @else {
+            Các khoản đủ điều kiện chi sẽ được cập nhật vào bảng kê.
+          }
+        </p>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="stepConfirmOpen.set(false)" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>
+          <button type="button" [disabled]="actionBusy()" (click)="submitStepAction()" class="px-5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white font-bold cursor-pointer">
+            {{ actionBusy() ? 'Đang xử lý...' : 'Xác nhận' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Initiate Payout Modal -->
+  @if (payoutModalOpen() && selectedDetail(); as detail) {
+    <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs">
+        <h3 class="text-base font-extrabold text-[#08492d]">Xác nhận tạo lệnh chi trả</h3>
+        <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-1.5">
+          <div class="flex justify-between"><span class="text-stone-500">Phiên bản</span><strong class="font-mono">v{{ detail.revision }}</strong></div>
+          <div class="flex justify-between"><span class="text-stone-500">Còn phải chi trả:</span><strong class="font-mono text-[#08492d]">{{ detail.remainingPayableVnd | price }}</strong></div>
+        </div>
+        @if (hasHoldWarning()) {
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+            Lưu ý: Có {{ detail.heldAfterFinalizationVnd | price }} đang tạm giữ sau chốt, không được chi trả phần bị giữ.
+          </div>
+        }
+        <div class="space-y-3">
+          <div>
+            <label class="block font-bold mb-1">Số tiền chi trả (VNĐ) *</label>
+            <input type="number" [ngModel]="payoutAmountVnd()" (ngModelChange)="payoutAmountVnd.set(+$event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Mã tài khoản nhận (tùy chọn)</label>
+            <input type="text" [ngModel]="payoutBankAccountId()" (ngModelChange)="payoutBankAccountId.set($event)" placeholder="Để trống để dùng tài khoản mặc định" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-mono" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="payoutModalOpen.set(false)" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>
+          <button type="button" [disabled]="actionBusy()" (click)="submitInitiatePayout()" class="px-5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white font-bold cursor-pointer">
+            {{ actionBusy() ? 'Đang gửi lệnh...' : 'Xác nhận chi trả' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- G3 Agreement Modal -->
+  @if (agreementModalOpen() && selectedDetail(); as detail) {
+    <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs">
+        <h3 class="text-base font-extrabold text-[#08492d]">Tạo biên bản đối soát (v{{ detail.revision }})</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block font-bold mb-1">Loại biên bản *</label>
+            <select [ngModel]="agreementType()" (ngModelChange)="agreementType.set($event)" class="w-full px-3 py-2 rounded-xl border border-[#bbd2c2] font-bold">
+              <option value="G3_A">Biên bản đối soát đồng thuận</option>
+              <option value="G3_B">Biên bản điều chỉnh hoặc bù trừ</option>
+              <option value="G3_C">Thỏa thuận tạm giữ hoặc giải tỏa sau tranh chấp</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Lý do &amp; nội dung tóm tắt *</label>
+            <textarea [ngModel]="agreementReason()" (ngModelChange)="agreementReason.set($event)" rows="3" placeholder="Ghi rõ căn cứ lập biên bản..." class="w-full p-3 rounded-xl border border-[#bbd2c2]"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="agreementModalOpen.set(false)" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>
+          <button type="button" [disabled]="actionBusy()" (click)="submitCreateAgreement()" class="px-5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white font-bold cursor-pointer">
+            {{ actionBusy() ? 'Đang tạo...' : 'Tạo biên bản' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

@@ -10,6 +10,7 @@ import { quantityError, errorMessage, label, Cart } from './trade.models';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
 import { CartService } from '../buyer/services/cart.service';
+import { ToastService } from '../../shared/components/toast/toast.service';
 
 const base = environment.apiUrl;
 const empty = (buyerId: string): Cart => ({
@@ -133,94 +134,67 @@ describe('Trade API contract', () => {
     req.flush({ data: {} });
   });
 });
-describe('Cart ownership', () => {
-  const currentUser = signal<{ id: string; role: string } | null>(null);
+describe('Cart ownership on the upgraded storefront', () => {
+  const currentUser = signal<{id:string; role:string}|null>(null);
   let http: HttpTestingController;
   let cart: CartService;
+  const toast = {warning:vi.fn(), success:vi.fn(), info:vi.fn(), error:vi.fn()};
   beforeEach(() => {
     currentUser.set(null);
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: AuthService, useValue: { currentUser } },
+        provideHttpClient(), provideHttpClientTesting(),
+        {provide:AuthService,useValue:{currentUser}},
+        {provide:ToastService,useValue:toast},
+        {provide:Router,useValue:{url:'/buyer/cart',navigate:vi.fn()}},
       ],
     });
-    http = TestBed.inject(HttpTestingController);
-    cart = TestBed.inject(CartService);
+    http=TestBed.inject(HttpTestingController);
+    cart=TestBed.inject(CartService);
     TestBed.tick();
   });
-  afterEach(() => http.verify());
-  it('does not load a guest or vendor cart', () => {
-    expect(cart.items()).toEqual([]);
-    currentUser.set({ id: 'vendor', role: 'vendor' });
-    TestBed.tick();
-    http.expectNone(base + '/cart');
+  afterEach(()=>http.verify());
+  it('does not load a guest or vendor cart',()=>{
+    currentUser.set({id:'vendor',role:'vendor'}); TestBed.tick();
+    http.expectNone(base+'/cart');
   });
-  it('drops late responses from an account that has logged out', async () => {
-    currentUser.set({ id: 'buyer-a', role: 'buyer' });
-    TestBed.tick();
-    const old = http.expectOne(base + '/cart');
-    currentUser.set(null);
-    TestBed.tick();
-    old.flush({ data: { ...empty('buyer-a'), totalItems: 9 } });
-    await Promise.resolve();
-    expect(cart.data()).toBeNull();
-    expect(cart.uniqueProductsCount()).toBe(0);
+  it('drops a late response after logging out',()=>{
+    currentUser.set({id:'buyer-a',role:'buyer'}); TestBed.tick();
+    const old=http.expectOne(base+'/cart');
+    currentUser.set(null); TestBed.tick();
+    old.flush({data:empty('buyer-a')});
+    expect(cart.cart()).toBeNull();
   });
-  it('switches accounts without reusing the previous cart', async () => {
-    currentUser.set({ id: 'buyer-a', role: 'buyer' });
-    TestBed.tick();
-    http.expectOne(base + '/cart').flush({ data: { ...empty('buyer-a'), totalItems: 2 } });
-    await Promise.resolve();
-    expect(cart.uniqueProductsCount()).toBe(2);
-    currentUser.set({ id: 'buyer-b', role: 'buyer' });
-    TestBed.tick();
-    expect(cart.data()).toBeNull();
-    http.expectOne(base + '/cart').flush({ data: empty('buyer-b') });
-    await Promise.resolve();
-    expect(cart.data()?.buyerId).toBe('buyer-b');
+  it('clears the old cart and loads the new account',()=>{
+    currentUser.set({id:'buyer-a',role:'buyer'}); TestBed.tick();
+    http.expectOne(base+'/cart').flush({data:empty('buyer-a')});
+    expect(cart.cart()?.buyerId).toBe('buyer-a');
+    currentUser.set({id:'buyer-b',role:'buyer'}); TestBed.tick();
+    expect(cart.cart()).toBeNull();
+    http.expectOne(base+'/cart').flush({data:empty('buyer-b')});
+    expect(cart.cart()?.buyerId).toBe('buyer-b');
   });
-  it('clears the old cart before a new-account mutation, even before effects run', async () => {
-    currentUser.set({ id: 'buyer-a', role: 'buyer' });
+  it('clears the old cart before mutating under a different account',()=>{
+    currentUser.set({id:'buyer-a',role:'buyer'}); TestBed.tick();
+    http.expectOne(base+'/cart').flush({data:empty('buyer-a')});
+    currentUser.set({id:'buyer-b',role:'buyer'});
+    cart.addToCart('product',1);
+    expect(cart.cart()).toBeNull();
     TestBed.tick();
-    http.expectOne(base + '/cart').flush({ data: { ...empty('buyer-a'), totalItems: 9 } });
-    await Promise.resolve();
-    currentUser.set({ id: 'buyer-b', role: 'buyer' });
-    const mutation = cart.add('product', 1);
-    expect(cart.data()).toBeNull();
-    http.expectOne(base + '/cart/items').flush({ data: empty('buyer-b') });
-    await mutation;
-    TestBed.tick();
-    expect(cart.data()?.buyerId).toBe('buyer-b');
+    http.expectOne(base+'/cart/items').flush({data:empty('buyer-b')});
+    expect(cart.cart()?.buyerId).toBe('buyer-b');
   });
-  it('does not let a background refresh invalidate an in-flight cart mutation', async () => {
-    currentUser.set({ id: 'buyer-a', role: 'buyer' });
-    TestBed.tick();
-    http.expectOne(base + '/cart').flush({ data: empty('buyer-a') });
-    await Promise.resolve();
-    const mutation = cart.add('product', 1);
-    await cart.refresh();
-    http.expectNone(base + '/cart');
-    http.expectOne(base + '/cart/items').flush({ data: { ...empty('buyer-a'), totalItems: 1 } });
-    await mutation;
-    expect(cart.busy()).toBe(false);
-    expect(cart.uniqueProductsCount()).toBe(1);
-  });
-  it('blocks duplicate add submissions and never retries a failed additive request', async () => {
-    currentUser.set({ id: 'buyer-a', role: 'buyer' });
-    TestBed.tick();
-    http.expectOne(base + '/cart').flush({ data: empty('buyer-a') });
-    await Promise.resolve();
-    const first = cart.add('product', 2);
-    const second = await cart.add('product', 2);
-    expect(second).toBeNull();
-    const req = http.expectOne(base + '/cart/items');
+  it('does not reload during an in-flight mutation or send a duplicate add',()=>{
+    currentUser.set({id:'buyer-a',role:'buyer'}); TestBed.tick();
+    http.expectOne(base+'/cart').flush({data:empty('buyer-a')});
+    cart.addToCart('product',2);
+    const req=http.expectOne(base+'/cart/items');
+    cart.addToCart('product',2);
+    cart.loadCart();
+    http.expectNone(base+'/cart/items'); http.expectNone(base+'/cart');
     req.error(new ProgressEvent('error'));
-    await first;
-    expect(cart.busy()).toBe(false);
-    expect(cart.error()).toContain('Chưa kết nối');
-    http.expectNone(base + '/cart/items');
+    expect(cart.isLoading()).toBe(false);
+    http.expectNone(base+'/cart/items');
   });
 });
 describe('Trade UX rules', () => {

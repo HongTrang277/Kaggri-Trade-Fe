@@ -26,8 +26,7 @@
               }
             ],
             "styles": [
-              "src/styles.css",
-              "src/app/features/trade/trade.scss"
+              "src/styles.css"
             ],
             "server": "src/main.server.ts",
             "outputMode": "server",
@@ -54,6 +53,11 @@
               ],
               "outputHashing": "all"
             },
+            "pbl6": {
+              "optimization": false,
+              "sourceMap": true,
+              "fileReplacements": [{"replace":"src/environments/environment.ts","with":"src/environments/environment.pbl6.ts"}]
+            },
             "development": {
               "security": {
                 "allowedHosts": ["localhost", "127.0.0.1"]
@@ -71,6 +75,11 @@
             "allowedHosts": ["localhost", "127.0.0.1"]
           },
           "configurations": {
+            "pbl6": {
+              "buildTarget": "fe:build:pbl6",
+              "allowedHosts": ["localhost", "127.0.0.1"],
+              "port": 4300
+            },
             "production": {
               "buildTarget": "fe:build:production"
             },

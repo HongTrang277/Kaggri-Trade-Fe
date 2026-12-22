@@ -740,7 +740,7 @@ export class AdminDataService {
   // MODULE: CATEGORIES & UNITS (Fix ADM-R20, ADM-30, ADM-31)
   // ----------------------------------------------------
   loadCategoriesFromBackend(): void {
-    this.adminApi.getCategories().subscribe({
+    this.adminApi.listAdminCategories().subscribe({
       next: (cats) => {
         if (cats && cats.length > 0) {
           const mapped: CategoryItem[] = cats.map(c => ({

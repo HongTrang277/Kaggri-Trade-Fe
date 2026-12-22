@@ -1,0 +1,59 @@
+:host {
+  display: block;
+}
+
+.landing-hero-bg {
+  transform: scale(1.03);
+  animation: landingHeroDrift 28s ease-in-out infinite alternate;
+}
+
+.landing-hero-overlay {
+  background: linear-gradient(
+    98deg,
+    rgba(4, 34, 21, 0.94) 0%,
+    rgba(6, 44, 27, 0.78) 44%,
+    rgba(8, 48, 30, 0.32) 76%,
+    rgba(6, 40, 25, 0.25) 100%
+  );
+}
+
+.landing-hero-sun {
+  background: radial-gradient(circle at 82% 20%, rgba(235, 198, 118, 0.26) 0%, rgba(235, 198, 118, 0) 45%);
+}
+
+.landing-glass-nav {
+  background: linear-gradient(
+    90deg,
+    rgba(6, 40, 25, 0.6) 0%,
+    rgba(16, 62, 41, 0.44) 55%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 12px 32px -12px rgba(4, 24, 15, 0.42);
+}
+
+.landing-search-pill {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 18px 40px -12px rgba(4, 24, 15, 0.42);
+}
+
+@keyframes landingHeroDrift {
+  from {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.08) translate3d(-1%, -0.6%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero-bg {
+    animation: none;
+    transform: none;
+  }
+}

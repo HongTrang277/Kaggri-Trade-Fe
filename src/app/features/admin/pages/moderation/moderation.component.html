@@ -1,264 +1,248 @@
-@if (!canAccess()) {
-  <!-- 403 Forbidden Screen for Finance Admin (Section 0.2) -->
-  <app-admin-forbidden moduleName="Phân hệ Kiểm duyệt nội dung (Bị chặn với vai trò Tài chính)" />
-} @else {
-  <div class="space-y-6">
-    
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-            Kiểm duyệt sản phẩm & Đánh giá (Moderation)
-          </h1>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-[#08492d] border border-emerald-300">
-            Bảo vệ người tiêu dùng
-          </span>
-        </div>
-        <p class="text-xs text-stone-500 mt-1">
-          Lọc các nội dung vi phạm tiêu chuẩn an toàn thực phẩm, lạm dụng khuyến mãi ảo hoặc ngôn từ phản cảm.
-        </p>
-      </div>
+<section class="max-w-6xl mx-auto space-y-6 animate-fadeIn">
 
-      @if (!canModerate()) {
-        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 text-xs font-bold border border-stone-200">
-          <svg class="w-3.5 h-3.5 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-          <span>Chế độ chỉ xem</span>
+  <!-- Header -->
+  <div class="kt-page-header">
+    <div>
+      <span class="kt-eyebrow">Kiểm duyệt nội dung & Chất lượng sàn</span>
+      <div class="flex flex-wrap items-center gap-2.5 mt-1.5">
+        <h1 class="kt-page-title">Sản phẩm chờ phê duyệt</h1>
+        <span class="kt-badge" [ngClass]="total > 0 ? 'kt-badge-gold' : 'kt-badge-success'">
+          {{ total }} hồ sơ chờ duyệt
         </span>
+      </div>
+      <p class="kt-page-subtitle">
+        Rà soát tên sản phẩm, đơn giá sỉ, MOQ, mô tả quy cách và hình ảnh riêng tư trước khi công bố lên bảng giá thị trường.
+      </p>
+    </div>
+
+    <button type="button" (click)="load(page)" [disabled]="busy()" class="kt-btn kt-btn-secondary kt-btn-sm">
+      <svg class="w-3.5 h-3.5" [class.animate-spin]="busy()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+      <span>Làm mới hàng chờ</span>
+    </button>
+  </div>
+
+  <!-- Error Banner -->
+  @if (error()) {
+    <div role="alert" class="kt-alert kt-alert-danger items-center justify-between">
+      <span>{{ error() }}</span>
+      <button type="button" (click)="load(page)" class="kt-btn kt-btn-secondary kt-btn-sm">Tải lại</button>
+    </div>
+  }
+
+  <!-- Loading Skeleton -->
+  @if (busy() && rows().length === 0) {
+    <div class="space-y-4" role="status" aria-label="Đang tải danh sách chờ duyệt">
+      @for (i of [1,2,3]; track i) {
+        <div class="kt-card bg-white p-6 space-y-4">
+          <div class="h-6 w-64 kt-skeleton"></div>
+          <div class="grid grid-cols-4 gap-3">
+            <div class="h-24 kt-skeleton"></div>
+            <div class="h-24 col-span-3 kt-skeleton"></div>
+          </div>
+        </div>
       }
     </div>
+  } @else {
+    <div class="space-y-5">
+      @for (row of rows(); track row.id) {
+        @let item = row.revisions[0];
+        <article class="kt-card bg-white overflow-hidden">
+          <!-- Card Top Metadata Strip -->
+          <div class="px-5 py-3.5 bg-[#faf8f3] border-b border-[#edf2ee] flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="kt-badge kt-badge-gold">Chờ kiểm duyệt</span>
+              <h2 class="text-base font-extrabold text-[#0a3c26]">{{ item.name }}</h2>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-[#5c7368]">
+              <span>Nhà cung cấp:</span>
+              <strong class="text-[#0a3c26]">{{ row.vendor.displayName }}</strong>
+            </div>
+          </div>
 
-    <!-- Tabs Bar -->
-    <div class="flex items-center gap-2 border-b border-[#edf1ea] pb-2 text-xs font-bold">
-      <button
-        type="button"
-        (click)="activeTab.set('products')"
-        class="pb-2 px-3 border-b-2 transition-all cursor-pointer whitespace-nowrap"
-        [class.text-[#0d623b]]="activeTab() === 'products'"
-        [class.border-[#0d623b]]="activeTab() === 'products'"
-        [class.border-transparent]="activeTab() !== 'products'"
-      >
-        Sản phẩm cảnh báo vi phạm ({{ products().length }})
-      </button>
+          <div class="p-5 sm:p-6 space-y-5">
+            <!-- Standardized Taxonomy Trail -->
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#465b50]">
+              <span class="font-semibold text-[#083b24]">Phân loại chuẩn:</span>
+              <span>{{ item.category?.name || 'Chưa phân loại' }}</span>
+              @if (item.commodity?.name) {
+                <span class="opacity-40">›</span>
+                <strong class="text-[#0d5a37]">{{ item.commodity.name }}</strong>
+              }
+              @if (item.commodityVariety?.name || item.variety) {
+                <span class="opacity-40">›</span>
+                <span>{{ item.commodityVariety?.name || item.variety }}</span>
+              }
+              @if (item.productGrade?.name || item.grade) {
+                <span class="opacity-40">·</span>
+                <span>Phẩm cấp: <strong>{{ item.productGrade?.name || item.grade }}</strong></span>
+              }
+              @if (item.warehouse?.name) {
+                <span class="opacity-40">·</span>
+                <span>Kho: <strong>{{ item.warehouse.name }}</strong></span>
+              }
+            </div>
 
-      <button
-        type="button"
-        (click)="activeTab.set('reviews')"
-        class="pb-2 px-3 border-b-2 transition-all cursor-pointer whitespace-nowrap"
-        [class.text-[#0d623b]]="activeTab() === 'reviews'"
-        [class.border-[#0d623b]]="activeTab() === 'reviews'"
-        [class.border-transparent]="activeTab() !== 'reviews'"
-      >
-        Đánh giá & phản hồi bất thường ({{ reviews().length }})
-      </button>
-    </div>
+            <!-- Key Commercial Specs Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div class="p-3 rounded-[10px] bg-[#faf8f3] border border-[#dce5de]">
+                <span class="text-[#5c7368] block">Giá sỉ đề xuất</span>
+                <strong class="font-mono text-sm font-extrabold text-[#0d5a37] block mt-0.5">
+                  {{ item.unitPriceVnd.toLocaleString('vi-VN') }} ₫ / {{ item.saleUnit | saleUnit }}
+                </strong>
+              </div>
+              <div class="p-3 rounded-[10px] bg-[#faf8f3] border border-[#dce5de]">
+                <span class="text-[#5c7368] block">Đặt tối thiểu (MOQ)</span>
+                <strong class="font-mono text-sm font-bold text-[#14261d] block mt-0.5">
+                  {{ item.minimumOrderQuantity }} {{ item.saleUnit | saleUnit }}
+                </strong>
+              </div>
+              <div class="p-3 rounded-[10px] bg-[#faf8f3] border border-[#dce5de]">
+                <span class="text-[#5c7368] block">Vùng trồng / Xuất xứ</span>
+                <strong class="text-sm font-bold text-[#14261d] block mt-0.5">
+                  {{ item.originProvince || 'Chưa khai báo' }}
+                </strong>
+              </div>
+              <div class="p-3 rounded-[10px] bg-[#faf8f3] border border-[#dce5de]">
+                <span class="text-[#5c7368] block">Số ảnh đính kèm</span>
+                <strong class="font-mono text-sm font-bold text-[#14261d] block mt-0.5">
+                  {{ item.images.length }} ảnh
+                </strong>
+              </div>
+            </div>
 
-    <!-- TAB 1: Products Moderation -->
-    @if (activeTab() === 'products') {
-      <div class="bg-white rounded-3xl border border-[#dce9e0] shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-[#fbfaf6] border-b border-[#edf1ea] text-stone-500 font-extrabold uppercase tracking-wider text-[11px]">
-              <tr>
-                <th class="py-3.5 px-4">Mã kiểm duyệt</th>
-                <th class="py-3.5 px-4">Tên sản phẩm</th>
-                <th class="py-3.5 px-4">Người bán</th>
-                <th class="py-3.5 px-4">Dấu hiệu cảnh báo</th>
-                <th class="py-3.5 px-4">Mức độ</th>
-                <th class="py-3.5 px-4">Trạng thái</th>
-                <th class="py-3.5 px-4 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edf1ea]">
-              @for (p of products(); track p.id) {
-                <tr class="hover:bg-[#fcfdfa] transition-colors">
-                  <td class="py-3.5 px-4 font-mono font-bold text-[#08492d]">
-                    {{ p.id }}
-                    <span class="block text-[10px] text-stone-400 font-normal">{{ p.reportedAt }}</span>
-                  </td>
-
-                  <td class="py-3.5 px-4 font-bold text-stone-900">
-                    {{ p.product }}
-                  </td>
-
-                  <td class="py-3.5 px-4 text-stone-700">
-                    {{ p.vendor }}
-                  </td>
-
-                  <td class="py-3.5 px-4 text-stone-600 max-w-[260px]">
-                    {{ p.flag }}
-                    @if (p.reason) {
-                      <span class="block text-[10px] text-rose-600 font-semibold italic mt-0.5">Lý do: {{ p.reason }}</span>
+            <!-- Description & Images -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-7 space-y-2 text-xs">
+                <span class="kt-kpi-label block">Mô tả sản phẩm</span>
+                <p class="text-sm text-[#334a3f] leading-relaxed bg-[#faf8f3]/60 p-3.5 rounded-[10px] border border-[#edf2ee]">
+                  {{ item.description || 'Không có mô tả chi tiết.' }}
+                </p>
+                @if (item.packagingDescription || item.storageCondition) {
+                  <div class="flex flex-wrap gap-3 text-xs text-[#5c7368] pt-1">
+                    @if (item.packagingDescription) {
+                      <span><strong>Đóng gói:</strong> {{ item.packagingDescription }}</span>
                     }
-                  </td>
+                    @if (item.storageCondition) {
+                      <span><strong>Bảo quản:</strong> {{ item.storageCondition }}</span>
+                    }
+                  </div>
+                }
+              </div>
 
-                  <td class="py-3.5 px-4">
-                    <span
-                      class="px-2 py-0.5 rounded text-[10px] font-bold"
-                      [ngClass]="{
-                        'bg-rose-100 text-rose-900': p.severity === 'Nghiêm trọng' || p.severity === 'Cao',
-                        'bg-amber-100 text-amber-900': p.severity === 'Trung bình',
-                        'bg-stone-100 text-stone-700': p.severity === 'Thấp'
-                      }"
-                    >
-                      {{ p.severity }}
-                    </span>
-                  </td>
-
-                  <td class="py-3.5 px-4">
-                    <span
-                      class="px-2.5 py-1 rounded-full text-[10px] font-bold"
-                      [ngClass]="p.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-900' : p.status === 'HIDDEN' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-900'"
-                    >
-                      {{ p.statusLabel }}
-                    </span>
-                  </td>
-
-                  <!-- Action Buttons (Fix ADM-R19, ADM-35, ADM-36) -->
-                  <td class="py-3.5 px-4 text-right">
-                    <div class="flex items-center justify-end gap-1.5">
-                      @if (canModerate()) {
-                        @if (p.status === 'PENDING') {
-                          <button
-                            type="button"
-                            (click)="onApproveProduct(p.id)"
-                            class="px-2.5 py-1 rounded-lg bg-[#0d623b] hover:bg-[#08492d] text-white font-bold transition-all cursor-pointer shadow-2xs"
-                          >
-                            Duyệt
-                          </button>
-
-                          <button
-                            type="button"
-                            (click)="openHideModal('product', p.id, p.product)"
-                            class="px-2.5 py-1 rounded-lg border border-amber-300 hover:bg-amber-50 text-amber-800 font-bold transition-all cursor-pointer"
-                          >
-                            Ẩn
-                          </button>
-                        } @else if (p.status === 'HIDDEN') {
-                          <!-- Fix ADM-R19, ADM-36: Products already hidden only have "Bỏ ẩn" -->
-                          <button
-                            type="button"
-                            (click)="onUnhideProduct(p.id)"
-                            class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-[#08492d] font-bold transition-all cursor-pointer"
-                          >
-                            Bỏ ẩn
-                          </button>
-                        }
-
-                        <!-- Super Admin terminate vendor button (Fix ADM-R19) -->
-                        @if (canTerminate() && p.severity === 'Nghiêm trọng') {
-                          <button
-                            type="button"
-                            (click)="terminateVendor(p.vendorId, p.vendor)"
-                            class="px-2.5 py-1 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 font-bold transition-all cursor-pointer"
-                          >
-                            Chấm dứt NCC
-                          </button>
-                        }
-                      }
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-    }
-
-    <!-- TAB 2: Reviews Moderation -->
-    @if (activeTab() === 'reviews') {
-      <div class="bg-white rounded-3xl border border-[#dce9e0] shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-[#fbfaf6] border-b border-[#edf1ea] text-stone-500 font-extrabold uppercase tracking-wider text-[11px]">
-              <tr>
-                <th class="py-3.5 px-4">Mã</th>
-                <th class="py-3.5 px-4">Bên đánh giá → Bên nhận</th>
-                <th class="py-3.5 px-4">Số sao & Nội dung</th>
-                <th class="py-3.5 px-4">Mức độ</th>
-                <th class="py-3.5 px-4">Trạng thái</th>
-                <th class="py-3.5 px-4 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edf1ea]">
-              @for (r of reviews(); track r.id) {
-                <tr class="hover:bg-[#fcfdfa] transition-colors">
-                  <td class="py-3.5 px-4 font-mono font-bold text-[#08492d]">
-                    {{ r.id }}
-                    <span class="block text-[10px] text-stone-400 font-normal">{{ r.reportedAt }}</span>
-                  </td>
-
-                  <td class="py-3.5 px-4 space-y-0.5">
-                    <strong class="font-bold text-stone-900 block truncate max-w-[200px]">{{ r.fromBuyer }}</strong>
-                    <span class="text-stone-500 text-[11px] block truncate max-w-[200px]">→ {{ r.toVendor }}</span>
-                  </td>
-
-                  <td class="py-3.5 px-4 max-w-[320px]">
-                    <div class="flex items-center gap-1 font-bold text-amber-500 mb-0.5">
-                      @for (star of [1,2,3,4,5]; track star) {
-                        <span>{{ star <= r.rating ? '★' : '☆' }}</span>
-                      }
-                      <span class="text-stone-500 text-[11px] ml-1">({{ r.rating }}/5)</span>
-                    </div>
-                    <p class="text-stone-700 leading-snug">{{ r.content }}</p>
-                  </td>
-
-                  <td class="py-3.5 px-4">
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">
-                      {{ r.severity }}
-                    </span>
-                  </td>
-
-                  <td class="py-3.5 px-4">
-                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" [ngClass]="r.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-900' : r.status === 'HIDDEN' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-900'">
-                      {{ r.statusLabel }}
-                    </span>
-                  </td>
-
-                  <td class="py-3.5 px-4 text-right">
-                    <div class="flex items-center justify-end gap-1.5">
-                      @if (canModerate() && r.status === 'PENDING') {
+              <div class="lg:col-span-5 space-y-2">
+                <span class="kt-kpi-label block">Ảnh thẩm định (nhấp để phóng to)</span>
+                @if (item.images.length > 0) {
+                  <div class="flex flex-wrap gap-2.5">
+                    @for (image of item.images; track image.id) {
+                      @if (imageUrl(image); as url) {
                         <button
                           type="button"
-                          (click)="onApproveReview(r.id)"
-                          class="px-2.5 py-1 rounded-lg bg-[#0d623b] hover:bg-[#08492d] text-white font-bold transition-all cursor-pointer shadow-2xs"
+                          (click)="lightboxImage.set({ url, title: item.name })"
+                          class="group relative w-28 h-24 rounded-[10px] overflow-hidden border border-[#dce5de] hover:border-[#0d5a37] cursor-pointer transition-all"
                         >
-                          Giữ nguyên
+                          <img [src]="url" [alt]="item.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                         </button>
-
-                        <button
-                          type="button"
-                          (click)="openHideModal('review', r.id, r.id)"
-                          class="px-2.5 py-1 rounded-lg border border-rose-300 hover:bg-rose-50 text-rose-700 font-bold transition-all cursor-pointer"
-                        >
-                          Ẩn đánh giá
-                        </button>
+                      } @else {
+                        <div class="w-28 h-24 rounded-[10px] kt-skeleton"></div>
                       }
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+                    }
+                  </div>
+                } @else {
+                  <div class="p-4 rounded-[10px] border border-dashed border-[#dce5de] text-xs text-[#82968c] text-center">
+                    Hồ sơ chưa có ảnh đính kèm
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Moderation Decision Bar -->
+            <div class="pt-4 border-t border-[#edf2ee] space-y-3">
+              <div>
+                <label [for]="'reason-' + row.id" class="kt-label">
+                  Ghi chú kiểm duyệt / Lý do (bắt buộc khi yêu cầu sửa hoặc từ chối)
+                </label>
+                <input
+                  [id]="'reason-' + row.id"
+                  class="kt-input"
+                  [(ngModel)]="reasons[row.id]"
+                  placeholder="Nhập nhận xét về hình ảnh, đơn giá, quy cách hoặc lý do từ chối..."
+                  maxlength="2000"
+                />
+              </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  class="kt-btn kt-btn-danger-outline"
+                  [disabled]="busy()"
+                  (click)="decide(row, 'REJECT')"
+                >
+                  Từ chối hồ sơ
+                </button>
+                <button
+                  type="button"
+                  class="kt-btn kt-btn-secondary"
+                  [disabled]="busy()"
+                  (click)="decide(row, 'NEEDS_CHANGES')"
+                >
+                  Yêu cầu nhà cung cấp sửa
+                </button>
+                <button
+                  type="button"
+                  class="kt-btn kt-btn-primary"
+                  [disabled]="busy()"
+                  (click)="decide(row, 'APPROVE')"
+                >
+                  ✓ Phê duyệt & Niêm yết
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      } @empty {
+        @if (!busy() && !error()) {
+          <div class="kt-card bg-white p-14 text-center space-y-3">
+            <div class="w-14 h-14 rounded-full bg-[#e7f3ec] text-[#0d5a37] flex items-center justify-center mx-auto">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <h2 class="text-base font-extrabold text-[#0a3c26]">Không còn sản phẩm chờ duyệt</h2>
+            <p class="text-xs text-[#5c7368]">Tất cả các phiên bản sản phẩm do nhà cung cấp gửi lên đều đã được xử lý.</p>
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <!-- Pagination -->
+  @if (page > 1 || page * 10 < total) {
+    <nav aria-label="Phân trang kiểm duyệt" class="kt-card bg-white px-5 py-3.5 flex items-center justify-between text-xs">
+      <span class="text-[#5c7368]">Trang <strong class="text-[#0a3c26] font-mono">{{ page }}</strong> · Tổng {{ total }} hồ sơ</span>
+      <div class="flex items-center gap-2">
+        <button type="button" class="kt-btn kt-btn-secondary kt-btn-sm" [disabled]="busy() || page <= 1" (click)="load(page - 1)">
+          ← Trang trước
+        </button>
+        <button type="button" class="kt-btn kt-btn-secondary kt-btn-sm" [disabled]="busy() || page * 10 >= total" (click)="load(page + 1)">
+          Trang sau →
+        </button>
+      </div>
+    </nav>
+  }
+
+  <!-- Lightbox Modal for Authenticated Review Image -->
+  @if (lightboxImage(); as img) {
+    <div (click)="lightboxImage.set(null)" class="fixed inset-0 z-50 bg-[#062819]/80 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+      <div (click)="$event.stopPropagation()" class="bg-white rounded-[16px] max-w-3xl w-full overflow-hidden shadow-2xl border border-[#dce5de]">
+        <div class="px-5 py-3 border-b border-[#edf2ee] flex items-center justify-between">
+          <strong class="text-sm font-extrabold text-[#0a3c26] truncate">{{ img.title }}</strong>
+          <button type="button" (click)="lightboxImage.set(null)" class="kt-btn kt-btn-ghost kt-btn-sm">Đóng ✕</button>
+        </div>
+        <div class="p-4 bg-[#faf8f3] flex items-center justify-center max-h-[75vh] overflow-auto">
+          <img [src]="img.url" [alt]="img.title" class="max-h-[68vh] w-auto rounded-[10px] object-contain" />
         </div>
       </div>
-    }
+    </div>
+  }
 
-    <!-- Hide Reason Modal -->
-    @if (hideTarget(); as target) {
-      <app-admin-reason-modal
-        [title]="target.type === 'product' ? 'Ẩn sản phẩm vi phạm' : 'Ẩn đánh giá không chuẩn mực'"
-        [subtitle]="target.name"
-        confirmText="Xác nhận ẩn nội dung"
-        confirmButtonClass="bg-rose-600 hover:bg-rose-700 text-white"
-        placeholder="Nêu rõ vi phạm chính sách kiểm duyệt (tối thiểu 10 ký tự)..."
-        [minLength]="10"
-        (confirm)="onHideConfirm($event)"
-        (cancel)="closeHideModal()"
-      />
-    }
-
-  </div>
-}
-
+</section>

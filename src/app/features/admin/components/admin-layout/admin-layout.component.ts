@@ -1,3 +1,4 @@
+import { AuthService } from '../../../../core/auth/auth.service';
 import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
@@ -29,6 +30,7 @@ interface MenuGroup {
   styleUrl: './admin-layout.component.scss'
 })
 export class AdminLayoutComponent {
+  readonly session = inject(AuthService);
   readonly auth = inject(AdminAuthService);
   readonly data = inject(AdminDataService);
   private readonly router = inject(Router);
@@ -79,17 +81,19 @@ export class AdminLayoutComponent {
 
     const groups: MenuGroup[] = [
       {
-        title: 'Tổng quan',
+        title: 'Tổng Quan',
         visible: () => true,
         items: [
-          {
-            id: 'orders', label: 'Đơn hàng', route: '/admin/orders', visible: () => true
-          },
-          { id: 'payments', label: 'Thanh toán', route: '/admin/payments', visible: () => true },
           {
             id: 'dashboard',
             label: 'Tổng quan nền tảng',
             route: '/admin/dashboard',
+            visible: () => true
+          },
+          {
+            id: 'demand-forecast',
+            label: 'Dự báo nhu cầu',
+            route: '/admin/reports/demand',
             visible: () => true
           },
           {
@@ -101,7 +105,7 @@ export class AdminLayoutComponent {
         ]
       },
       {
-        title: 'Vận hành',
+        title: 'Vận Hành',
         visible: () => role !== 'FIN_ADMIN', // Hide if Finance has zero actionable items
         items: [
           {
@@ -114,13 +118,13 @@ export class AdminLayoutComponent {
           },
           {
             id: 'accounts-vendor',
-            label: 'Quản lý người bán',
+            label: 'Quản lý Người bán',
             route: '/admin/accounts-vendor',
             visible: () => true
           },
           {
             id: 'accounts-buyer',
-            label: 'Quản lý người mua',
+            label: 'Quản lý Người mua',
             route: '/admin/accounts-buyer',
             visible: () => true
           },
@@ -141,9 +145,63 @@ export class AdminLayoutComponent {
         ]
       },
       {
-        title: 'Tài chính',
+        title: 'Tài Chính',
         visible: () => true,
         items: [
+          {
+            id: 'finance',
+            label: 'Tổng quan công nợ',
+            route: '/admin/finance',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN' || role === 'COMP_ADMIN'
+          },
+          {
+            id: 'credit-applications',
+            label: 'Hồ sơ xin hạn mức',
+            route: '/admin/credit-applications',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
+          },
+          {
+            id: 'credit-accounts',
+            label: 'Tài khoản tín dụng',
+            route: '/admin/credit-accounts',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
+          },
+          {
+            id: 'finance-receivables',
+            label: 'Khoản phải thu từ người mua',
+            route: '/admin/finance/receivables',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
+          },
+          {
+            id: 'finance-payables',
+            label: 'Khoản phải trả nhà cung cấp',
+            route: '/admin/finance/payables',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
+          },
+          {
+            id: 'finance-extensions',
+            label: 'Yêu cầu gia hạn nợ',
+            route: '/admin/finance/extensions',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'OPS_ADMIN'
+          },
+          {
+            id: 'settlements',
+            label: 'Đối soát & Thanh toán',
+            route: '/admin/settlements',
+            visible: () => true
+          },
+          {
+            id: 'finance-payouts',
+            label: 'Chi trả nhà cung cấp',
+            route: '/admin/finance/payouts',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'COMP_ADMIN'
+          },
+          {
+            id: 'finance-adjustments',
+            label: 'Điều chỉnh công nợ',
+            route: '/admin/finance/adjustments',
+            visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN'
+          },
           {
             id: 'transactions',
             label: 'Giám sát giao dịch',
@@ -157,22 +215,16 @@ export class AdminLayoutComponent {
             badge: () => this.pendingRefundCount(),
             badgeClass: 'bg-emerald-100 text-emerald-900 border border-emerald-300',
             visible: () => role === 'SUPER_ADMIN' || role === 'FIN_ADMIN' || role === 'COMP_ADMIN' // Section 0.2: Ops blocked
-          },
-          {
-            id: 'settlements',
-            label: 'Đối soát & Thanh toán',
-            route: '/admin/settlements',
-            visible: () => true
           }
         ]
       },
       {
-        title: 'Nội dung & Cấu hình',
+        title: 'Nội Dung & Cấu Hình',
         visible: () => true,
         items: [
           {
             id: 'categories',
-            label: 'Danh mục & đơn vị tính',
+            label: 'Danh mục & Đơn vị tính',
             route: '/admin/categories',
             visible: () => true
           },
@@ -185,7 +237,7 @@ export class AdminLayoutComponent {
         ]
       },
       {
-        title: 'Bảo mật & Tuân thủ',
+        title: 'Bảo Mật & Tuân Thủ',
         visible: () => role === 'SUPER_ADMIN' || role === 'COMP_ADMIN', // Section 0.2: Ops and Finance hidden
         items: [
           {
@@ -208,7 +260,7 @@ export class AdminLayoutComponent {
     return groups
       .map(g => ({
         ...g,
-        items: g.items.filter(item => item.visible())
+        items: g.items.filter(item => item.visible() && !['config','rbac','disputes','audit','reports','refunds'].includes(item.id))
       }))
       .filter(g => g.visible() && g.items.length > 0);
   });
@@ -219,6 +271,7 @@ export class AdminLayoutComponent {
   }
 
   logout(): void {
+    this.session.logout();
     this.toast.info('Đã đăng xuất khỏi tài khoản Quản trị viên.', 'Đăng xuất');
     this.router.navigate(['/auth/login']);
   }

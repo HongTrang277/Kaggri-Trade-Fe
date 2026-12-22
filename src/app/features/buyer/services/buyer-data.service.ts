@@ -1,12 +1,12 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, of, EMPTY, expand, reduce } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { Product, VendorSummary, ProductCategory } from '../../../shared/models/product.model';
 import { PaymentMethod } from '../../../shared/models/order.model';
 import { CatalogApiService, CatalogQuery } from '../../../core/services/catalog-api.service';
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class BuyerDataService {
   private readonly catalogApi = inject(CatalogApiService);
@@ -15,25 +15,29 @@ export class BuyerDataService {
 
   private readonly paymentMethods: PaymentMethod[] = [
     {
-      id: 'escrow_bank_transfer',
-      title: 'Chuyển khoản ký quỹ sàn Kaggri-Trade',
-      name: 'Chuyển khoản ký quỹ sàn Kaggri-Trade',
-      description:
-        'Tiền được phong tỏa an toàn qua hệ thống Escrow và chỉ giải ngân sau khi nhận hàng',
+      id: 'vietqr',
+      title: 'Chuyển khoản qua PayOS',
+      name: 'Chuyển khoản qua PayOS',
+      description: 'Quét mã QR để chuyển khoản từ ứng dụng ngân hàng.',
       type: 'escrow',
-      isDefault: true,
-      badge: 'Bảo vệ kép 100%',
+      isDefault: true
+    },
+    {
+      id: 'escrow_bank_transfer',
+      title: 'Chuyển khoản qua Kaggri-Trade',
+      name: 'Chuyển khoản qua Kaggri-Trade',
+      description: 'Khoản tiền được giữ đến khi xác nhận đã nhận hàng.',
+      type: 'escrow',
+      isDefault: false
     },
     {
       id: 'b2b_credit_line',
-      title: 'Hạn mức công nợ doanh nghiệp (B2B Credit)',
-      name: 'Hạn mức công nợ doanh nghiệp (B2B Credit)',
-      description:
-        'Thanh toán trả chậm theo chu kỳ NET 15 hoặc NET 30 dành cho pháp nhân đã thẩm định',
+      title: 'Mua chịu theo hạn mức',
+      name: 'Mua chịu theo hạn mức',
+      description: 'Doanh nghiệp có hạn mức có thể thanh toán theo kỳ hạn đã được duyệt.',
       type: 'credit',
-      isDefault: false,
-      badge: 'NET 15 / NET 30',
-    },
+      isDefault: false
+    }
   ];
 
   /**
@@ -48,30 +52,14 @@ export class BuyerDataService {
    */
   getProducts(query?: CatalogQuery): Observable<Product[]> {
     return this.catalogApi.getCatalog(query).pipe(
-      map((res) => {
+      map(res => {
         this.cachedProducts = res.items;
         return res.items;
       }),
-      catchError((err) => {
+      catchError(err => {
         console.error('Lỗi khi tải danh mục sản phẩm từ Backend:', err);
         return of([]);
-      }),
-    );
-  }
-
-  // Read all public pages for the current demo catalogue; never private/draft products.
-  getPublicProducts(): Observable<Product[]> {
-    return this.catalogApi.getCatalog({ page: 1, limit: 100 }).pipe(
-      expand((result) =>
-        result.pagination && result.pagination.page < result.pagination.pages
-          ? this.catalogApi.getCatalog({ page: result.pagination.page + 1, limit: 100 })
-          : EMPTY,
-      ),
-      reduce((products, result) => [...products, ...result.items], [] as Product[]),
-      map((products) => {
-        this.cachedProducts = products;
-        return products;
-      }),
+      })
     );
   }
 
@@ -79,18 +67,13 @@ export class BuyerDataService {
    * Lấy chi tiết sản phẩm theo slug hoặc ID từ Backend GET /products/:slug
    */
   getProductById(idOrSlug: string): Observable<Product | undefined> {
-    // Thử tìm trong cache trước
-    const cached = this.cachedProducts.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
-    if (cached) {
-      return of(cached);
-    }
-
+    // The catalog response omits the product's payment policy.
     return this.catalogApi.getProductDetail(idOrSlug).pipe(
-      map((p) => p),
-      catchError((err) => {
+      map(p => p),
+      catchError(err => {
         console.error(`Lỗi khi tải sản phẩm ${idOrSlug} từ Backend:`, err);
         return of(undefined);
-      }),
+      })
     );
   }
 
@@ -102,7 +85,9 @@ export class BuyerDataService {
       return of(this.extractVendors(this.cachedProducts));
     }
 
-    return this.getProducts().pipe(map((products) => this.extractVendors(products)));
+    return this.getProducts().pipe(
+      map(products => this.extractVendors(products))
+    );
   }
 
   private extractVendors(products: Product[]): VendorSummary[] {
@@ -133,10 +118,7 @@ export class BuyerDataService {
     return product.priceTiers[product.priceTiers.length - 1].unitPrice;
   }
 
-  validateQuantity(
-    product: Product,
-    quantity: number,
-  ): { valid: boolean; adjustedQty: number; message?: string } {
+  validateQuantity(product: Product, quantity: number): { valid: boolean; adjustedQty: number; message?: string } {
     const moq = product.minOrderQty || 1;
     const unitName = product.saleUnit || product.unit || 'kg';
 
@@ -144,7 +126,7 @@ export class BuyerDataService {
       return {
         valid: false,
         adjustedQty: moq,
-        message: `Số lượng đặt tối thiểu (MOQ) cho sản phẩm này là ${moq} ${unitName}.`,
+        message: `Số lượng đặt tối thiểu (MOQ) cho sản phẩm này là ${moq} ${unitName}.`
       };
     }
 
@@ -152,7 +134,7 @@ export class BuyerDataService {
       return {
         valid: false,
         adjustedQty: moq,
-        message: `Số lượng chưa đạt mức tối thiểu (MOQ: ${moq} ${unitName}). Hệ thống đã gợi ý số lượng hợp lệ.`,
+        message: `Số lượng chưa đạt mức tối thiểu (MOQ: ${moq} ${unitName}). Hệ thống đã gợi ý số lượng hợp lệ.`
       };
     }
 
@@ -160,7 +142,7 @@ export class BuyerDataService {
       return {
         valid: false,
         adjustedQty: product.availableQty,
-        message: `Số lượng yêu cầu (${quantity} ${unitName}) vượt quá tồn kho khả dụng (${product.availableQty} ${unitName}). Đã điều chỉnh về mức tối đa sẵn sàng giao.`,
+        message: `Số lượng yêu cầu (${quantity} ${unitName}) vượt quá tồn kho khả dụng (${product.availableQty} ${unitName}). Đã điều chỉnh về mức tối đa sẵn sàng giao.`
       };
     }
 
@@ -169,20 +151,14 @@ export class BuyerDataService {
 
   refreshStock(productId: string): Observable<{ availableQty: number; updatedAt: string }> {
     return this.catalogApi.getProductDetail(productId).pipe(
-      map((p) => ({
+      map(p => ({
         availableQty: p.availableQty,
-        updatedAt: new Date().toLocaleTimeString('vi-VN', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        }),
+        updatedAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
       })),
-      catchError(() =>
-        of({
-          availableQty: 0,
-          updatedAt: new Date().toLocaleTimeString('vi-VN'),
-        }),
-      ),
+      catchError(() => of({
+        availableQty: 0,
+        updatedAt: new Date().toLocaleTimeString('vi-VN')
+      }))
     );
   }
 }

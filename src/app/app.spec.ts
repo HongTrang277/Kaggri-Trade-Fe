@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [provideHttpClient(), provideRouter([])],
     })
       .compileComponents();
   });
@@ -17,11 +18,9 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('renders the router outlet and shared toast container', async () => {
+  it('should have title fe', () => {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('router-outlet')).toBeTruthy();
-    expect(compiled.querySelector('app-toast-container')).toBeTruthy();
+    const app = fixture.componentInstance;
+    expect(app['title']()).toBe('fe');
   });
 });

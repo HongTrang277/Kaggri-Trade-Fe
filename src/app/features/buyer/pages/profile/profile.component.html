@@ -1,98 +1,170 @@
-<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-  
-  <div class="pb-4 border-b border-[#edf1ea]">
-    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-      Hồ sơ doanh nghiệp người mua
-    </h1>
-    <p class="text-xs text-stone-500 mt-1">
-      Thông tin pháp nhân xuất hóa đơn và hạn mức công nợ B2B trên sàn Kaggri-Trade.
-    </p>
+<div class="kt-stage kt-stage--compact">
+  <div class="kt-backdrop" aria-hidden="true">
+    <img src="/img/login-bg-highland.jpg" alt="" class="kt-backdrop-img" />
+    <div class="kt-backdrop-overlay"></div>
   </div>
+  <div class="kt-orb-gold" aria-hidden="true"></div>
+  <div class="kt-orb-emerald" aria-hidden="true"></div>
+
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-8 pb-16 space-y-6">
+
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight text-white">Hồ sơ tài khoản</h1>
+    <a routerLink="/buyer/debts" class="kt-glass-pill px-3.5 py-2 rounded-xl text-xs font-semibold text-white w-fit">
+      Công nợ &amp; Hạn mức →
+    </a>
+  </header>
 
   <div class="space-y-6">
-    
-    <!-- Credit Limit Card -->
-    <div class="bg-gradient-to-br from-[#08492d] to-[#0d623b] text-white rounded-3xl p-6 sm:p-8 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-bold uppercase tracking-wider text-emerald-200">
-          Hạn mức công nợ doanh nghiệp (B2B Credit)
-        </span>
-        <span class="px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold text-white">
-          Đã thẩm định
-        </span>
-      </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-        <div>
-          <span class="text-emerald-200 block">Hạn mức khả dụng:</span>
-          <strong class="text-2xl font-black text-white block mt-1">
-            {{ profile.creditAvailable | price }}
-          </strong>
+    <!-- Real Credit Account Card -->
+    <div class="kt-card-forest p-6 sm:p-7 space-y-5">
+      @if (isLoadingCredit()) {
+        <div class="py-6 text-xs text-emerald-100/80">Đang tải hạn mức mua chịu...</div>
+      } @else if (creditLoadError()) {
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <span class="text-emerald-100">{{ creditLoadError() }}</span>
+          <button type="button" (click)="loadCreditAccount()" class="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 font-bold cursor-pointer w-fit">
+            Thử lại
+          </button>
         </div>
-        <div>
-          <span class="text-emerald-200 block">Đang sử dụng:</span>
-          <strong class="text-lg font-bold text-emerald-100 block mt-1">
-            {{ profile.creditUsed | price }}
-          </strong>
+      } @else if (creditAccount(); as acc) {
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-200">
+            Hạn mức mua chịu của doanh nghiệp
+          </span>
+          <span class="px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold text-white">
+            {{ accountStatusLabels[acc.status].label }}
+          </span>
         </div>
-        <div>
-          <span class="text-emerald-200 block">Tổng định mức cấp:</span>
-          <strong class="text-lg font-bold text-emerald-100 block mt-1">
-            {{ profile.creditLimit | price }}
-          </strong>
-        </div>
-      </div>
 
-      <p class="text-xs text-emerald-100/80 pt-2 border-t border-white/15">
-        Điều khoản thanh toán: {{ profile.creditTerm }}
-      </p>
+        @if (acc.status === 'NOT_APPLIED') {
+          <div class="space-y-3">
+            <p class="text-xs text-emerald-100/90">
+              Doanh nghiệp chưa kích hoạt hạn mức mua chịu. Đăng ký hạn mức để được đặt cọc khi nhận hàng hoặc mua chịu theo kỳ hạn.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <a
+                routerLink="/buyer/credit/apply"
+                class="px-4 py-2 rounded-xl bg-white text-[#08492d] hover:bg-emerald-50 text-xs font-bold transition shadow-xs"
+              >
+                {{ acc.applicationStatus ? 'Xem trạng thái hồ sơ' : 'Đăng ký hạn mức mua chịu' }}
+              </a>
+              <a
+                routerLink="/buyer/debts"
+                class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition"
+              >
+                Cổng công nợ
+              </a>
+            </div>
+          </div>
+        } @else {
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
+            <div>
+              <span class="text-emerald-200 block">Hạn mức khả dụng:</span>
+              <strong class="text-2xl font-black text-white block mt-1 font-mono">
+                {{ acc.availableCreditVnd | price }}
+              </strong>
+            </div>
+            <div>
+              <span class="text-emerald-200 block">Dư nợ hiện tại:</span>
+              <strong class="text-lg font-bold text-emerald-100 block mt-1 font-mono">
+                {{ acc.outstandingAmountVnd | price }}
+              </strong>
+            </div>
+            <div>
+              <span class="text-emerald-200 block">Hạn mức dành cho đơn chưa nghiệm thu:</span>
+              <strong class="text-lg font-bold text-emerald-100 block mt-1 font-mono">
+                {{ acc.reservedAmountVnd | price }}
+              </strong>
+            </div>
+            <div>
+              <span class="text-emerald-200 block">Hạn mức được cấp:</span>
+              <strong class="text-lg font-bold text-emerald-100 block mt-1 font-mono">
+                {{ acc.creditLimitVnd | price }}
+              </strong>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div class="text-emerald-100/90 space-y-1">
+              @if (acc.policy; as pol) {
+                <p>
+                  Điều khoản: <strong>{{ pol.termDays }} ngày từ khi nghiệm thu</strong> •
+                  Trả trước tối thiểu {{ pol.minUpfrontBps / 100 }}%
+                </p>
+              }
+              @if (acc.overdueAmountVnd > 0) {
+                <p class="text-amber-200 font-bold">
+                  Cảnh báo: Đang có {{ acc.overdueAmountVnd | price }} công nợ quá hạn.
+                </p>
+              }
+            </div>
+            <div class="flex items-center gap-2">
+              <a
+                routerLink="/buyer/debts"
+                class="px-4 py-2 rounded-xl bg-white text-[#08492d] hover:bg-emerald-50 font-bold transition shadow-xs whitespace-nowrap"
+              >
+                {{ acc.status === 'PENDING_ACCEPTANCE' ? 'Chấp nhận chính sách & Xem nợ' : 'Quản lý công nợ' }}
+              </a>
+              <a
+                routerLink="/buyer/credit/apply"
+                class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold transition whitespace-nowrap"
+              >
+                Hồ sơ hạn mức mua chịu
+              </a>
+            </div>
+          </div>
+        }
+      }
     </div>
 
     <!-- Company Details Form -->
-    <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 sm:p-8 shadow-xs space-y-5">
-      <h3 class="text-sm font-extrabold text-[#08492d] pb-3 border-b border-[#edf1ea]">
-        Thông tin Pháp nhân & Liên hệ
-      </h3>
+    <div class="kt-glass p-6 sm:p-7 space-y-5">
+      <h2 class="text-sm font-bold text-[#083b24] pb-3 border-b border-[#0a3c26]/[0.07]">
+        Thông tin pháp nhân &amp; Liên hệ
+      </h2>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
         <div>
-          <label class="block font-bold text-stone-700 mb-1">Tên tổ chức / HTX</label>
-          <input type="text" [(ngModel)]="profile.companyName" class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold" />
+          <label class="kt-label">Tên tổ chức / Doanh nghiệp</label>
+          <input type="text" [(ngModel)]="profile.companyName" class="w-full rounded-xl bg-[#f3f6f3] border-0 px-3.5 py-2.5 font-semibold text-[#0e2419] focus:bg-white focus:ring-2 focus:ring-[#0d623b]/20 outline-none transition" />
         </div>
 
         <div>
-          <label class="block font-bold text-stone-700 mb-1">Mã số thuế</label>
-          <input type="text" [(ngModel)]="profile.taxCode" class="w-full p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-mono font-bold" />
+          <label class="kt-label">Mã số thuế</label>
+          <input type="text" [(ngModel)]="profile.taxCode" class="w-full rounded-xl bg-[#f3f6f3] border-0 px-3.5 py-2.5 kt-num font-semibold text-[#0e2419] focus:bg-white focus:ring-2 focus:ring-[#0d623b]/20 outline-none transition" />
         </div>
 
         <div>
-          <label class="block font-bold text-stone-700 mb-1">Người đại diện mua hàng</label>
-          <input type="text" [(ngModel)]="profile.representative" class="w-full p-2.5 rounded-xl border border-[#bbd2c2]" />
+          <label class="kt-label">Người đại diện mua hàng</label>
+          <input type="text" [(ngModel)]="profile.representative" class="w-full rounded-xl bg-[#f3f6f3] border-0 px-3.5 py-2.5 text-[#0e2419] focus:bg-white focus:ring-2 focus:ring-[#0d623b]/20 outline-none transition" />
         </div>
 
         <div>
-          <label class="block font-bold text-stone-700 mb-1">Số điện thoại liên hệ</label>
-          <input type="text" [(ngModel)]="profile.phone" class="w-full p-2.5 rounded-xl border border-[#bbd2c2]" />
+          <label class="kt-label">Số điện thoại liên hệ</label>
+          <input type="text" [(ngModel)]="profile.phone" class="w-full rounded-xl bg-[#f3f6f3] border-0 px-3.5 py-2.5 kt-num text-[#0e2419] focus:bg-white focus:ring-2 focus:ring-[#0d623b]/20 outline-none transition" />
         </div>
 
         <div class="sm:col-span-2">
-          <label class="block font-bold text-stone-700 mb-1">Địa chỉ trụ sở chính</label>
-          <input type="text" [(ngModel)]="profile.headquarters" class="w-full p-2.5 rounded-xl border border-[#bbd2c2]" />
+          <label class="kt-label">Địa chỉ trụ sở chính</label>
+          <input type="text" [(ngModel)]="profile.headquarters" class="w-full rounded-xl bg-[#f3f6f3] border-0 px-3.5 py-2.5 text-[#0e2419] focus:bg-white focus:ring-2 focus:ring-[#0d623b]/20 outline-none transition" />
         </div>
       </div>
 
-      <div class="pt-4 border-t border-[#edf1ea] flex justify-end">
+      <div class="pt-4 border-t border-[#0a3c26]/[0.07] flex justify-end">
         <button
           type="button"
           (click)="saveProfile()"
-          class="px-6 py-2.5 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold shadow-md transition-all cursor-pointer"
+          [disabled]="isSaving()"
+          class="kt-btn kt-btn-primary"
         >
-          Lưu thay đổi hồ sơ
+          {{ isSaving() ? 'Đang lưu...' : 'Lưu thay đổi hồ sơ' }}
         </button>
       </div>
     </div>
 
   </div>
 
+  </div>
 </div>
-

@@ -5,18 +5,17 @@
   <!-- ============================================================== -->
   @if (!selectedVendor()) {
     <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf1ea]">
+    <div class="kt-page-header">
       <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#08492d]">
-            Quản lý tài khoản người bán (Vendor)
-          </h1>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-[#08492d] border border-emerald-200">
+        <span class="kt-eyebrow">Quản trị nhà cung cấp</span>
+        <div class="flex flex-wrap items-center gap-2.5 mt-1.5">
+          <h1 class="kt-page-title">Tài khoản nhà cung cấp (Vendor)</h1>
+          <span class="kt-badge kt-badge-success">
             {{ filteredVendors().length }} Nhà vườn / HTX
           </span>
         </div>
-        <p class="text-xs text-stone-500 mt-1">
-          Giám sát trạng thái hoạt động, hồ sơ giấy tờ pháp lý và lịch sử giao dịch nông sản của đối tác bên bán.
+        <p class="kt-page-subtitle">
+          Giám sát trạng thái hoạt động, hồ sơ pháp lý và lịch sử giao dịch của các đối tác cung ứng nông sản.
         </p>
       </div>
 
@@ -188,7 +187,7 @@
           </button>
           
           <div class="flex items-center gap-1.5 text-xs text-stone-400">
-            <span>Quản lý người bán</span>
+            <span>Quản lý Người bán</span>
             <span>/</span>
             <span class="font-bold text-[#08492d]">{{ v.company }}</span>
           </div>
@@ -228,57 +227,68 @@
         </div>
       </div>
 
-      <!-- Header Card Profile Summary -->
-      <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div class="space-y-1.5">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <h2 class="text-xl sm:text-2xl font-extrabold text-[#08492d] tracking-tight">
+      <!-- Header Profile Summary (Forest Gradient + Unified Metric Strip) -->
+      <div class="rounded-2xl bg-gradient-to-br from-[#072e1d] via-[#0a3c26] to-[#115838] text-white p-6 shadow-[0_18px_40px_-18px_rgba(6,40,25,0.45)] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
               {{ v.company }}
             </h2>
             <span
-              class="px-2.5 py-1 rounded-full text-[11px] font-bold"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
               [ngClass]="{
-                'bg-emerald-100 text-emerald-900 border border-emerald-200': v.status === 'active',
-                'bg-amber-100 text-amber-900 border border-amber-200': v.status === 'suspended',
-                'bg-rose-100 text-rose-900 border border-rose-200': v.status === 'terminated',
-                'bg-sky-100 text-sky-900 border border-sky-200': v.status === 'pending_kyc'
+                'bg-emerald-400/20 text-emerald-100': v.status === 'active',
+                'bg-amber-400/25 text-amber-100': v.status === 'suspended',
+                'bg-rose-400/25 text-rose-100': v.status === 'terminated',
+                'bg-sky-400/25 text-sky-100': v.status === 'pending_kyc'
               }"
             >
+              <span
+                class="w-1.5 h-1.5 rounded-full"
+                [ngClass]="{
+                  'bg-emerald-300': v.status === 'active',
+                  'bg-amber-300': v.status === 'suspended',
+                  'bg-rose-300': v.status === 'terminated',
+                  'bg-sky-300': v.status === 'pending_kyc'
+                }"
+              ></span>
               {{ v.status === 'active' ? 'Đang hoạt động' : v.status === 'suspended' ? 'Đang tạm khóa' : v.status === 'terminated' ? 'Đã chấm dứt' : 'Chờ duyệt KYC' }}
             </span>
           </div>
 
-          <p class="text-xs text-stone-500">
-            Mã định danh: <span class="font-mono font-bold text-[#08492d]">{{ v.id }}</span>
-            • Ngày đăng ký: <span class="font-medium text-stone-700">{{ v.createdAt }}</span>
-            • Hoạt động gần nhất: <span class="font-medium text-stone-700">{{ v.lastActive }}</span>
-          </p>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#cde2d6] kt-num">
+            <span>Mã: <strong class="text-white">{{ v.id }}</strong></span>
+            <span class="opacity-40">·</span>
+            <span>Đăng ký: <strong class="text-white">{{ v.createdAt }}</strong></span>
+            <span class="opacity-40">·</span>
+            <span>Hoạt động gần nhất: <strong class="text-white">{{ v.lastActive }}</strong></span>
+          </div>
 
           @if (v.suspendReason) {
-            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs mt-2">
+            <div class="px-3 py-2 rounded-xl bg-amber-500/20 text-amber-100 text-xs mt-2">
               <strong>Lý do tạm khóa:</strong> {{ v.suspendReason }}
             </div>
           }
           @if (v.terminatedReason) {
-            <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs mt-2">
+            <div class="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-100 text-xs mt-2">
               <strong>Lý do chấm dứt:</strong> {{ v.terminatedReason }}
             </div>
           }
         </div>
 
-        <!-- Quick Badges -->
-        <div class="flex items-center gap-3">
-          <div class="p-3 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] text-center min-w-[100px]">
-            <span class="text-[10px] uppercase font-bold text-stone-400 block">Hạng đối tác</span>
-            <span class="text-sm font-extrabold text-[#08492d] mt-0.5 block">{{ v.tier }}</span>
+        <!-- Unified Translucent Metric Strip -->
+        <div class="grid grid-cols-3 divide-x divide-white/15 rounded-xl bg-white/10 backdrop-blur-sm px-2 py-3 shrink-0 min-w-[290px]">
+          <div class="px-4 text-center">
+            <span class="text-[10px] uppercase tracking-wider font-semibold text-[#b8d4c5] block">Hạng đối tác</span>
+            <strong class="text-sm font-extrabold text-white mt-0.5 block">{{ v.tier }}</strong>
           </div>
-          <div class="p-3 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] text-center min-w-[100px]">
-            <span class="text-[10px] uppercase font-bold text-stone-400 block">Điểm uy tín</span>
-            <span class="text-sm font-extrabold text-amber-600 mt-0.5 block">★ {{ v.score || '—' }}</span>
+          <div class="px-4 text-center">
+            <span class="text-[10px] uppercase tracking-wider font-semibold text-[#b8d4c5] block">Điểm uy tín</span>
+            <strong class="text-sm font-extrabold text-[#f2c96b] mt-0.5 block kt-num">★ {{ v.score || '—' }}</strong>
           </div>
-          <div class="p-3 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] text-center min-w-[100px]">
-            <span class="text-[10px] uppercase font-bold text-stone-400 block">Đơn đang chạy</span>
-            <span class="text-sm font-extrabold text-[#0d623b] mt-0.5 block">{{ v.pendingOrdersCount }} đơn</span>
+          <div class="px-4 text-center">
+            <span class="text-[10px] uppercase tracking-wider font-semibold text-[#b8d4c5] block">Đơn đang chạy</span>
+            <strong class="text-sm font-extrabold text-white mt-0.5 block kt-num">{{ v.pendingOrdersCount }} đơn</strong>
           </div>
         </div>
       </div>
@@ -287,82 +297,78 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- Left Column: Legal Documents (8 cols) -->
-        <div class="lg:col-span-8 space-y-6">
-          <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-5">
-            <div class="flex items-center justify-between pb-3 border-b border-[#edf1ea]">
-              <div>
-                <h3 class="text-base font-bold text-[#19392d]">
-                  Hồ sơ pháp lý & giấy tờ thẩm định hợp lệ
-                </h3>
-                <p class="text-xs text-stone-500 mt-0.5">
-                  Tất cả các tài liệu chứng minh tư cách pháp nhân và chứng nhận tiêu chuẩn chất lượng nông sản.
-                </p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-[#0d623b] border border-emerald-200">
-                {{ v.documents?.length || 0 }} chứng từ lưu trữ
+        <div class="lg:col-span-8">
+          <div class="bg-white rounded-2xl shadow-[0_8px_30px_-14px_rgba(6,40,25,0.12)] ring-1 ring-[#0a3c26]/[0.06] overflow-hidden">
+            <div class="px-6 py-4 border-b border-[#edf2ee] flex items-center justify-between gap-3">
+              <h3 class="text-base font-extrabold text-[#0a3c26]">
+                Hồ sơ pháp lý &amp; Chứng từ thẩm định
+              </h3>
+              <span class="text-xs font-semibold text-[#4a6257] kt-num">
+                {{ v.documents?.length || 0 }} chứng từ
               </span>
             </div>
 
-            <!-- Documents List Cards -->
-            <div class="space-y-4">
+            <!-- Borderless Clean Divided Document Rows -->
+            <div class="divide-y divide-[#edf2ee]">
               @for (doc of v.documents; track doc.id) {
-                <div class="p-4 rounded-2xl border border-[#dce9e0] bg-[#fafbf9] hover:bg-white hover:border-emerald-300 transition-all space-y-3">
+                <div class="px-6 py-5 hover:bg-[#fafcf9] transition-colors space-y-3">
                   <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div class="flex items-start gap-3">
-                      <!-- Doc Icon -->
-                      <div class="w-10 h-10 rounded-xl bg-emerald-100/80 text-[#08492d] flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div class="flex items-start gap-3.5 min-w-0">
+                      <div class="w-10 h-10 rounded-xl bg-[#edf6f1] text-[#0a3c26] flex items-center justify-center shrink-0 mt-0.5">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                       </div>
 
-                      <div>
-                        <h4 class="text-sm font-bold text-stone-900 leading-snug">
+                      <div class="min-w-0 space-y-1">
+                        <h4 class="text-sm font-bold text-[#14261d] leading-snug">
                           {{ doc.name }}
                         </h4>
-                        <div class="flex flex-wrap items-center gap-2 text-xs text-stone-500 mt-1">
-                          <span>Số văn bản: <strong class="font-mono text-stone-800">{{ doc.docNumber }}</strong></span>
-                          <span>•</span>
-                          <span>Cơ quan cấp: <strong>{{ doc.issuedBy }}</strong></span>
+                        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[#4a6257]">
+                          <span>Số: <strong class="font-semibold text-[#14261d] kt-num">{{ doc.docNumber }}</strong></span>
+                          <span class="text-[#c5d4cb]">·</span>
+                          <span>{{ doc.issuedBy }}</span>
                         </div>
                       </div>
                     </div>
 
-                    <!-- Status Pill -->
+                    <!-- Subtle Status Indicator (No heavy border) -->
                     <span
-                      class="px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1 w-fit flex-shrink-0"
+                      class="inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0"
                       [ngClass]="{
-                        'bg-emerald-50 text-[#0d623b] border-emerald-200': doc.status === 'valid',
-                        'bg-amber-50 text-amber-800 border-amber-200': doc.status === 'pending',
-                        'bg-rose-50 text-rose-800 border-rose-200': doc.status === 'expired'
+                        'text-[#0d5a37]': doc.status === 'valid',
+                        'text-[#9a6510]': doc.status === 'pending',
+                        'text-rose-700': doc.status === 'expired'
                       }"
                     >
-                      <span class="w-1.5 h-1.5 rounded-full" [ngClass]="doc.status === 'valid' ? 'bg-emerald-600' : doc.status === 'pending' ? 'bg-amber-600' : 'bg-rose-600'"></span>
+                      <span
+                        class="w-2 h-2 rounded-full"
+                        [ngClass]="doc.status === 'valid' ? 'bg-emerald-500' : doc.status === 'pending' ? 'bg-amber-500' : 'bg-rose-500'"
+                      ></span>
                       <span>{{ doc.statusLabel }}</span>
                     </span>
                   </div>
 
-                  <!-- Date Row & Attachment Card -->
-                  <div class="pt-2 border-t border-[#edf1ea] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                    <div class="flex items-center gap-3 text-stone-500 text-[11px]">
-                      <span>Ngày cấp: <strong>{{ doc.issuedDate }}</strong></span>
+                  <!-- Dates & Single-Line Action Bar -->
+                  <div class="pl-0 sm:pl-[54px] flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5c7368] kt-num">
+                      <span class="whitespace-nowrap">Ngày cấp: <strong class="font-semibold text-[#14261d]">{{ doc.issuedDate }}</strong></span>
                       @if (doc.expiryDate) {
-                        <span>•</span>
-                        <span>Hết hạn: <strong class="text-stone-800">{{ doc.expiryDate }}</strong></span>
+                        <span class="whitespace-nowrap">Hết hạn: <strong class="font-semibold text-[#14261d]">{{ doc.expiryDate }}</strong></span>
                       }
                       @if (doc.verifiedAt) {
-                        <span>•</span>
-                        <span>Xác thực: <strong>{{ doc.verifiedAt }}</strong></span>
+                        <span class="whitespace-nowrap">Xác thực: <strong class="font-semibold text-[#14261d]">{{ doc.verifiedAt }}</strong></span>
                       }
                     </div>
 
-                    <!-- File action -->
-                    <div class="flex items-center gap-2">
-                      <span class="text-[11px] font-mono text-stone-400">{{ doc.fileName }} ({{ doc.fileSize }})</span>
+                    <div class="flex items-center gap-3 shrink-0">
+                      <span class="text-[11px] text-[#6b8175] truncate max-w-[200px]" [title]="doc.fileName + ' (' + doc.fileSize + ')'">
+                        {{ doc.fileName }} · {{ doc.fileSize }}
+                      </span>
                       <button
                         type="button"
                         (click)="previewDoc(doc)"
-                        class="px-3 py-1 rounded-lg border border-emerald-300 hover:bg-emerald-50 text-[#0d623b] font-bold text-xs transition-colors cursor-pointer"
+                        class="px-3.5 py-1.5 rounded-lg bg-[#edf6f1] hover:bg-[#0a3c26] text-[#0a3c26] hover:text-white font-bold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       >
                         Xem chứng từ
                       </button>
@@ -370,92 +376,94 @@
                   </div>
                 </div>
               } @empty {
-                <div class="p-8 text-center text-xs text-stone-400 bg-[#fafbf9] rounded-2xl border border-dashed border-[#dce9e0]">
-                  Chưa có hồ sơ giấy tờ nào được số hóa cho đối tác này.
+                <div class="p-10 text-center text-xs text-[#5c7368]">
+                  Chưa có hồ sơ giấy tờ nào được lưu trữ cho đối tác này.
                 </div>
               }
             </div>
           </div>
         </div>
 
-        <!-- Right Column: Business, Representative & Banking Details (4 cols) -->
-        <div class="lg:col-span-4 space-y-6">
+        <!-- Right Column: Unified Profile Sidebar Card (4 cols) -->
+        <div class="lg:col-span-4">
+          <div class="bg-white rounded-2xl shadow-[0_8px_30px_-14px_rgba(6,40,25,0.12)] ring-1 ring-[#0a3c26]/[0.06] divide-y divide-[#edf2ee]">
 
-          <!-- Card 1: Enterprise Profile -->
-          <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-stone-800 pb-2 border-b border-[#edf1ea]">
-              Thông tin pháp nhân
-            </h3>
+            <!-- Section 1: Enterprise Profile -->
+            <div class="p-6 space-y-3.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0a3c26]">
+                Thông tin pháp nhân
+              </h3>
 
-            <div class="space-y-3 text-xs">
-              <div>
-                <span class="text-stone-400 block font-medium">Mã số thuế / MST</span>
-                <span class="font-mono font-bold text-[#08492d] text-sm mt-0.5 block">{{ v.taxCode || 'Chưa cập nhật' }}</span>
-              </div>
+              <div class="space-y-3 text-xs">
+                <div>
+                  <span class="text-[#5c7368] font-semibold block">Mã số thuế</span>
+                  <span class="font-bold text-[#0a3c26] text-sm mt-0.5 block kt-num">{{ v.taxCode || 'Chưa cập nhật' }}</span>
+                </div>
 
-              <div>
-                <span class="text-stone-400 block font-medium">Loại hình tổ chức</span>
-                <span class="font-bold text-stone-800 mt-0.5 block">{{ v.businessType || 'Hợp tác xã nông nghiệp' }}</span>
-              </div>
+                <div>
+                  <span class="text-[#5c7368] font-semibold block">Loại hình tổ chức</span>
+                  <span class="font-semibold text-[#14261d] mt-0.5 block">{{ v.businessType || 'Hợp tác xã nông nghiệp' }}</span>
+                </div>
 
-              <div>
-                <span class="text-stone-400 block font-medium">Địa chỉ trụ sở / Vùng trồng</span>
-                <span class="text-stone-700 leading-relaxed mt-0.5 block">{{ v.address || v.region }}</span>
+                <div>
+                  <span class="text-[#5c7368] font-semibold block">Địa chỉ trụ sở / Vùng trồng</span>
+                  <span class="text-[#14261d] leading-relaxed mt-0.5 block">{{ v.address || v.region }}</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- Card 2: Legal Representative -->
-          <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-stone-800 pb-2 border-b border-[#edf1ea]">
-              Người đại diện theo pháp luật
-            </h3>
+            <!-- Section 2: Legal Representative -->
+            <div class="p-6 space-y-3.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0a3c26]">
+                Người đại diện pháp luật
+              </h3>
 
-            <div class="space-y-3 text-xs">
-              <div>
-                <span class="text-stone-400 block font-medium">Họ và tên</span>
-                <span class="font-bold text-stone-900 text-sm mt-0.5 block">{{ v.representative || 'Chưa cập nhật' }}</span>
-                <span class="text-stone-500 text-[11px]">{{ v.representativeRole || 'Đại diện theo pháp luật' }}</span>
-              </div>
+              <div class="space-y-3 text-xs">
+                <div>
+                  <span class="text-[#5c7368] font-semibold block">Họ và tên</span>
+                  <span class="font-bold text-[#14261d] text-sm mt-0.5 block">{{ v.representative || 'Chưa cập nhật' }}</span>
+                  <span class="text-[#4a6257] text-[11px] block mt-0.5">{{ v.representativeRole || 'Đại diện theo pháp luật' }}</span>
+                </div>
 
-              <div>
-                <span class="text-stone-400 block font-medium">Số điện thoại liên hệ</span>
-                <span class="font-mono font-bold text-[#0d623b] mt-0.5 block">{{ v.phone || 'Chưa cập nhật' }}</span>
-              </div>
+                <div>
+                  <span class="text-[#5c7368] font-semibold block">Số điện thoại</span>
+                  <span class="font-bold text-[#0d5a37] mt-0.5 block kt-num">{{ v.phone || 'Chưa cập nhật' }}</span>
+                </div>
 
-              <div>
-                <span class="text-stone-400 block font-medium">Email trao đổi nghiệp vụ</span>
-                <span class="text-stone-700 mt-0.5 block">{{ v.email || 'Chưa cập nhật' }}</span>
+                <div>
+                  <span class="text-[#5c7368] font-semibold block">Email liên hệ</span>
+                  <span class="text-[#14261d] font-medium mt-0.5 block">{{ v.email || 'Chưa cập nhật' }}</span>
+                </div>
               </div>
             </div>
+
+            <!-- Section 3: Banking Settlement Account -->
+            <div class="p-6 space-y-3.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0a3c26]">
+                Tài khoản giải ngân
+              </h3>
+
+              @if (v.bankAccount) {
+                <div class="p-4 rounded-xl bg-[#f7f6f1] space-y-2.5 text-xs">
+                  <div>
+                    <span class="text-[#5c7368] font-semibold block">Ngân hàng</span>
+                    <strong class="text-[#14261d] font-bold block mt-0.5">{{ v.bankAccount.bankName }}</strong>
+                  </div>
+                  <div>
+                    <span class="text-[#5c7368] font-semibold block">Số tài khoản</span>
+                    <strong class="text-[#0a3c26] font-extrabold text-sm block mt-0.5 kt-num">{{ v.bankAccount.accountNumber }}</strong>
+                  </div>
+                  <div>
+                    <span class="text-[#5c7368] font-semibold block">Chủ tài khoản</span>
+                    <strong class="text-[#14261d] uppercase font-bold block mt-0.5">{{ v.bankAccount.accountHolder }}</strong>
+                  </div>
+                </div>
+              } @else {
+                <p class="text-xs text-[#5c7368]">Chưa liên kết tài khoản ngân hàng.</p>
+              }
+            </div>
+
           </div>
-
-          <!-- Card 3: Banking & Escrow Settlement Account -->
-          <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-4">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-stone-800 pb-2 border-b border-[#edf1ea]">
-              Tài khoản giải ngân Escrow
-            </h3>
-
-            @if (v.bankAccount) {
-              <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] space-y-2 text-xs">
-                <div>
-                  <span class="text-stone-400 text-[11px] block">Ngân hàng</span>
-                  <strong class="text-stone-800 block">{{ v.bankAccount.bankName }}</strong>
-                </div>
-                <div>
-                  <span class="text-stone-400 text-[11px] block">Số tài khoản</span>
-                  <strong class="font-mono text-[#08492d] text-sm block">{{ v.bankAccount.accountNumber }}</strong>
-                </div>
-                <div>
-                  <span class="text-stone-400 text-[11px] block">Tên chủ tài khoản</span>
-                  <strong class="text-stone-800 uppercase block">{{ v.bankAccount.accountHolder }}</strong>
-                </div>
-              </div>
-            } @else {
-              <p class="text-xs text-stone-400 italic">Chưa liên kết tài khoản ngân hàng chính thức.</p>
-            }
-          </div>
-
         </div>
 
       </div>

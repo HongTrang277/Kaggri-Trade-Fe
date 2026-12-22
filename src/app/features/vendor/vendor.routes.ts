@@ -8,7 +8,7 @@ export const VENDOR_ROUTES: Routes = [
     children: [
       {
         path: 'dashboard',
-        loadComponent: () => import('./pages/dashboard/dashboard.component').then(m => m.VendorDashboardComponent)
+        loadComponent: () => import('../../shared/overview.component').then(m => m.OverviewComponent)
       },
       {
         path: 'products',
@@ -47,8 +47,39 @@ export const VENDOR_ROUTES: Routes = [
         loadComponent: () => import('./pages/settlement/settlement.component').then(m => m.VendorSettlementComponent)
       },
       {
+        path: 'finance',
+        loadComponent: () => import('./pages/settlement/settlement.component').then(m => m.VendorSettlementComponent)
+      },
+      {
+        path: 'credit-applications',
+        data: { creditScope: 'vendor' },
+        loadComponent: () => import('../admin/pages/credit-applications/credit-applications.component').then(m => m.AdminCreditApplicationsComponent)
+      },
+      {
+        path: 'credit-accounts',
+        data: { creditScope: 'vendor' },
+        loadComponent: () => import('../admin/pages/credit-accounts/credit-accounts.component').then(m => m.AdminCreditAccountsComponent)
+      },
+      {
+        path: 'payment-policy',
+        loadComponent: () => import('./pages/payment-policy/payment-policy.component').then(m => m.VendorPaymentPolicyComponent)
+      },
+      {
+        path: 'products/:id/payment-policy',
+        loadComponent: () => import('./pages/payment-policy/payment-policy.component').then(m => m.VendorPaymentPolicyComponent)
+      },
+      {
         path: 'onboarding',
         loadComponent: () => import('./pages/onboarding/onboarding.component').then(m => m.VendorOnboardingComponent)
+      },
+      {
+        path: 'market/demand',
+        data: { roleMode: 'vendor' },
+        loadComponent: () =>
+          import('../../shared/pages/demand-forecast/demand-forecast.component').then(
+            (m) => m.DemandForecastPageComponent,
+          ),
+        title: 'Dự Báo Nhu Cầu Cửa Hàng · Kaggri-Trade'
       },
       {
         path: '',

@@ -1,0 +1,250 @@
+<div class="space-y-6">
+  @if (!canAccess()) {
+    <app-admin-forbidden moduleName="Hạn mức mua chịu" />
+  } @else {
+    <div class="kt-page-header">
+      <div>
+        <span class="kt-eyebrow">Quản trị tín dụng B2B</span>
+        <h1 class="kt-page-title mt-1.5">Tài khoản hạn mức mua chịu</h1>
+        <p class="kt-page-subtitle">
+          Theo dõi hạn mức cấp, dư nợ hiện hành, số tiền giữ chỗ và lịch sử ban hành chính sách tín dụng.
+        </p>
+      </div>
+    </div>
+
+      <div class="bg-white rounded-3xl border border-[#dce9e0] p-5 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              [ngModel]="statusFilter()"
+              (ngModelChange)="statusFilter.set($event); loadAccounts(1)"
+              class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] text-xs font-semibold"
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="ACTIVE">Đang sử dụng</option>
+              <option value="PENDING_ACCEPTANCE">Chờ người mua xác nhận</option>
+              <option value="SUSPENDED">Tạm khóa</option>
+              <option value="EXPIRED">Hết hiệu lực</option>
+            </select>
+            <input
+              type="text"
+              [ngModel]="buyerIdFilter()"
+              (ngModelChange)="buyerIdFilter.set($event)"
+              placeholder="Mã người mua"
+              class="px-3 py-2 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] text-xs font-mono"
+            />
+            <button type="button" (click)="loadAccounts(1)" class="px-3.5 py-2 rounded-xl bg-[#0d623b] text-white text-xs font-bold cursor-pointer">
+              Lọc
+            </button>
+          </div>
+          <button type="button" (click)="loadAccounts(page())" class="px-3 py-2 rounded-xl border border-[#bbd2c2] text-xs font-bold cursor-pointer">
+            Làm mới
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+              <tr>
+                <th class="py-3 px-4">Người mua</th>
+                <th class="py-3 px-4 text-right">Hạn mức</th>
+                <th class="py-3 px-4 text-right">Dư nợ</th>
+                <th class="py-3 px-4 text-right">Đang giữ chỗ</th>
+                <th class="py-3 px-4 text-right">Khả dụng</th>
+                <th class="py-3 px-4 text-right">Quá hạn</th>
+                <th class="py-3 px-4 text-center">Trạng thái</th>
+                <th class="py-3 px-4 text-right">Chi tiết</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#edf1ea]">
+              @if (loading()) {
+                <tr><td colspan="8" class="py-8 text-center text-stone-400">Đang tải...</td></tr>
+              } @else {
+                @for (acc of accounts(); track acc.id) {
+                  @let badge = statusBadge(acc.status);
+                  <tr (click)="openDetail(acc.id)" class="hover:bg-[#fbfaf6] cursor-pointer">
+                    <td class="py-3 px-4">
+                      <strong class="font-bold text-stone-900 block">{{ acc.buyer?.fullName || acc.buyerId }}</strong>
+                      <span class="text-[11px] text-stone-500">{{ acc.buyer?.email || '' }} • v{{ acc.version }}</span>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono font-bold">{{ acc.creditLimitVnd | price }}</td>
+                    <td class="py-3 px-4 text-right font-mono text-stone-800">{{ acc.outstandingAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-right font-mono text-sky-700">{{ acc.reservedAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-right font-mono font-bold text-[#0d623b]">{{ acc.availableCreditVnd | price }}</td>
+                    <td class="py-3 px-4 text-right font-mono" [class.text-rose-700]="acc.overdueAmountVnd > 0">{{ acc.overdueAmountVnd | price }}</td>
+                    <td class="py-3 px-4 text-center">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ badge.label }}</span>
+                    </td>
+                    <td class="py-3 px-4 text-right font-bold text-[#0d623b]">Xem →</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="8" class="py-8 text-center text-stone-400">Chưa có tài khoản tín dụng nào.</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Account Detail Panel -->
+      @if (selectedAccount(); as acc) {
+        @let badge = statusBadge(acc.status);
+        <div class="bg-white rounded-3xl border border-[#dce9e0] p-6 shadow-xs space-y-5 text-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#edf1ea]">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-extrabold text-[#08492d]">Chi tiết tài khoản tín dụng</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" [ngClass]="badge.cls">{{ badge.label }}</span>
+                <span class="px-2 py-0.5 rounded bg-stone-100 font-mono text-[10px] font-bold">v{{ acc.version }}</span>
+              </div>
+              <p class="text-[11px] font-mono text-stone-500 mt-0.5">Mã tài khoản {{ acc.id }} • Người mua {{ acc.buyer?.fullName || acc.buyerId }}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              @if (canManage()) {
+                @if (acc.status !== 'SUSPENDED') {
+                  <button type="button" (click)="openActionModal('SUSPEND')" class="px-3.5 py-2 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold cursor-pointer">
+                    Tạm khóa
+                  </button>
+                } @else {
+                  <button type="button" (click)="openActionModal('REACTIVATE')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-[#08492d] text-white font-bold cursor-pointer">
+                    Mở lại
+                  </button>
+                }
+                <button type="button" (click)="openActionModal('NEW_POLICY')" class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white font-bold cursor-pointer">
+                  Cập nhật chính sách
+                </button>
+              }
+              <button type="button" (click)="closeDetail()" class="px-3 py-2 rounded-xl border border-stone-200 text-stone-600 cursor-pointer">Đóng</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]">
+              <span class="text-stone-500 block">Hạn mức</span>
+              <strong class="font-mono text-sm text-stone-900">{{ acc.creditLimitVnd | price }}</strong>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]">
+              <span class="text-stone-500 block">Đang nợ</span>
+              <strong class="font-mono text-sm text-stone-900">{{ acc.outstandingAmountVnd | price }}</strong>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]">
+              <span class="text-stone-500 block">Đang giữ chỗ</span>
+              <strong class="font-mono text-sm text-sky-700">{{ acc.reservedAmountVnd | price }}</strong>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]">
+              <span class="text-stone-500 block">Khả dụng</span>
+              <strong class="font-mono text-sm text-[#0d623b]">{{ acc.availableCreditVnd | price }}</strong>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]">
+              <span class="text-stone-500 block">Quá hạn</span>
+              <strong class="font-mono text-sm text-rose-700">{{ acc.overdueAmountVnd | price }}</strong>
+            </div>
+          </div>
+
+          <!-- Policy Version History -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">
+              Lịch sử chính sách
+            </h3>
+            <div class="overflow-x-auto rounded-2xl border border-[#edf1ea]">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#fbfaf6] text-[11px] font-bold uppercase text-stone-500 border-b border-[#edf1ea]">
+                  <tr>
+                    <th class="py-2.5 px-4">Phiên bản</th>
+                    <th class="py-2.5 px-4 text-right">Hạn mức</th>
+                    <th class="py-2.5 px-4">Kỳ hạn</th>
+                    <th class="py-2.5 px-4">Trả trước / Cọc</th>
+                    <th class="py-2.5 px-4">Cách thanh toán</th>
+                    <th class="py-2.5 px-4">Hiệu lực</th>
+                    <th class="py-2.5 px-4">Người mua chấp thuận</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#edf1ea]">
+                  @for (p of policyList(acc); track p.id) {
+                    <tr>
+                      <td class="py-2.5 px-4 font-mono font-bold">v{{ p.versionNo }}</td>
+                      <td class="py-2.5 px-4 text-right font-mono font-bold text-[#08492d]">{{ p.creditLimitVnd | price }}</td>
+                      <td class="py-2.5 px-4">{{ p.termDays }} ngày</td>
+                      <td class="py-2.5 px-4 font-mono">{{ p.minUpfrontBps / 100 }}% / {{ p.minReceiptDepositBps / 100 }}%</td>
+                      <td class="py-2.5 px-4 text-[11px]">{{ paymentModesLabel(p.allowedModes) }}</td>
+                      <td class="py-2.5 px-4 font-mono">{{ formatDate(p.effectiveFrom) }} – {{ formatDate(p.effectiveTo) }}</td>
+                      <td class="py-2.5 px-4 font-mono">{{ formatDateTime(p.acceptedAt) }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="7" class="py-5 text-center text-stone-400">Chưa có chính sách nào.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      }
+  }
+
+  <!-- Account Action Modal -->
+  @if (actionModalOpen() && selectedAccount(); as acc) {
+    <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-6 border border-[#dce9e0] shadow-2xl space-y-4 text-xs max-h-[90vh] overflow-y-auto">
+        <h3 class="text-base font-extrabold text-[#08492d]">
+          @if (actionType() === 'SUSPEND') { Tạm khóa tài khoản tín dụng (v{{ acc.version }}) }
+          @if (actionType() === 'REACTIVATE') { Kích hoạt lại tài khoản tín dụng (v{{ acc.version }}) }
+          @if (actionType() === 'NEW_POLICY') { Ban hành chính sách tín dụng mới (v{{ acc.version }}) }
+        </h3>
+
+        @if (actionType() === 'NEW_POLICY') {
+          <div class="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#edf1ea]">
+            <div>
+              <label class="block font-bold mb-1">Hạn mức mới (VNĐ)</label>
+              <input type="number" [ngModel]="policyLimitVnd()" (ngModelChange)="policyLimitVnd.set(+$event)" class="w-full px-2.5 py-2 rounded-xl border border-[#bbd2c2] bg-white font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Kỳ hạn (ngày)</label>
+              <input type="number" [ngModel]="policyTermDays()" (ngModelChange)="policyTermDays.set(+$event)" class="w-full px-2.5 py-2 rounded-xl border border-[#bbd2c2] bg-white font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Trả trước tối thiểu (%)</label>
+              <input type="number" min="0" max="100" step="0.01" [ngModel]="policyMinUpfrontBps() / 100" (ngModelChange)="policyMinUpfrontBps.set(toBasisPoints($event))" class="w-full px-2.5 py-2 rounded-xl border border-[#bbd2c2] bg-white font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Tiền cọc tối thiểu (%)</label>
+              <input type="number" min="0" max="100" step="0.01" [ngModel]="policyMinReceiptDepositBps() / 100" (ngModelChange)="policyMinReceiptDepositBps.set(toBasisPoints($event))" class="w-full px-2.5 py-2 rounded-xl border border-[#bbd2c2] bg-white font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Hiệu lực từ</label>
+              <input type="date" [ngModel]="policyEffectiveFrom()" (ngModelChange)="policyEffectiveFrom.set($event)" class="w-full px-2.5 py-2 rounded-xl border border-[#bbd2c2] bg-white" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Hiệu lực đến</label>
+              <input type="date" [ngModel]="policyEffectiveTo()" (ngModelChange)="policyEffectiveTo.set($event)" class="w-full px-2.5 py-2 rounded-xl border border-[#bbd2c2] bg-white" />
+            </div>
+            <div class="col-span-2 grid grid-cols-2 gap-2 pt-1">
+              <label class="flex items-center gap-1.5 font-semibold"><input type="checkbox" [ngModel]="policyDepositOnReceiptAllowed()" (ngModelChange)="policyDepositOnReceiptAllowed.set($event)" /> Đặt cọc, trả phần còn lại khi nhận hàng</label>
+              <label class="flex items-center gap-1.5 font-semibold"><input type="checkbox" [ngModel]="policyPartialCreditAllowed()" (ngModelChange)="policyPartialCreditAllowed.set($event)" /> Mua chịu một phần</label>
+              <label class="flex items-center gap-1.5 font-semibold"><input type="checkbox" [ngModel]="policyFullCreditAllowed()" (ngModelChange)="policyFullCreditAllowed.set($event)" /> Mua chịu toàn bộ</label>
+              <label class="flex items-center gap-1.5 font-semibold"><input type="checkbox" [ngModel]="policyOverdueBlock()" (ngModelChange)="policyOverdueBlock.set($event)" /> Tạm dừng mua chịu khi có nợ quá hạn</label>
+            </div>
+          </div>
+        }
+
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Lý do *</label>
+          <textarea
+            [ngModel]="actionReason()"
+            (ngModelChange)="actionReason.set($event)"
+            rows="3"
+            placeholder="Nhập lý do chi tiết..."
+            class="w-full p-3 rounded-xl border border-[#bbd2c2] focus:outline-none focus:border-emerald-600"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#edf1ea]">
+          <button type="button" (click)="actionModalOpen.set(false)" class="px-4 py-2 rounded-xl border border-[#bbd2c2] font-semibold cursor-pointer">Hủy</button>
+          <button type="button" [disabled]="submitting()" (click)="submitAccountAction()" class="px-5 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] disabled:opacity-50 text-white font-bold cursor-pointer">
+            {{ submitting() ? 'Đang gửi...' : 'Xác nhận' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

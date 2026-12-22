@@ -58,15 +58,115 @@ export interface ProductCategory {
   description?: string;
   displayOrder?: number;
   isActive?: boolean;
+  commodityCount?: number;
+  productCount?: number;
+  vendorCount?: number;
+}
+
+export interface CommodityItem {
+  id: string;
+  categoryId: string;
+  code: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  defaultSaleUnit?: SaleUnit;
+  forecastEligible?: boolean;
+  excludeReason?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
+  category?: { id: string; name: string; slug: string; isActive?: boolean };
+  varietyCount?: number;
+  productCount?: number;
+  vendorCount?: number;
+}
+
+export interface CommodityVarietyItem {
+  id: string;
+  commodityId: string;
+  code: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
+  commodity?: { id: string; name: string; code: string; categoryId?: string; isActive?: boolean };
+  productCount?: number;
+  vendorCount?: number;
+}
+
+export interface ProductGradeItem {
+  id: string;
+  code: string;
+  name: string;
+  rankOrder: number;
+  description?: string | null;
+  isActive?: boolean;
+  productCount?: number;
+}
+
+export interface ProvinceOption {
+  code: string;
+  name: string;
+  regionCode: string;
+}
+
+export interface MarketRegionItem {
+  code: string;
+  name: string;
+  displayOrder: number;
+  provinces: ProvinceOption[];
+}
+
+export interface VendorWarehouseItem {
+  id: string;
+  vendorId: string;
+  code: string;
+  name: string;
+  provinceCode: string;
+  district?: string | null;
+  addressLine?: string | null;
+  isPrimary: boolean;
+  isActive: boolean;
+  province?: ProvinceOption;
+}
+
+export interface ProductPriceHistoryPoint {
+  id: string;
+  unitPriceVnd: number;
+  saleUnit: SaleUnit;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  sourceType: 'EXTERNAL_REFERENCE' | 'DEMO_TRANSACTION' | 'SIMULATED';
 }
 
 export interface Product {
   id: string;
   vendorId: string;
+  publicPaymentPolicy?: {
+    supportedModes: DebtPaymentMode[];
+    receiptDepositMinBps: number;
+    partialMinUpfrontBps: number | null;
+    partialMaxTermDays: number | null;
+    fullMaxTermDays: number | null;
+  };
   name: string;
   sku: string;
   slug?: string;
+  categoryId?: string;
   category: string | ProductCategory;
+  commodityId?: string | null;
+  commodity?: { id: string; code: string; name: string; slug: string } | null;
+  varietyId?: string | null;
+  commodityVariety?: { id: string; code: string; name: string; slug: string } | null;
+  gradeId?: string | null;
+  productGrade?: { id: string; code: string; name: string } | null;
+  originProvinceCode?: string | null;
+  warehouseId?: string | null;
+  catalogItemCode?: string | null;
+  processingForm?: string | null;
+  packWeightKg?: number | null;
+  priceHistory?: ProductPriceHistoryPoint[];
   unit: string;
   saleUnit?: SaleUnit;
   unitPriceVnd?: number;
@@ -97,3 +197,4 @@ export interface Product {
   description?: string;
   vendor?: VendorSummary;
 }
+import type { DebtPaymentMode } from './debt.model';

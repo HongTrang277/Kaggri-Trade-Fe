@@ -14,7 +14,16 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./pages/dashboard/dashboard.component').then(m => m.AdminDashboardComponent)
+          import('../../shared/overview.component').then(m => m.OverviewComponent)
+      },
+      {
+        path: 'reports/demand',
+        data: { roleMode: 'admin' },
+        loadComponent: () =>
+          import('../../shared/pages/demand-forecast/demand-forecast.component').then(
+            (m) => m.DemandForecastPageComponent,
+          ),
+        title: 'Báo Cáo Dự Báo Nhu Cầu AI-01 · Kaggri-Trade'
       },
       {
         path: 'reports',
@@ -65,6 +74,46 @@ export const ADMIN_ROUTES: Routes = [
         path: 'settlements',
         loadComponent: () =>
           import('./pages/settlements/settlements.component').then(m => m.AdminSettlementsComponent)
+      },
+      {
+        path: 'finance',
+        loadComponent: () =>
+          import('./pages/finance-dashboard/finance-dashboard.component').then(m => m.AdminFinanceDashboardComponent)
+      },
+      {
+        path: 'credit-applications',
+        loadComponent: () =>
+          import('./pages/credit-applications/credit-applications.component').then(m => m.AdminCreditApplicationsComponent)
+      },
+      {
+        path: 'credit-accounts',
+        loadComponent: () =>
+          import('./pages/credit-accounts/credit-accounts.component').then(m => m.AdminCreditAccountsComponent)
+      },
+      {
+        path: 'finance/receivables',
+        loadComponent: () =>
+          import('./pages/receivables/receivables.component').then(m => m.AdminReceivablesComponent)
+      },
+      {
+        path: 'finance/payables',
+        loadComponent: () =>
+          import('./pages/payables/payables.component').then(m => m.AdminPayablesComponent)
+      },
+      {
+        path: 'finance/payouts',
+        loadComponent: () =>
+          import('./pages/payouts/payouts.component').then(m => m.AdminPayoutsComponent)
+      },
+      {
+        path: 'finance/adjustments',
+        loadComponent: () =>
+          import('./pages/adjustments/adjustments.component').then(m => m.AdminAdjustmentsComponent)
+      },
+      {
+        path: 'finance/extensions',
+        loadComponent: () =>
+          import('./pages/extensions/extensions.component').then(m => m.AdminExtensionsComponent)
       },
       {
         path: 'moderation',

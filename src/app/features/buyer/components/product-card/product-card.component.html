@@ -1,59 +1,85 @@
-<article class="product-card">
-  <a [routerLink]="['/buyer/product', product().slug || product().id]" class="product-photo">
-    @if (!imageFailed()) {
-      <img
-        [src]="product().featuredImage"
-        [alt]="product().name"
-        (error)="imageFailed.set(true)"
-        [attr.loading]="priority() ? 'eager' : 'lazy'"
-      />
-    } @else {
-      <span class="image-unavailable">Chưa có ảnh</span>
-    }
-    <span class="image-note">Ảnh tham khảo</span></a
-  >
-  <div class="product-info">
-    <a [routerLink]="['/buyer/product', product().slug || product().id]" class="product-name">{{
-      product().name
-    }}</a>
-    <p class="seller-line" [title]="product().vendor?.name + ' · ' + product().origin">
-      {{ product().vendor?.name || 'Nhà vườn'
-      }}<span> · {{ product().originProvince || product().origin || 'Chưa có xuất xứ' }}</span>
-    </p>
-    <div class="price-line">
-      <strong>{{ product().basePrice | price }}</strong
-      ><span>/ {{ product().unit }}</span>
-    </div>
-    <p class="quantity-line">Đặt từ {{ product().minOrderQty | numberDot }} {{ product().unit }}</p>
-    <p class="stock-line" [class.stock-low]="product().availableQty < product().minOrderQty">
-      <span aria-hidden="true">●</span>
-      @if (product().availableQty >= product().minOrderQty) {
-        Còn {{ product().availableQty | numberDot }} {{ product().unit }}
-      } @else {
-        {{ product().preorderEnabled ? 'Nhận đặt trước' : 'Tạm hết hàng' }}
-      }
-    </p>
-    <div class="card-actions">
-      <button class="buy-button" type="button" (click)="buyNow()" [disabled]="!canBuy() || purchase.busy()">
-        Mua ngay <span aria-hidden="true">↗</span></button
-      ><button
-        class="add-button"
-        type="button"
-        (click)="onQuickAddToCart($event)"
-        [disabled]="!canBuy() || purchase.busy()"
-        [attr.aria-label]="'Thêm ' + product().name + ' vào giỏ'"
-        title="Thêm vào giỏ"
+<article class="kt-card kt-card-hover bg-white flex flex-col h-full overflow-hidden group">
+  <!-- Clean Product Photo (single minimal status pill) -->
+  <a [routerLink]="['/buyer/product', product().slug || product().id]" class="relative block aspect-[4/3] bg-[#f2f8f4] overflow-hidden">
+    <img
+      (error)="$any($event.target).src = '/img/home-pantry.png'"
+      [src]="product().featuredImage"
+      [alt]="product().name"
+      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+      loading="lazy"
+    />
+
+    <span class="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-xs text-[11px] font-semibold text-[#0a3c26] shadow-xs">
+      <span
+        class="w-1.5 h-1.5 rounded-full"
+        [class.bg-[#137347]]="product().availableQty >= product().minOrderQty"
+        [class.bg-[#0e5a8a]]="product().availableQty < product().minOrderQty && product().preorderEnabled"
+        [class.bg-[#82968c]]="product().availableQty < product().minOrderQty && !product().preorderEnabled"
+      ></span>
+      <span>
+        {{ product().availableQty >= product().minOrderQty ? 'Sẵn hàng' : product().preorderEnabled ? 'Đặt trước' : 'Hết hàng' }}
+      </span>
+    </span>
+  </a>
+
+  <!-- Airy Card Body -->
+  <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+    <div class="space-y-1.5">
+      <!-- Supplier & Origin -->
+      <p class="text-xs text-[#5c7368] truncate" [title]="(product().vendor?.name || '') + ' · ' + (product().originProvince || product().origin || '')">
+        <span class="font-medium text-[#334a3f]">{{ product().vendor?.shortName || product().vendor?.name || 'Nhà cung cấp Kaggri' }}</span>
+        @if (product().originProvince || product().origin) {
+          <span class="mx-1 text-[#c2d2c7]">·</span>
+          <span>{{ product().originProvince || product().origin }}</span>
+        }
+      </p>
+
+      <!-- Title -->
+      <a
+        [routerLink]="['/buyer/product', product().slug || product().id]"
+        class="block text-[15px] font-bold text-[#0a3c26] hover:text-[#0d5a37] transition-colors line-clamp-2 leading-snug"
+        [title]="product().name"
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          aria-hidden="true"
+        {{ product().name }}
+      </a>
+
+      <!-- Clean Inline MOQ & Stock (no nested box) -->
+      <p class="text-xs text-[#5c7368] kt-num pt-0.5">
+        Tối thiểu <strong class="font-semibold text-[#14261d]">{{ product().minOrderQty | numberDot }} {{ product().unit }}</strong>
+        <span class="mx-1.5 text-[#c2d2c7]">·</span>
+        Tồn <strong class="font-semibold text-[#0d5a37]">{{ product().availableQty | numberDot }} {{ product().unit }}</strong>
+      </p>
+    </div>
+
+    <!-- Price & Actions -->
+    <div class="pt-3 border-t border-[#edf2ee] space-y-3">
+      <div class="flex items-baseline justify-between gap-2">
+        <div class="flex items-baseline gap-0.5 kt-num">
+          <strong class="text-[17px] font-extrabold text-[#0a3c26]">{{ product().basePrice | price: '₫' }}</strong>
+          <span class="text-xs text-[#5c7368]">/{{ product().unit }}</span>
+        </div>
+
+        @if (product().priceTiers.length > 1) {
+          <span class="text-[10.5px] font-semibold text-[#9f7019]">
+            ≥ {{ product().priceTiers[product().priceTiers.length - 1].minQty | numberDot }}: {{ product().priceTiers[product().priceTiers.length - 1].unitPrice | price }}
+          </span>
+        }
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <a [routerLink]="['/buyer/product', product().slug || product().id]" class="kt-btn kt-btn-secondary kt-btn-sm">
+          Chi tiết
+        </a>
+        <button
+          type="button"
+          (click)="onQuickAddToCart($event)"
+          [disabled]="product().availableQty < product().minOrderQty && !product().preorderEnabled"
+          class="kt-btn kt-btn-primary kt-btn-sm"
+          title="Thêm số lượng tối thiểu vào giỏ"
         >
-          <path d="M4 8h16l-1 12H5L4 8zm4 0V6a4 4 0 018 0v2M12 11v6m-3-3h6" />
-        </svg>
-      </button>
+          {{ product().availableQty >= product().minOrderQty ? '+ Giỏ hàng' : product().preorderEnabled ? 'Đặt trước' : 'Hết hàng' }}
+        </button>
+      </div>
     </div>
   </div>
 </article>
