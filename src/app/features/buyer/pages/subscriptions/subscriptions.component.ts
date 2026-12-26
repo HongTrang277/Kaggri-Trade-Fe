@@ -1,225 +1,143 @@
-import { Component, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { PricePipe, NumberDotPipe } from '../../../../shared/pipes/price.pipe';
-import { ToastService } from '../../../../shared/components/toast/toast.service';
-import { BuyerSubscriptionModalComponent, SubscriptionFormData } from '../../components/subscription-modal/subscription-modal.component';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Observable } from 'rxjs';
+import { RecurringOrderApiService } from '../../../../core/services/recurring-order-api.service';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
-
-export interface SubscriptionPlan {
-  id: string;
-  vendorName: string;
-  vendorAvatar: string;
-  productName: string;
-  productImage?: string;
-  frequency: string;
-  quantityPerDelivery: number;
-  unit: string;
-  unitPrice: number;
-  deliveryWindow: string;
-  status: 'active' | 'paused';
-  nextDeliveryDate: string;
-  startDate?: string;
-  endDate?: string;
-  warehouseAddress?: string;
-  receiverContact?: string;
-  packagingNotes?: string;
-  estimatedMonthlyAmount?: number;
-}
+import { ToastService } from '../../../../shared/components/toast/toast.service';
+import { Product } from '../../../../shared/models/product.model';
+import {
+  OCCURRENCE_STATUS_LABELS,
+  RECURRING_STATUS_LABELS,
+  RecurringOrder,
+  describeSchedule,
+} from '../../../../shared/models/recurring-order.model';
+import { NumberDotPipe, PricePipe } from '../../../../shared/pipes/price.pipe';
+import { SaleUnitPipe } from '../../../../shared/pipes/sale-unit.pipe';
+import { RecurringOrderFormComponent } from '../../components/recurring-order-form/recurring-order-form.component';
+import { BuyerDataService } from '../../services/buyer-data.service';
+import { extractApiError } from '../../utils/debt-labels';
 
 @Component({
   selector: 'app-subscriptions',
   standalone: true,
-  imports: [
-    CommonModule, 
-    RouterModule, 
-    FormsModule, 
-    PricePipe, 
-    NumberDotPipe, 
-    BuyerSubscriptionModalComponent,
-    ConfirmDialogComponent
-  ],
+  imports: [DatePipe, RouterModule, PricePipe, NumberDotPipe, SaleUnitPipe, ConfirmDialogComponent, RecurringOrderFormComponent],
   templateUrl: './subscriptions.component.html',
-  styleUrl: './subscriptions.component.scss'
+  styleUrl: './subscriptions.component.scss',
 })
-export class SubscriptionsComponent {
-  private readonly toastService = inject(ToastService);
+export class SubscriptionsComponent implements OnInit {
+  private readonly api = inject(RecurringOrderApiService);
+  private readonly buyerData = inject(BuyerDataService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
-  // Modal states
-  isModalOpen = signal<boolean>(false);
-  isDetailOpen = signal<boolean>(false);
-  selectedDetailPlan = signal<SubscriptionPlan | null>(null);
+  readonly statusLabels = RECURRING_STATUS_LABELS;
+  readonly occurrenceLabels = OCCURRENCE_STATUS_LABELS;
+  readonly describeSchedule = describeSchedule;
 
-  // Confirm Dialog states
-  confirmDeleteOpen = signal<boolean>(false);
-  pendingDeletePlan = signal<SubscriptionPlan | null>(null);
+  readonly schedules = signal<RecurringOrder[]>([]);
+  readonly loading = signal(true);
+  readonly loadError = signal<string | null>(null);
+  readonly busy = signal(false);
+  /** Sản phẩm đang lập lịch, mở từ trang chi tiết sản phẩm qua ?product=. */
+  readonly formProduct = signal<Product | null>(null);
+  readonly cancelTarget = signal<RecurringOrder | null>(null);
 
-  // Status Filter: 'all' | 'active' | 'paused'
-  statusFilter = signal<'all' | 'active' | 'paused'>('all');
+  readonly waiting = computed(() =>
+    this.schedules()
+      .flatMap((schedule) =>
+        schedule.occurrences
+          .filter((occurrence) => occurrence.status === 'AWAITING_BUYER')
+          .map((occurrence) => ({ schedule, occurrence })),
+      )
+      .sort((a, b) => a.occurrence.deliveryDate.localeCompare(b.occurrence.deliveryDate)),
+  );
 
-  // Subscription list
-  subscriptions = signal<SubscriptionPlan[]>([
-    {
-      id: 'SUB-2026-001',
-      vendorName: 'Hợp tác xã Nông nghiệp Công nghệ cao Lạc Dương',
-      vendorAvatar: 'LD',
-      productName: 'Bắp cải sạch Đà Lạt VietGAP',
-      productImage: 'https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?auto=format&fit=crop&w=800&q=80',
-      frequency: 'Định kỳ Thứ 2 & Thứ 5 hàng tuần',
-      quantityPerDelivery: 300,
-      unit: 'kg',
-      unitPrice: 16800,
-      deliveryWindow: '04:00 - 06:00 sáng',
-      status: 'active',
-      nextDeliveryDate: '02/11/2026',
-      startDate: '01/10/2026',
-      endDate: '31/12/2026',
-      warehouseAddress: 'Kho Trung chuyển Bách Hóa Xanh, 128 Đường số 7, P. Bình Trị Đông B, Q. Bình Tân, TP. HCM',
-      receiverContact: 'Nguyễn Minh Anh • 090 123 4567',
-      packagingNotes: 'Bao lưới 25kg, xe lạnh chuyên dụng ≤ 8°C.',
-      estimatedMonthlyAmount: 40320000
-    },
-    {
-      id: 'SUB-2026-002',
-      vendorName: 'Hợp tác xã Rau sạch Hữu cơ Đơn Dương',
-      vendorAvatar: 'DD',
-      productName: 'Xà lách Lô Lô xanh thủy canh',
-      productImage: 'https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=800&q=80',
-      frequency: 'Định kỳ Thứ 3 & Thứ 7 hàng tuần',
-      quantityPerDelivery: 100,
-      unit: 'kg',
-      unitPrice: 45000,
-      deliveryWindow: '05:00 - 07:00 sáng',
-      status: 'active',
-      nextDeliveryDate: '03/11/2026',
-      startDate: '15/10/2026',
-      endDate: '15/01/2027',
-      warehouseAddress: 'Kho Trung chuyển Bách Hóa Xanh, 128 Đường số 7, P. Bình Trị Đông B, Q. Bình Tân, TP. HCM',
-      receiverContact: 'Nguyễn Minh Anh • 090 123 4567',
-      packagingNotes: 'Thùng carton 5kg nguyên rễ xốp giữ ẩm.',
-      estimatedMonthlyAmount: 36000000
-    }
-  ]);
-
-  // Filtered List
-  filteredSubscriptions = computed(() => {
-    const filter = this.statusFilter();
-    if (filter === 'all') return this.subscriptions();
-    return this.subscriptions().filter(s => s.status === filter);
-  });
-
-  // Active Count
-  activeCount = computed(() => {
-    return this.subscriptions().filter(s => s.status === 'active').length;
-  });
-
-  // Paused Count
-  pausedCount = computed(() => {
-    return this.subscriptions().filter(s => s.status === 'paused').length;
-  });
-
-  // Total monthly estimated volume
-  totalMonthlyVolume = computed(() => {
-    return this.subscriptions().reduce((sum, s) => {
-      if (s.status !== 'active') return sum;
-      return sum + (s.quantityPerDelivery * 8); // approximate 8 times/month
-    }, 0);
-  });
-
-  // Open & Close Modal
-  openCreateModal(): void {
-    this.isModalOpen.set(true);
-  }
-
-  closeCreateModal(): void {
-    this.isModalOpen.set(false);
-  }
-
-  // Handle Create Subscription
-  handleCreateSubscription(newPlan: SubscriptionFormData): void {
-    const plan: SubscriptionPlan = {
-      id: newPlan.id,
-      vendorName: newPlan.vendorName,
-      vendorAvatar: newPlan.vendorAvatar,
-      productName: newPlan.productName,
-      productImage: newPlan.productImage,
-      frequency: newPlan.frequency,
-      quantityPerDelivery: newPlan.quantityPerDelivery,
-      unit: newPlan.unit,
-      unitPrice: newPlan.unitPrice,
-      deliveryWindow: newPlan.deliveryWindow,
-      status: 'active',
-      nextDeliveryDate: newPlan.nextDeliveryDate,
-      startDate: newPlan.startDate,
-      endDate: newPlan.endDate,
-      warehouseAddress: newPlan.warehouseAddress,
-      receiverContact: newPlan.receiverContact,
-      packagingNotes: newPlan.packagingNotes,
-      estimatedMonthlyAmount: newPlan.estimatedMonthlyAmount
-    };
-
-    this.subscriptions.update(list => [plan, ...list]);
-    this.isModalOpen.set(false);
-
-    this.toastService.success(
-      `Đã đăng ký hợp đồng cung ứng định kỳ cho "${plan.productName}" với ${plan.vendorName}!`,
-      'Đăng ký thành công'
-    );
-  }
-
-  // Toggle status
-  toggleStatus(plan: SubscriptionPlan): void {
-    const nextStatus = plan.status === 'active' ? 'paused' : 'active';
-    this.subscriptions.update(list => 
-      list.map(item => item.id === plan.id ? { ...item, status: nextStatus } : item)
-    );
-
-    if (nextStatus === 'active') {
-      this.toastService.success(`Đã kích hoạt lại lịch giao hàng cho hợp đồng ${plan.id}.`, 'Kích hoạt thành công');
-    } else {
-      this.toastService.warning(`Đã tạm dừng lịch giao hàng cho hợp đồng ${plan.id}.`, 'Tạm dừng');
+  ngOnInit(): void {
+    this.load();
+    const product = this.route.snapshot.queryParamMap.get('product');
+    if (product) {
+      this.buyerData.getProductById(product).subscribe((found) => {
+        if (found) this.formProduct.set(found);
+        else this.toast.error('Không tải được sản phẩm để lập lịch.', 'Lỗi');
+      });
     }
   }
 
-  // Cancel / Delete plan - opens confirm dialog
-  cancelSubscription(plan: SubscriptionPlan | string): void {
-    const target = typeof plan === 'string'
-      ? this.subscriptions().find(s => s.id === plan)
-      : plan;
-    if (!target) return;
-
-    this.pendingDeletePlan.set(target);
-    this.confirmDeleteOpen.set(true);
+  load(): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+    this.api.list().subscribe({
+      next: (schedules) => {
+        this.schedules.set(schedules);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.loadError.set(extractApiError(err, 'Không tải được danh sách đơn định kỳ.').message);
+      },
+    });
   }
 
-  onConfirmDelete(): void {
-    const plan = this.pendingDeletePlan();
-    if (!plan) return;
-
-    const id = plan.id;
-    this.subscriptions.update(list => list.filter(s => s.id !== id));
-    if (this.selectedDetailPlan()?.id === id) {
-      this.closeDetail();
-    }
-    this.toastService.info(`Đã hủy hợp đồng cung ứng định kỳ ${id}.`, 'Đã chấm dứt');
-    this.pendingDeletePlan.set(null);
-    this.confirmDeleteOpen.set(false);
+  closeForm(): void {
+    this.formProduct.set(null);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
-  onCancelDelete(): void {
-    this.pendingDeletePlan.set(null);
-    this.confirmDeleteOpen.set(false);
+  onCreated(schedule: RecurringOrder): void {
+    this.schedules.update((list) => [schedule, ...list]);
+    this.closeForm();
   }
 
-  // Open Detail modal
-  openDetail(plan: SubscriptionPlan): void {
-    this.selectedDetailPlan.set(plan);
-    this.isDetailOpen.set(true);
+  /** Tạo báo giá theo giá và tồn kho hiện tại rồi chuyển sang checkout để chọn cách thanh toán. */
+  confirmOccurrence(occurrenceId: string): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.api.quoteOccurrence(occurrenceId).subscribe({
+      next: (quote) => {
+        this.busy.set(false);
+        void this.router.navigate(['/buyer/checkout'], { queryParams: { quoteId: quote.id } });
+      },
+      error: (err) => this.fail(err, 'Chưa tạo được báo giá cho kỳ giao này.'),
+    });
   }
 
-  closeDetail(): void {
-    this.isDetailOpen.set(false);
-    this.selectedDetailPlan.set(null);
+  skipOccurrence(occurrenceId: string): void {
+    this.run(this.api.skipOccurrence(occurrenceId), 'Đã bỏ qua kỳ giao này.');
+  }
+
+  pause(schedule: RecurringOrder): void {
+    this.run(this.api.changeState(schedule.id, 'pause'), 'Lịch đã tạm dừng.');
+  }
+
+  resume(schedule: RecurringOrder): void {
+    this.run(this.api.changeState(schedule.id, 'resume'), 'Lịch đã chạy lại.');
+  }
+
+  confirmCancel(): void {
+    const schedule = this.cancelTarget();
+    this.cancelTarget.set(null);
+    if (schedule) this.run(this.api.changeState(schedule.id, 'cancel'), 'Đã hủy lịch định kỳ.');
+  }
+
+  private run(request: Observable<RecurringOrder>, message: string): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    request.subscribe({
+      next: (updated) => {
+        this.busy.set(false);
+        this.schedules.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
+        this.toast.success(message);
+      },
+      error: (err) => this.fail(err, 'Không thực hiện được thao tác.'),
+    });
+  }
+
+  /** Lỗi thường do trạng thái đã đổi ở nơi khác nên tải lại danh sách. */
+  private fail(err: unknown, fallback: string): void {
+    this.busy.set(false);
+    this.toast.error(extractApiError(err, fallback).message);
+    this.load();
   }
 }

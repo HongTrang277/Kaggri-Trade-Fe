@@ -125,24 +125,6 @@ export interface HarvestPlan {
   notes?: string;
 }
 
-export interface VendorSubscriptionProposal {
-  id: string; // e.g. "DK-032"
-  buyerCompany: string;
-  buyerContact: string;
-  productName: string;
-  frequency: string;
-  quantityPerDelivery: number;
-  unit: string;
-  unitPrice: number;
-  deliveryWindow: string;
-  startDate: string;
-  endDate: string; // Fix VND-16
-  responseDeadline: string; // Fix VND-16
-  status: 'pending' | 'accepted' | 'rejected' | 'counter_proposed';
-  vendorProposedPrice?: number;
-  vendorNotes?: string;
-}
-
 export interface VendorDisputeCase {
   id: string; // e.g. "DISP-20260915-01"
   orderId: string;
