@@ -6,7 +6,6 @@ import {
   VendorOrderStatus,
   InventoryMovement,
   HarvestPlan,
-  VendorSubscriptionProposal,
   VendorDisputeCase,
   SettlementPeriod,
   VendorKycProfile
@@ -32,7 +31,6 @@ export class VendorDataService {
   private readonly STORAGE_ORDERS = 'kaggri_vendor_orders';
   private readonly STORAGE_MOVEMENTS = 'kaggri_vendor_movements';
   private readonly STORAGE_HARVESTS = 'kaggri_vendor_harvests';
-  private readonly STORAGE_SUBSCRIPTIONS = 'kaggri_vendor_subscriptions';
   private readonly STORAGE_DISPUTES = 'kaggri_vendor_disputes';
   private readonly STORAGE_KYC = 'kaggri_vendor_kyc';
 
@@ -41,7 +39,6 @@ export class VendorDataService {
   readonly orders = signal<VendorOrder[]>([]);
   readonly inventoryMovements = signal<InventoryMovement[]>([]);
   readonly harvestPlans = signal<HarvestPlan[]>(this.loadInitialHarvestPlans());
-  readonly subscriptions = signal<VendorSubscriptionProposal[]>(this.loadInitialSubscriptions());
   readonly disputes = signal<VendorDisputeCase[]>(this.loadInitialDisputes());
   readonly settlement = signal<SettlementPeriod>(this.loadInitialSettlement());
   readonly kycProfile = signal<VendorKycProfile>(this.loadInitialKyc());
@@ -131,29 +128,6 @@ export class VendorDataService {
         alreadyCommittedQty: 300,
         availableForPreorder: 500,
         notes: 'Dự kiến đỏ 80% đúng ngày giao'
-      }
-    ];
-  }
-
-  private loadInitialSubscriptions(): VendorSubscriptionProposal[] {
-    const saved = this.storage.getItem<VendorSubscriptionProposal[]>(this.STORAGE_SUBSCRIPTIONS);
-    if (saved && saved.length > 0) return saved;
-
-    return [
-      {
-        id: 'DK-032',
-        buyerCompany: 'HTX Bách Hóa Xanh',
-        buyerContact: 'Nguyễn Minh Anh • 090 123 4567',
-        productName: 'Bắp cải sạch Đà Lạt VietGAP',
-        frequency: 'Thứ 2 & Thứ 5 hàng tuần',
-        quantityPerDelivery: 300,
-        unit: 'kg',
-        unitPrice: 16800,
-        deliveryWindow: '04:00 - 06:00 sáng',
-        startDate: '01/11/2026',
-        endDate: '31/01/2027', // Fix VND-16: Có ngày kết thúc rõ ràng
-        responseDeadline: 'Còn 3 ngày (Hạn: 02/11/2026)', // Fix VND-16
-        status: 'pending'
       }
     ];
   }
@@ -741,31 +715,6 @@ deleteHarvestPlan(planId: string): void {
   this.harvestPlans.set(updated);
   this.storage.setItem(this.STORAGE_HARVESTS, updated);
   this.notification.info('Đã xóa kế hoạch thu hoạch.', 'Đã xóa');
-}
-
-// Fix VND-16: Subscriptions response (Accept / Reject / Propose other)
-respondSubscription(id: string, action: 'accepted' | 'rejected' | 'counter_proposed', counterPrice ?: number, notes ?: string): void {
-  const updated = this.subscriptions().map(s => {
-    if (s.id === id) {
-      return {
-        ...s,
-        status: action,
-        vendorProposedPrice: counterPrice,
-        vendorNotes: notes
-      };
-    }
-    return s;
-  });
-
-  this.subscriptions.set(updated);
-  this.storage.setItem(this.STORAGE_SUBSCRIPTIONS, updated);
-
-  const msgs = {
-    accepted: 'Đã xác nhận cung ứng định kỳ theo lịch của Người mua!',
-    rejected: 'Đã từ chối đề nghị cung ứng định kỳ.',
-    counter_proposed: `Đã gửi đề xuất giá mới (${counterPrice?.toLocaleString('vi-VN')} ₫/kg) cho Người mua!`
-  };
-  this.notification.success(msgs[action], 'Xử lý thành công');
 }
 
 // Fix VND-17: Reply to dispute & sync with settlement deduction

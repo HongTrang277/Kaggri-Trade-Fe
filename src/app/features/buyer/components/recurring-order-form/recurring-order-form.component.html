@@ -1,0 +1,89 @@
+<form class="kt-glass p-5 sm:p-6 space-y-5" (ngSubmit)="submit()">
+  <div class="flex items-center gap-4 pb-4 border-b border-[#0a3c26]/[0.07]">
+    @if (product().featuredImage) {
+      <img [src]="product().featuredImage" [alt]="product().name" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+    }
+    <div class="min-w-0">
+      <h2 class="text-base font-bold text-[#0a3c26]">Đặt định kỳ: {{ product().name }}</h2>
+      <p class="text-xs text-[#496055] mt-0.5">
+        Giá hiện tại {{ product().basePrice | price }}/{{ product().unit }}. Mỗi kỳ tính theo giá tại thời điểm bạn xác nhận.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div>
+      <label for="recurringQuantity" class="kt-label">Số lượng mỗi kỳ ({{ product().unit }})</label>
+      <input id="recurringQuantity" name="quantity" type="number" step="any" [min]="product().minOrderQty" [(ngModel)]="quantity" class="kt-input" />
+    </div>
+    <div>
+      <label for="recurringInterval" class="kt-label">Lặp lại</label>
+      <select id="recurringInterval" name="intervalWeeks" [(ngModel)]="intervalWeeks" class="kt-input">
+        <option [ngValue]="1">Hằng tuần</option>
+        <option [ngValue]="2">Mỗi 2 tuần</option>
+      </select>
+    </div>
+    <div>
+      <label for="recurringStart" class="kt-label">Từ ngày</label>
+      <input id="recurringStart" name="startDate" type="date" [min]="minStartDate" [(ngModel)]="startDate" class="kt-input" />
+    </div>
+    <div>
+      <label for="recurringEnd" class="kt-label">Đến ngày</label>
+      <input id="recurringEnd" name="endDate" type="date" [min]="startDate" [(ngModel)]="endDate" class="kt-input" />
+    </div>
+  </div>
+
+  <fieldset>
+    <legend class="kt-label">Ngày giao trong tuần</legend>
+    <div class="flex flex-wrap gap-2">
+      @for (day of weekdayOptions; track day.value) {
+        <button
+          type="button"
+          (click)="toggleWeekday(day.value)"
+          [attr.aria-pressed]="weekdays().includes(day.value)"
+          [class]="weekdays().includes(day.value) ? 'kt-btn kt-btn-primary kt-btn-sm' : 'kt-btn kt-btn-secondary kt-btn-sm'"
+        >
+          {{ day.label }}
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <label for="recurringName" class="kt-label">Người nhận</label>
+      <input id="recurringName" name="recipientName" type="text" maxlength="150" [(ngModel)]="address.recipientName" class="kt-input" />
+    </div>
+    <div>
+      <label for="recurringPhone" class="kt-label">Số điện thoại</label>
+      <input id="recurringPhone" name="recipientPhone" type="tel" maxlength="32" [(ngModel)]="address.recipientPhone" class="kt-input" />
+    </div>
+    <div>
+      <label for="recurringProvince" class="kt-label">Tỉnh / Thành phố</label>
+      <input id="recurringProvince" name="province" type="text" maxlength="100" [(ngModel)]="address.province" class="kt-input" />
+    </div>
+    <div>
+      <label for="recurringWard" class="kt-label">Phường / Xã</label>
+      <input id="recurringWard" name="ward" type="text" maxlength="100" [(ngModel)]="address.ward" class="kt-input" />
+    </div>
+    <div class="sm:col-span-2">
+      <label for="recurringAddress" class="kt-label">Địa chỉ chi tiết</label>
+      <input id="recurringAddress" name="addressLine" type="text" maxlength="255" [(ngModel)]="address.addressLine" class="kt-input" />
+    </div>
+    <div class="sm:col-span-2">
+      <label for="recurringNote" class="kt-label">Ghi chú giao hàng (không bắt buộc)</label>
+      <input id="recurringNote" name="deliveryNote" type="text" maxlength="400" [(ngModel)]="address.deliveryNote" class="kt-input" />
+    </div>
+  </div>
+
+  @if (error(); as message) {
+    <p role="alert" class="text-sm font-semibold text-[#b3392f]">{{ message }}</p>
+  }
+
+  <div class="flex flex-wrap justify-end gap-3">
+    <button type="button" (click)="cancelled.emit()" class="kt-btn kt-btn-secondary">Đóng</button>
+    <button type="submit" [disabled]="saving()" class="kt-btn kt-btn-primary">
+      {{ saving() ? 'Đang gửi...' : 'Gửi nhà cung cấp xác nhận' }}
+    </button>
+  </div>
+</form>

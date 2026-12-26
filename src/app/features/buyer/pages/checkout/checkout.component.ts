@@ -67,6 +67,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     deliveryNote: '',
   };
 
+  /** Báo giá mở từ một kỳ đơn định kỳ (?quoteId=): sản phẩm và địa chỉ lấy theo lịch, không qua giỏ hàng. */
+  readonly recurringQuoteId = this.route.snapshot.queryParamMap.get('quoteId');
+
   // Module 4 Checkout Quotes
   quotes = signal<CheckoutQuote[]>([]);
   selectedQuoteIndex = signal<number>(0);
@@ -115,6 +118,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private timerInterval: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
+    if (this.recurringQuoteId) {
+      this.loadRecurringQuote(this.recurringQuoteId);
+      return;
+    }
     const buyNowItemId = this.route.snapshot.queryParamMap.get('buyNowItemId');
     if (this.cartService.items().length === 0) {
       this.cartService.loadCart(buyNowItemId);
@@ -131,7 +138,42 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   }
 
+  private loadRecurringQuote(quoteId: string): void {
+    this.isLoadingQuotes.set(true);
+    this.checkoutApi.getQuote(quoteId).subscribe({
+      next: (quote) => {
+        this.isLoadingQuotes.set(false);
+        if (quote.isConsumed || quote.isExpired) {
+          this.notification.warning('Báo giá này không còn dùng được. Vui lòng xác nhận lại kỳ giao.');
+          this.backToForm();
+          return;
+        }
+        this.deliveryAddress = quote.deliveryAddress;
+        this.openQuotes([quote]);
+      },
+      error: (err) => {
+        this.isLoadingQuotes.set(false);
+        this.notification.error(extractApiError(err, 'Không tải được báo giá.').message, 'Lỗi báo giá');
+        this.backToForm();
+      },
+    });
+  }
+
+  private openQuotes(quotes: CheckoutQuote[]): void {
+    this.quotes.set(quotes);
+    this.selectedQuoteIndex.set(0);
+    if (quotes.length === 0) return;
+    this.resetCountdownForQuote(quotes[0]);
+    this.currentStep.set('quote_review');
+    this.orderIdempotencyKey = createIdempotencyKey('create-order');
+    this.loadPaymentOptions(quotes[0].id);
+  }
+
   onCreatePreview(): void {
+    if (this.recurringQuoteId) {
+      this.backToForm();
+      return;
+    }
     if (
       !this.deliveryAddress.recipientName.trim() ||
       !this.deliveryAddress.recipientPhone.trim() ||
@@ -163,16 +205,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res) => {
           this.isLoadingQuotes.set(false);
-          this.quotes.set(res.quotes);
-          this.selectedQuoteIndex.set(0);
+          this.openQuotes(res.quotes);
 
           if (res.quotes.length > 0) {
-            const firstQuote = res.quotes[0];
-            this.resetCountdownForQuote(firstQuote);
-            this.currentStep.set('quote_review');
-            this.orderIdempotencyKey = createIdempotencyKey('create-order');
-            this.loadPaymentOptions(firstQuote.id);
-
             if (res.quotes.length > 1) {
               this.notification.info(
                 'Hàng có sẵn và hàng đặt trước được tách thành hai báo giá.',
@@ -408,6 +443,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   backToForm(): void {
+    if (this.recurringQuoteId) {
+      void this.router.navigate(['/buyer/subscriptions']);
+      return;
+    }
     this.currentStep.set('form');
     this.checkoutConflictError.set(null);
   }
