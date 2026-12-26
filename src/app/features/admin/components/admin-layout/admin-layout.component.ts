@@ -149,6 +149,12 @@ export class AdminLayoutComponent {
         visible: () => true,
         items: [
           {
+            id: 'documents',
+            label: 'Ký tài liệu',
+            route: '/admin/documents',
+            visible: () => true
+          },
+          {
             id: 'finance',
             label: 'Tổng quan công nợ',
             route: '/admin/finance',

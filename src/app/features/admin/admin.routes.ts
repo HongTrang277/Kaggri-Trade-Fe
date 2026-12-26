@@ -36,6 +36,16 @@ export const ADMIN_ROUTES: Routes = [
           import('./pages/kyc/kyc.component').then(m => m.AdminKycComponent)
       },
       {
+        path: 'documents',
+        data: { signerRole: 'PLATFORM' },
+        loadComponent: () => import('../../shared/pages/signing-documents/signing-documents.component').then(m => m.SigningDocumentsComponent)
+      },
+      {
+        path: 'documents/verify',
+        data: { signerRole: 'PLATFORM' },
+        loadComponent: () => import('../../shared/pages/document-verification/document-verification.component').then(m => m.DocumentVerificationComponent)
+      },
+      {
         path: 'accounts-vendor',
         loadComponent: () =>
           import('./pages/accounts-vendor/accounts-vendor.component').then(m => m.AdminAccountsVendorComponent)

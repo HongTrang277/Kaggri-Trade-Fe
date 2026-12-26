@@ -643,15 +643,16 @@
           </div>
 
           <!-- G3 Debt Agreements -->
-          @if (detail.debtAgreements && detail.debtAgreements.length > 0) {
+          @if (detail.agreements.length > 0) {
             <div class="space-y-2">
               <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">Biên bản thỏa thuận công nợ</h3>
               <div class="space-y-2">
-                @for (ag of detail.debtAgreements; track ag.id) {
+                @for (ag of detail.agreements; track ag.id) {
                   <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div>
                       <strong class="font-bold text-indigo-950 block">{{ getAgreementTypeLabel(ag.type) }}</strong>
-                      <span class="text-[11px] font-mono text-indigo-700">Chứng từ: {{ ag.documentId }} • Trạng thái: {{ agreementStatusLabels[ag.status] || 'Chưa xác định' }}</span>
+                      <span class="text-[11px] font-mono text-indigo-700">Trạng thái: {{ agreementStatusLabels[ag.status] || 'Chưa xác định' }}</span>
+                      <a routerLink="/vendor/documents" [queryParams]="{ document: ag.documentId }" class="ml-2 text-[11px] font-semibold text-indigo-700 hover:underline">{{ ag.status === 'PENDING_SIGNATURE' ? 'Mở để ký số' : 'Xem tài liệu' }}</a>
                       @if (ag.reason) {
                         <p class="text-stone-700 mt-0.5">{{ formatDebtMessage(ag.reason, '—') }}</p>
                       }

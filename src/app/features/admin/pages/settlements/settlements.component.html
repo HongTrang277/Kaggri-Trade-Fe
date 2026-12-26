@@ -221,14 +221,14 @@
         }
 
         <!-- G3 Agreements -->
-        @if (detail.debtAgreements && detail.debtAgreements.length > 0) {
+        @if (detail.agreements.length > 0) {
           <div class="space-y-2">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">Biên bản đối soát ({{ detail.debtAgreements.length }})</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-600">Biên bản đối soát ({{ detail.agreements.length }})</h3>
             <div class="space-y-2">
-              @for (ag of detail.debtAgreements; track ag.id) {
+              @for (ag of detail.agreements; track ag.id) {
                 <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200 flex items-center justify-between">
                   <div>
-                    <strong class="font-bold text-indigo-950">{{ financeLabel(ag.type) }}</strong> • <span class="font-mono">{{ ag.documentId }}</span> ({{ financeLabel(ag.status) }})
+                    <strong class="font-bold text-indigo-950">{{ financeLabel(ag.type) }}</strong> ({{ financeLabel(ag.status) }}) • <a routerLink="/admin/documents" [queryParams]="{ document: ag.documentId }" class="font-semibold text-indigo-700 hover:underline">{{ ag.status === 'PENDING_SIGNATURE' ? 'Mở để ký số' : 'Xem tài liệu' }}</a>
                     @if (ag.reason) { <p class="text-stone-700 mt-0.5">{{ ag.reason }}</p> }
                   </div>
                   <span class="font-mono text-stone-500">{{ formatDateTime(ag.effectiveAt) }}</span>

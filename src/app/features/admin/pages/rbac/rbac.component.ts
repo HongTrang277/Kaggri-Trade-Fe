@@ -39,6 +39,7 @@ export class AdminRbacComponent {
     { key: 'disputes', label: 'Khiếu nại & Tranh chấp', category: 'Vận hành & Tài chính' },
     { key: 'refunds', label: 'Thực thi lệnh Hoàn tiền', category: 'Tài chính' },
     { key: 'settlements', label: 'Đối soát & Quyết toán', category: 'Tài chính' },
+    { key: 'documents', label: 'Ký số tài liệu', category: 'Vận hành & Tài chính' },
     { key: 'moderation', label: 'Kiểm duyệt nội dung', category: 'Vận hành' },
     { key: 'categories', label: 'Danh mục & đơn vị tính', category: 'Cấu hình' },
     { key: 'config', label: 'Cấu hình thông số sàn', category: 'Cấu hình' },

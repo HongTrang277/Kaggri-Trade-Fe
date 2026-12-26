@@ -69,6 +69,16 @@ export const VENDOR_ROUTES: Routes = [
         loadComponent: () => import('./pages/payment-policy/payment-policy.component').then(m => m.VendorPaymentPolicyComponent)
       },
       {
+        path: 'documents',
+        data: { signerRole: 'VENDOR' },
+        loadComponent: () => import('../../shared/pages/signing-documents/signing-documents.component').then(m => m.SigningDocumentsComponent)
+      },
+      {
+        path: 'documents/verify',
+        data: { signerRole: 'VENDOR' },
+        loadComponent: () => import('../../shared/pages/document-verification/document-verification.component').then(m => m.DocumentVerificationComponent)
+      },
+      {
         path: 'onboarding',
         loadComponent: () => import('./pages/onboarding/onboarding.component').then(m => m.VendorOnboardingComponent)
       },

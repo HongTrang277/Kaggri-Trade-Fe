@@ -61,6 +61,13 @@
     </div>
   </div>
 
+  @if (needsAgreement()) {
+    <div class="kt-alert kt-alert-warning flex-wrap items-center justify-between">
+      <span><strong>Hồ sơ đã được duyệt.</strong> Bạn bắt đầu bán được sau khi hợp đồng hợp tác có đủ chữ ký số của bạn và Kaggri.</span>
+      <a routerLink="/vendor/documents" class="kt-btn kt-btn-primary kt-btn-sm">Mở hợp đồng</a>
+    </div>
+  }
+
   <!-- 3-Step Wizard Navigation (Fix VND-25) -->
   <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
     <!-- Step 1 Card -->
