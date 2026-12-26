@@ -1,6 +1,7 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { VendorDataService } from '../../services/vendor-data.service';
 import { VendorApiService } from '../../../../core/services/vendor-api.service';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
@@ -9,7 +10,7 @@ import { VendorKycProfile } from '../../models/vendor.model';
 @Component({
   selector: 'app-vendor-onboarding',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './onboarding.component.html',
   styleUrl: './onboarding.component.scss'
 })
@@ -58,6 +59,8 @@ export class VendorOnboardingComponent implements OnInit {
   // Real BE Status
   backendStatus = signal<string>('DRAFT');
   isEligibleToSell = signal<boolean>(false);
+  /** Hồ sơ đã duyệt nhưng hợp đồng hợp tác chưa đủ hai chữ ký. */
+  needsAgreement = signal<boolean>(false);
 
   // Validation errors
   errors = signal<Record<string, string>>({});
@@ -171,6 +174,7 @@ export class VendorOnboardingComponent implements OnInit {
     this.vendorApi.getSellingEligibility().subscribe({
       next: (elig) => {
         this.isEligibleToSell.set(elig.eligible);
+        this.needsAgreement.set(elig.requirements.applicationApproved && !elig.requirements.agreementSigned);
       },
       error: () => {}
     });

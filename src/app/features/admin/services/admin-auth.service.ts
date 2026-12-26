@@ -106,6 +106,7 @@ export class AdminAuthService {
       case 'transactions':
       case 'disputes':
       case 'settlements':
+      case 'documents':
       case 'finance':
       case 'credit-applications':
       case 'credit-accounts':
@@ -156,6 +157,9 @@ export class AdminAuthService {
 
       case 'accounts-buyer':
         return role === 'OPS_ADMIN';
+
+      case 'documents':
+        return role === 'OPS_ADMIN' || role === 'FIN_ADMIN'; // Hợp đồng (Ops) và biên bản công nợ (Finance)
 
       case 'disputes':
         return role === 'OPS_ADMIN'; // Rule D2: Ops decides disputes

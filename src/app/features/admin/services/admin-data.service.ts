@@ -1416,7 +1416,7 @@ export class AdminDataService {
             issuedDate: '10/01/2025',
             expiryDate: '10/01/2027',
             status: 'valid',
-            statusLabel: 'Hợp đồng Escrow điện tử ký số',
+            statusLabel: 'Đang có hiệu lực',
             fileName: 'hop_dong_nguyen_tac_escrow_signed.pdf',
             fileSize: '4.2 MB',
             fileType: 'pdf',

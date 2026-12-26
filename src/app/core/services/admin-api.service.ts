@@ -114,7 +114,7 @@ export class AdminApiService {
   }
 
   // ----------------------------------------------------
-  // MODULE 2: ADMIN AGREEMENTS & SIGNING
+  // MODULE 2: ADMIN AGREEMENTS (ký số: SigningApiService)
   // ----------------------------------------------------
 
   /**
@@ -133,30 +133,6 @@ export class AdminApiService {
     return this.http.get(`${this.baseUrl}/admin/vendor-agreements/${id}/document`, {
       responseType: 'blob'
     });
-  }
-
-  /**
-   * Tạo phiên ký đại diện Kaggri POST /admin/vendor-agreements/:id/signing-sessions
-   */
-  createSigningSession(agreementId: string): Observable<any> {
-    return this.http.post<ApiResponse<any>>(`${this.baseUrl}/admin/vendor-agreements/${agreementId}/signing-sessions`, {}).pipe(
-      map(res => res.data)
-    );
-  }
-
-  /**
-   * Hoàn tất chữ ký đại diện POST /admin/signing-sessions/:id/complete
-   */
-  completeSigning(sessionId: string, signatureFile: File, expectedDocumentHash: string, method: 'DRAWN' | 'UPLOADED' = 'UPLOADED'): Observable<any> {
-    const formData = new FormData();
-    formData.append('file', signatureFile);
-    formData.append('method', method);
-    formData.append('expectedDocumentHash', expectedDocumentHash);
-    formData.append('consent', 'true');
-
-    return this.http.post<ApiResponse<any>>(`${this.baseUrl}/admin/signing-sessions/${sessionId}/complete`, formData).pipe(
-      map(res => res.data)
-    );
   }
 
   // ----------------------------------------------------

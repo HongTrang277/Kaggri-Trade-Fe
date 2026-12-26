@@ -1,6 +1,7 @@
 import { Component, OnInit, PLATFORM_ID, inject, signal, computed } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { DebtApiService } from '../../../../core/services/debt-api.service';
 import {
   DebtHoldItem,
@@ -26,7 +27,7 @@ export type VendorFinanceTab = 'overview' | 'payables' | 'holds' | 'settlements'
 @Component({
   selector: 'app-vendor-settlement',
   standalone: true,
-  imports: [CommonModule, FormsModule, PricePipe],
+  imports: [CommonModule, FormsModule, RouterModule, PricePipe],
   templateUrl: './settlement.component.html',
   styleUrl: './settlement.component.scss',
 })

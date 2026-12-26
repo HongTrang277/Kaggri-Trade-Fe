@@ -147,7 +147,7 @@ export class VendorApiService {
   }
 
   // ----------------------------------------------------
-  // MODULE 2: VENDOR AGREEMENTS & SIGNING
+  // MODULE 2: VENDOR AGREEMENTS (ký số: SigningApiService)
   // ----------------------------------------------------
 
   /**
@@ -175,30 +175,6 @@ export class VendorApiService {
     return this.http.get(`${this.baseUrl}/vendor/agreements/${id}/document`, {
       responseType: 'blob'
     });
-  }
-
-  /**
-   * Tạo phiên ký thỏa thuận một lần POST /vendor/agreements/:id/signing-sessions
-   */
-  createSigningSession(agreementId: string): Observable<any> {
-    return this.http.post<ApiResponse<any>>(`${this.baseUrl}/vendor/agreements/${agreementId}/signing-sessions`, {}).pipe(
-      map(res => res.data)
-    );
-  }
-
-  /**
-   * Hoàn tất chữ ký POST /vendor/signing-sessions/:sessionId/complete
-   */
-  completeSigning(sessionId: string, signatureFile: File, expectedDocumentHash: string, method: 'DRAWN' | 'UPLOADED' = 'UPLOADED'): Observable<any> {
-    const formData = new FormData();
-    formData.append('file', signatureFile);
-    formData.append('method', method);
-    formData.append('expectedDocumentHash', expectedDocumentHash);
-    formData.append('consent', 'true');
-
-    return this.http.post<ApiResponse<any>>(`${this.baseUrl}/vendor/signing-sessions/${sessionId}/complete`, formData).pipe(
-      map(res => res.data)
-    );
   }
 
   /**

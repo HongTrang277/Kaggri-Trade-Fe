@@ -1,6 +1,7 @@
 import { Component, OnInit, PLATFORM_ID, inject, signal, computed } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { DebtApiService } from '../../../../core/services/debt-api.service';
 import { AdminAuthService } from '../../services/admin-auth.service';
 import { SettlementDetail, SettlementItemSummary } from '../../../../shared/models/debt.model';
@@ -26,7 +27,7 @@ function generateIdempotencyKey(): string {
 @Component({
   selector: 'app-admin-settlements',
   standalone: true,
-  imports: [CommonModule, FormsModule, PricePipe, AdminForbiddenComponent],
+  imports: [CommonModule, FormsModule, RouterModule, PricePipe, AdminForbiddenComponent],
   templateUrl: './settlements.component.html',
   styleUrl: './settlements.component.scss',
 })
@@ -302,7 +303,7 @@ export class AdminSettlementsComponent implements OnInit {
         next: () => {
           this.actionBusy.set(false);
           this.agreementModalOpen.set(false);
-          this.toast.success('Đã tạo biên bản đối soát.');
+          this.toast.success('Đã tạo biên bản đối soát. Nhà cung cấp ký trước, sau đó Kaggri ký tại trang Ký tài liệu.');
           this.selectSettlement(d.id);
         },
         error: (err) => {

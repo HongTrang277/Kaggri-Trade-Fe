@@ -439,7 +439,7 @@ export interface SettlementDetail extends SettlementItemSummary {
     snapshotData: unknown;
   }>;
   payouts: VendorPayoutItem[];
-  debtAgreements: Array<{
+  agreements: Array<{
     id: string;
     documentId: string;
     type: 'G3_A' | 'G3_B' | 'G3_C';
