@@ -26,9 +26,9 @@
           } @else if (currentStepIndex() === 3) {
             Nhà cung cấp đã tiếp nhận & cam kết sản lượng
           } @else if (currentStepIndex() === 4) {
-            Người bán đang thu hoạch & đóng thùng bảo quản
+            Nhà cung cấp đang chuẩn bị hàng
           } @else if (currentStepIndex() === 5) {
-            Xe tải lạnh đang vận chuyển về kho nhận hàng
+            Hàng đang được vận chuyển đến nơi nhận
           } @else {
             Đơn hàng đã được giao đến nơi nhận
           }
@@ -42,24 +42,16 @@
       <!-- Quick Metrics Pills -->
       <div class="grid grid-cols-2 sm:grid-cols-2 gap-2 text-[11px] self-start md:self-auto min-w-[240px]">
         <div class="p-2.5 rounded-xl bg-white/90 border border-emerald-100 shadow-2xs space-y-0.5">
-          <span class="text-stone-400 block font-medium">Mã vận đơn xe lạnh:</span>
+          <span class="text-stone-400 block font-medium">Mã vận đơn:</span>
           <strong class="text-stone-900 font-mono font-bold block truncate">
-            {{ order.subOrders[0]?.trackingCode || 'TRK-COLD-2026' }}
-          </strong>
-        </div>
-
-        <div class="p-2.5 rounded-xl bg-white/90 border border-emerald-100 shadow-2xs space-y-0.5">
-          <span class="text-stone-400 block font-medium">Nhiệt độ thùng xe:</span>
-          <strong class="text-emerald-700 font-bold flex items-center gap-1">
-            <svg class="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0a3 3 0 100 6 3 3 0 000-6zm0-6a2 2 0 00-2 2v7.586a4 4 0 104 0V5a2 2 0 00-2-2z" /></svg>
-            <span>3.5°C - 5.0°C (Chuẩn)</span>
+            {{ order.subOrders[0]?.trackingCode || 'Chưa có' }}
           </strong>
         </div>
 
         <div class="p-2.5 rounded-xl bg-white/90 border border-emerald-100 shadow-2xs space-y-0.5">
           <span class="text-stone-400 block font-medium">Dự kiến giao hàng:</span>
           <strong class="text-stone-800 font-bold block truncate">
-            {{ order.subOrders[0]?.estimatedDelivery || '18/09/2026 05:30' }}
+            {{ order.subOrders[0]?.estimatedDelivery || 'Chưa xác định' }}
           </strong>
         </div>
       </div>
@@ -221,7 +213,7 @@
       <div class="flex items-center gap-2">
         <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
         <h4 class="text-xs font-extrabold uppercase tracking-wider text-stone-800">
-          Nhật ký hành trình đơn hàng & Giám sát nhiệt độ
+          Nhật ký đơn hàng
         </h4>
         <span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[10px] font-bold">
           {{ timelineEvents().length }} mốc sự kiện

@@ -597,12 +597,12 @@ updateShippingStatus(orderId: string, status: 'preparing' | 'shipped' | 'deliver
   preparing: {
     label: 'Đang chuẩn bị',
       badge: 'bg-blue-100 text-blue-800 border-blue-200',
-        desc: 'Đang thu hoạch và đóng thùng bảo quản lạnh.'
+        desc: 'Đang chuẩn bị và đóng gói hàng.'
   },
   shipped: {
     label: 'Đã xuất hàng',
       badge: 'bg-purple-100 text-purple-800 border-purple-200',
-        desc: `Đã bàn giao cho đơn vị vận tải lạnh (Mã vận đơn: ${trackingCode || 'TRK-LD-991'}).`
+        desc: `Đã bàn giao cho đơn vị vận chuyển${trackingCode ? ` (Mã vận đơn: ${trackingCode})` : ''}.`
   },
   delivered: {
     label: 'Đã giao đến bên mua',

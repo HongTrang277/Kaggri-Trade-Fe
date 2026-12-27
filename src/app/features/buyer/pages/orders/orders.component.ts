@@ -268,7 +268,7 @@ export class OrdersComponent implements OnInit {
           class: 'bg-amber-50 text-amber-800 border-amber-200',
         };
       case 'SHIPPED':
-        return { label: 'Đang vận chuyển xe lạnh', class: 'bg-sky-50 text-sky-800 border-sky-200' };
+        return { label: 'Đang vận chuyển', class: 'bg-sky-50 text-sky-800 border-sky-200' };
       case 'DELIVERED':
         return {
           label: 'Đã giao tới kho',

@@ -57,22 +57,22 @@ export class OrderProgressStepperComponent implements OnChanges {
       index: 3,
       label: 'Nhà cung cấp xác nhận',
       shortDesc: 'Cam kết nguồn hàng',
-      fullDesc: 'Các Người bán / Hợp tác xã thành viên đã tiếp nhận thông tin đơn hàng và xác nhận cam kết đủ số lượng, quy cách VietGAP.',
+      fullDesc: 'Nhà cung cấp kiểm tra nguồn hàng và xác nhận có thể cung ứng đơn.',
       role: 'Nhà cung cấp'
     },
     {
       index: 4,
       label: 'Chuẩn bị hàng',
-      shortDesc: 'Thu hoạch & đóng thùng',
-      fullDesc: 'Nông sản được thu hoạch tươi tại vườn, phân loại kích cỡ, làm sạch và đóng gói vào thùng xốp có túi đá gel giữ nhiệt.',
-      role: 'Nhà vườn / Hợp tác xã'
+      shortDesc: 'Chuẩn bị & đóng gói',
+      fullDesc: 'Nhà cung cấp chuẩn bị và đóng gói hàng theo đơn đã xác nhận.',
+      role: 'Nhà cung cấp'
     },
     {
       index: 5,
       label: 'Vận chuyển',
-      shortDesc: 'Xe tải lạnh giao hàng',
-      fullDesc: 'Hàng hóa được bốc lên xe tải lạnh chuyên dụng duy trì nhiệt độ từ 2°C - 8°C và di chuyển xuyên đêm về kho nhận hàng của bên mua.',
-      role: 'Kaggri Cold Logistics'
+      shortDesc: 'Đang giao hàng',
+      fullDesc: 'Nhà cung cấp đã bàn giao hàng cho đơn vị vận chuyển để giao đến người mua.',
+      role: 'Đơn vị vận chuyển'
     },
     {
       index: 6,
@@ -141,15 +141,15 @@ export class OrderProgressStepperComponent implements OnChanges {
         if (meta.index === 1) timestamp = ord.createdAt;
         if (meta.index === 2 && ord.paymentStatus === 'paid' && ord.paymentId) timestamp = 'Đã ghi nhận khoản thanh toán';
         if (meta.index === 3) timestamp = 'Đã xác nhận nguồn hàng';
-        if (meta.index === 4) timestamp = 'Đã kiểm định & đóng thùng';
-        if (meta.index === 5) timestamp = 'Đã xuất bến xe lạnh';
+        if (meta.index === 4) timestamp = 'Đã đóng gói';
+        if (meta.index === 5) timestamp = 'Đã bàn giao vận chuyển';
       } else if (meta.index === active) {
         status = 'current';
         badge = 'Đang xử lý';
         if (meta.index === 2) timestamp = 'Chờ xác nhận thanh toán';
         if (meta.index === 3) timestamp = 'Chờ nhà cung cấp xác nhận';
-        if (meta.index === 4) timestamp = 'Thu hoạch & đóng đá gel';
-        if (meta.index === 5) timestamp = 'Xe lạnh đang trên đường';
+        if (meta.index === 4) timestamp = 'Đang chuẩn bị hàng';
+        if (meta.index === 5) timestamp = 'Đang trên đường giao';
         if (meta.index === 6) timestamp = 'Kiểm nhận tại kho';
       } else {
         status = 'upcoming';
@@ -196,44 +196,37 @@ export class OrderProgressStepperComponent implements OnChanges {
     }
 
     // Step 3: NCC xác nhận
-    if (step >= 3) {
+    if (step >= 3 && ord.subOrders.every(s => s.status !== 'pending_confirmation')) {
       const vendorNames = ord.subOrders.map(s => s.vendorShortName).join(', ');
       events.push({
-        time: ord.createdAt.split(' ')[0] + ' 10:15',
-        title: 'Người bán cam kết nguồn hàng',
-        detail: `Các đơn vị [${vendorNames}] đã xác nhận sẵn sàng thu hoạch đúng khối lượng và chuẩn VietGAP cam kết.`,
-        type: 'vendor',
-        location: 'Vùng trồng Lâm Đồng / Đắk Lắk'
+        title: 'Nhà cung cấp đã xác nhận đơn',
+        detail: `${vendorNames} đã xác nhận có thể cung ứng đơn hàng.`,
+        type: 'vendor'
       });
     }
 
     // Step 4: Chuẩn bị hàng
     if (step >= 4) {
       events.push({
-        time: ord.createdAt.split(' ')[0] + ' 16:45',
-        title: 'Thu hoạch, phân loại & đóng thùng lạnh',
-        detail: 'Nông sản được đưa qua quy trình rửa ozon, cân ký, đóng thùng xốp có đá gel và niêm phong tem truy xuất nguồn gốc.',
-        type: 'prep',
-        location: 'Kho bảo quản lạnh HTX Lạc Dương'
+        title: 'Chuẩn bị và đóng gói hàng',
+        detail: 'Nhà cung cấp chuẩn bị hàng theo đơn đã xác nhận.',
+        type: 'prep'
       });
     }
 
     // Step 5: Vận chuyển
     if (step >= 5) {
-      const firstSub = ord.subOrders[0];
+      const trackingCode = ord.subOrders[0]?.trackingCode;
       events.push({
-        time: ord.createdAt.split(' ')[0] + ' 21:00',
-        title: 'Bốc dỡ lên xe tải lạnh chuyên dụng',
-        detail: `Lô hàng vận đơn ${firstSub?.trackingCode || 'TRK-COLD-2026'} xuất bến. Nhiệt độ thùng lạnh duy trì ổn định 3.5°C - 5°C.`,
-        type: 'logistics',
-        location: 'Tuyến Quốc lộ 20 (Đà Lạt → TP.HCM)'
+        title: 'Đã bàn giao cho đơn vị vận chuyển',
+        detail: trackingCode ? `Mã vận đơn ${trackingCode}.` : 'Nhà cung cấp chưa nhập mã vận đơn.',
+        type: 'logistics'
       });
     }
 
     // Step 6: Hoàn tất
     if (step >= 6) {
       events.push({
-        time: ord.createdAt.split(' ')[0] + ' 05:30 (Hôm sau)',
         title: 'Đã giao hàng',
         detail: 'Hàng đã được giao đến địa điểm nhận.',
         type: 'delivery',

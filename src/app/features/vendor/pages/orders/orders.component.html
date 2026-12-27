@@ -309,7 +309,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
             </svg>
             <div>
-              <strong class="font-bold block">Xe tải lạnh đang vận chuyển</strong>
+              <strong class="font-bold block">Đơn hàng đang được vận chuyển</strong>
               <span class="text-blue-700">Mã vận đơn giao hàng: <strong class="font-mono">{{ ord.trackingCode || 'Chưa có mã' }}</strong></span>
             </div>
           </div>
@@ -417,7 +417,7 @@
 
         @if (ord.status === 'shipped') {
           <p class="text-xs text-stone-600 pt-1">
-            Đơn hàng đã bàn giao đơn vị vận chuyển. Khi xe lạnh giao tới kho của Người mua, bấm <strong>Xác nhận đã giao tới nơi</strong> để Người mua tiến hành nghiệm thu.
+            Đơn hàng đã bàn giao đơn vị vận chuyển. Khi hàng tới nơi nhận của Người mua, bấm <strong>Xác nhận đã giao tới nơi</strong> để Người mua tiến hành nghiệm thu.
           </p>
         }
 
@@ -504,7 +504,7 @@
                 <strong class="text-stone-800">{{ ord.buyerName }} • {{ ord.buyerPhone }}</strong>
               </div>
               <div class="flex items-center justify-between text-stone-600">
-                <span>Khung giờ nhận kho lạnh:</span>
+                <span>Thời gian nhận hàng:</span>
                 <strong class="text-emerald-800">{{ ord.receivingWindow }}</strong>
               </div>
               @if (ord.deliveryNotes) {
@@ -526,7 +526,7 @@
                     <strong class="text-stone-800">{{ ord.subtotal | price }}</strong>
                   </div>
                   <div class="flex justify-between text-stone-600">
-                    <span>Phí xe tải lạnh:</span>
+                    <span>Phí vận chuyển:</span>
                     <strong class="text-stone-800">{{ ord.shippingFee | price }}</strong>
                   </div>
                 </div>
@@ -775,30 +775,30 @@
   }
 
   <!-- ============================================================== -->
-  <!-- MODAL: XUẤT HÀNG BÀN GIAO XE LẠNH (Fix VND-08)                 -->
+  <!-- MODAL: BÀN GIAO VẬN CHUYỂN (Fix VND-08)                         -->
   <!-- ============================================================== -->
   @if (shipModalOpen()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
       <div class="bg-white rounded-3xl border border-[#dce9e0] max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
         <div class="flex items-center justify-between pb-2 border-b border-[#edf1ea]">
-          <h4 class="text-sm font-extrabold text-[#08492d]">Bàn giao xe tải lạnh vận chuyển</h4>
+          <h4 class="text-sm font-extrabold text-[#08492d]">Bàn giao cho đơn vị vận chuyển</h4>
           <button (click)="closeShipModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
 
         <div>
-          <label class="block font-bold text-stone-700 mb-1">Mã vận đơn xe tải lạnh</label>
+          <label class="block font-bold text-stone-700 mb-1">Mã vận đơn (nếu có)</label>
           <input
             type="text"
             [(ngModel)]="trackingCodeInput"
-            placeholder="TRK-LD-2026-991"
+            placeholder="Nhập mã do đơn vị vận chuyển cấp"
             class="w-full p-2.5 rounded-xl border border-[#bbd2c2] font-mono font-bold focus:outline-none focus:border-emerald-600"
           />
         </div>
 
         <p class="text-stone-500 text-[11px]">
-          Sau khi bấm xác nhận, trạng thái đơn sẽ chuyển sang "Đã xuất hàng", Người mua có thể theo dõi hành trình xe lạnh trên bản đồ.
+          Sau khi bấm xác nhận, trạng thái đơn sẽ chuyển sang "Đã xuất hàng", Người mua sẽ thấy mã vận đơn này trong đơn hàng.
         </p>
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edf1ea]">
