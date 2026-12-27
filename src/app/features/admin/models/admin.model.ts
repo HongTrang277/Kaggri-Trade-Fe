@@ -12,6 +12,15 @@ export interface AdminUser {
 
 export type SlaStatus = 'on-track' | 'at-risk' | 'breached';
 
+/** A document the vendor uploaded with the application. */
+export interface KycFile {
+  id: string;
+  name: string;
+  type: string;
+  typeLabel: string;
+  rejected: boolean;
+}
+
 export interface KycRecord {
   id: string;
   vendorName: string;
@@ -24,6 +33,7 @@ export interface KycRecord {
   slaStatus: SlaStatus;
   tier: 'BASIC' | 'STANDARD' | 'PREMIUM';
   documents: string[];
+  files?: KycFile[];
   priority: 'Bình thường' | 'Cao' | 'Khẩn';
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'NEEDS_DOC';
   statusLabel: string;

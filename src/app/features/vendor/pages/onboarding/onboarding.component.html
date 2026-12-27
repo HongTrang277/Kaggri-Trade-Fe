@@ -1,5 +1,5 @@
 <div class="space-y-6">
-  <!-- Top Status Banner & Status Simulator (Fix VND-12 & VND-21) -->
+  <!-- Top Status Banner (Fix VND-12 & VND-21) -->
   <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div>
@@ -21,43 +21,17 @@
               BẢN THẢO HỒ SƠ ĐĂNG KÝ
             </span>
           }
-          <span class="text-xs text-stone-500">Mã định danh trang trại: <strong>VN-FARM-LD-042</strong></span>
+          @if (applicationCode()) {
+            <span class="text-xs text-stone-500">Mã hồ sơ: <strong class="font-mono">{{ applicationCode() }}</strong></span>
+          }
         </div>
 
-        <h1 class="text-2xl font-bold text-stone-900">{{ farmDisplayName() }}</h1>
+        <h1 class="text-2xl font-bold text-stone-900">{{ farmDisplayName() || 'Hồ sơ nhà cung cấp' }}</h1>
         <p class="text-sm text-stone-600 mt-1">
           Hồ sơ pháp lý: <strong class="text-stone-800">{{ legalName() }}</strong> • Số GCN: <strong class="text-stone-800 font-mono">{{ registrationNo() }}</strong>
         </p>
       </div>
 
-      <!-- Simulator pill toolbar for testing/QA -->
-      <div class="flex items-center gap-2 p-2 bg-stone-50 rounded-xl border border-stone-200 text-xs">
-        <span class="font-semibold text-stone-500 px-1">Chế độ kiểm thử:</span>
-        <button 
-          (click)="simulateStatus('approved')"
-          [class.bg-emerald-600]="vendorData.kycProfile().approvalStatus === 'approved'"
-          [class.text-white]="vendorData.kycProfile().approvalStatus === 'approved'"
-          [class.text-stone-700]="vendorData.kycProfile().approvalStatus !== 'approved'"
-          class="px-2.5 py-1 rounded-lg font-medium transition hover:bg-stone-200">
-          Đã duyệt
-        </button>
-        <button 
-          (click)="simulateStatus('pending')"
-          [class.bg-amber-600]="vendorData.kycProfile().approvalStatus === 'pending'"
-          [class.text-white]="vendorData.kycProfile().approvalStatus === 'pending'"
-          [class.text-stone-700]="vendorData.kycProfile().approvalStatus !== 'pending'"
-          class="px-2.5 py-1 rounded-lg font-medium transition hover:bg-stone-200">
-          Chờ duyệt
-        </button>
-        <button 
-          (click)="simulateStatus('draft')"
-          [class.bg-stone-700]="vendorData.kycProfile().approvalStatus === 'draft'"
-          [class.text-white]="vendorData.kycProfile().approvalStatus === 'draft'"
-          [class.text-stone-700]="vendorData.kycProfile().approvalStatus !== 'draft'"
-          class="px-2.5 py-1 rounded-lg font-medium transition hover:bg-stone-200">
-          Bản thảo mới
-        </button>
-      </div>
     </div>
   </div>
 
@@ -326,7 +300,7 @@
             } @else if (businessType() === 'household') {
               Số giấy chứng nhận ĐKKD Hộ cá thể <span class="text-rose-500">*</span>
             } @else {
-              Số CCCD gắn chip chủ vườn <span class="text-rose-500">*</span>
+              Số giấy chứng nhận / mã vùng trồng (nếu có)
             }
           </label>
           <input 
@@ -341,16 +315,55 @@
           }
         </div>
 
+        <!-- Field: Tax code (not needed for individual producers) -->
+        @if (businessType() !== 'individual') {
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+            Mã số thuế <span class="text-rose-500">*</span>
+          </label>
+          <input 
+            type="text" maxlength="64"
+            [ngModel]="taxCode()" 
+            (ngModelChange)="taxCode.set($event); clearError('taxCode')"
+            [class.border-rose-500]="errors()['taxCode']"
+            [class.border-stone-300]="!errors()['taxCode']"
+            placeholder="Ví dụ: 5801452291"
+            class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono text-sm">
+          @if (errors()['taxCode']) {
+            <p class="text-xs text-rose-600 mt-1 font-medium">{{ errors()['taxCode'] }}</p>
+          }
+        </div>
+        }
+
         <!-- Field 3: Representative Person -->
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
             Họ tên người đại diện pháp luật <span class="text-rose-500">*</span>
           </label>
           <input 
-            type="text" 
+            type="text" maxlength="150"
             [ngModel]="representativeName()" 
-            (ngModelChange)="representativeName.set($event)"
-            class="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+            (ngModelChange)="representativeName.set($event); clearError('representativeName')"
+            [class.border-rose-500]="errors()['representativeName']"
+            [class.border-stone-300]="!errors()['representativeName']"
+            placeholder="Họ tên trên CCCD"
+            class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+          @if (errors()['representativeName']) {
+            <p class="text-xs text-rose-600 mt-1 font-medium">{{ errors()['representativeName'] }}</p>
+          }
+        </div>
+
+        <!-- Field: Representative position -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+            Chức vụ người đại diện
+          </label>
+          <input 
+            type="text" maxlength="150"
+            [ngModel]="representativePosition()" 
+            (ngModelChange)="representativePosition.set($event)"
+            placeholder="Ví dụ: Chủ hộ kinh doanh, Giám đốc"
+            class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
         </div>
 
         <!-- Field 4: Representative ID Card -->
@@ -371,77 +384,106 @@
             Tỉnh / Thành phố vùng trồng <span class="text-rose-500">*</span>
           </label>
           <input 
-            type="text" 
+            type="text" maxlength="100"
             [ngModel]="province()" 
-            (ngModelChange)="province.set($event)"
-            class="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+            (ngModelChange)="province.set($event); clearError('province')"
+            [class.border-rose-500]="errors()['province']"
+            [class.border-stone-300]="!errors()['province']"
+            placeholder="Ví dụ: Lâm Đồng"
+            class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+          @if (errors()['province']) {
+            <p class="text-xs text-rose-600 mt-1 font-medium">{{ errors()['province'] }}</p>
+          }
+        </div>
+
+        <!-- Field: District -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+            Quận / Huyện <span class="text-rose-500">*</span>
+          </label>
+          <input 
+            type="text" maxlength="100"
+            [ngModel]="district()" 
+            (ngModelChange)="district.set($event); clearError('district')"
+            [class.border-rose-500]="errors()['district']"
+            [class.border-stone-300]="!errors()['district']"
+            placeholder="Ví dụ: Lạc Dương"
+            class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+          @if (errors()['district']) {
+            <p class="text-xs text-rose-600 mt-1 font-medium">{{ errors()['district'] }}</p>
+          }
         </div>
 
         <!-- Field 6: Full Address -->
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
-            Địa chỉ cụ thể trang trại / kho xuất hàng
+            Địa chỉ cụ thể trang trại / kho xuất hàng <span class="text-rose-500">*</span>
           </label>
           <input 
-            type="text" 
+            type="text" maxlength="500"
             [ngModel]="address()" 
-            (ngModelChange)="address.set($event)"
-            class="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+            (ngModelChange)="address.set($event); clearError('address')"
+            [class.border-rose-500]="errors()['address']"
+            [class.border-stone-300]="!errors()['address']"
+            placeholder="Số nhà, thôn/ấp, xã/phường"
+            class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+          @if (errors()['address']) {
+            <p class="text-xs text-rose-600 mt-1 font-medium">{{ errors()['address'] }}</p>
+          }
         </div>
       </div>
 
-      <!-- Dynamic File Upload & Preview Section (Fix VND-26) -->
-      <div class="pt-2">
-        <label class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-2">
-          {{ documentLabel() }} <span class="text-rose-500">*</span>
-        </label>
+      <!-- Required documents: one upload per type, the same list the API checks before submitting -->
+      <div class="pt-2 space-y-3">
+        <div>
+          <p class="block text-xs font-bold uppercase tracking-wider text-stone-700">Giấy tờ bắt buộc <span class="text-rose-500">*</span></p>
+          <p class="text-xs text-stone-500 mt-1">PDF, JPG hoặc PNG, tối đa 10 MB mỗi tệp. Đã có {{ requiredDocuments().length - missingDocuments().length }}/{{ requiredDocuments().length }} loại.</p>
+        </div>
 
-        @if (!uploadedFileName()) {
-          <!-- Dropzone -->
-          <div class="border-2 border-dashed border-stone-300 hover:border-emerald-500 rounded-2xl p-6 text-center transition cursor-pointer bg-stone-50/50 relative">
-            <input 
-              type="file" 
-              (change)="handleFileUpload($event)"
-              accept=".pdf,.png,.jpg,.jpeg"
-              class="absolute inset-0 opacity-0 cursor-pointer">
-            <svg class="w-10 h-10 text-stone-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-            </svg>
-            <p class="text-sm font-semibold text-stone-700">Kéo thả tệp hoặc bấm vào đây để tải lên</p>
-            <p class="text-xs text-stone-500 mt-1">Định dạng hỗ trợ: PDF, JPG, PNG (tối đa 15MB)</p>
-          </div>
-        } @else {
-          <!-- File Preview Card (Fix VND-26) -->
-          <div class="p-4 rounded-xl border border-emerald-300 bg-emerald-50/50 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">
-                PDF
-              </div>
-              <div>
-                <p class="text-sm font-semibold text-stone-900">{{ uploadedFileName() }}</p>
-                <div class="flex items-center gap-2 text-xs text-stone-500 mt-0.5">
-                  <span>{{ uploadedFileSize() }}</span>
-                  <span>•</span>
-                  <span class="text-emerald-700 font-medium">Đã tải lên sẵn sàng xét duyệt</span>
-                </div>
-              </div>
+        @for (item of requiredDocuments(); track item.type) {
+          <div class="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            [class.border-emerald-300]="item.document" [class.bg-emerald-50/50]="item.document"
+            [class.border-stone-300]="!item.document" [class.border-dashed]="!item.document">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-stone-900">{{ item.title }}</p>
+              @if (item.document) {
+                <p class="text-xs text-stone-600 mt-0.5 truncate">
+                  {{ item.document.originalFileName }}
+                  @if (item.document.sizeBytes) { <span>• {{ formatSize(item.document.sizeBytes) }}</span> }
+                  <span class="text-emerald-700 font-medium">• Đã tải lên</span>
+                </p>
+              } @else {
+                <p class="text-xs text-stone-500 mt-0.5">{{ item.hint }}</p>
+              }
             </div>
 
-            <div class="flex items-center gap-2">
-              <label class="cursor-pointer px-3 py-1.5 text-xs font-semibold text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition shadow-sm">
-                Đổi tệp khác
-                <input type="file" (change)="handleFileUpload($event)" accept=".pdf,.png,.jpg,.jpeg" class="hidden">
-              </label>
-              <button 
-                (click)="removeFile()"
-                class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition"
-                title="Xóa tệp">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                </svg>
-              </button>
+            <div class="flex items-center gap-2 shrink-0">
+              @if (uploadingType() === item.type) {
+                <span class="text-xs text-stone-500">Đang tải lên...</span>
+              } @else if (isEditable()) {
+                <label class="cursor-pointer px-3 py-1.5 text-xs font-semibold rounded-lg transition shadow-sm"
+                  [class.bg-emerald-600]="!item.document" [class.text-white]="!item.document"
+                  [class.bg-white]="item.document" [class.border]="item.document" [class.border-stone-300]="item.document" [class.text-stone-700]="item.document">
+                  {{ item.document ? 'Đổi tệp' : 'Chọn tệp' }}
+                  <input type="file" (change)="handleFileUpload($event, item.type)" accept=".pdf,.png,.jpg,.jpeg" class="hidden">
+                </label>
+              }
+              @if (item.document) {
+                <button type="button" (click)="downloadFile(item.document)" class="px-3 py-1.5 text-xs font-semibold text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition">Xem</button>
+                @if (isEditable()) {
+                  <button type="button" (click)="removeFile(item.document)" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Xóa tệp">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                  </button>
+                }
+              }
             </div>
           </div>
+        }
+
+        @if (errors()['documents']) {
+          <p class="text-xs text-rose-600 font-medium">{{ errors()['documents'] }}</p>
         }
       </div>
 
@@ -498,7 +540,7 @@
             (ngModelChange)="contactPerson.set($event); clearError('contactPerson')"
             [class.border-rose-500]="errors()['contactPerson']"
             [class.border-stone-300]="!errors()['contactPerson']"
-            placeholder="Ví dụ: Nguyễn Văn Nông (Phụ trách kinh doanh)"
+            placeholder="Họ tên người phụ trách"
             class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
           @if (errors()['contactPerson']) {
             <p class="text-xs text-rose-600 mt-1 font-medium">{{ errors()['contactPerson'] }}</p>
@@ -512,7 +554,8 @@
           </label>
 
           <div class="space-y-2.5">
-            <!-- Option 1: Use account phone -->
+            <!-- Option 1: Use account phone (only when the account has a valid one) -->
+            @if (hasAccountPhone()) {
             <label class="flex items-center gap-3 p-3 rounded-xl border border-stone-200 hover:border-emerald-400 cursor-pointer transition bg-stone-50/50">
               <input 
                 type="radio" 
@@ -525,6 +568,7 @@
                 <strong class="font-mono text-emerald-800">{{ accountPhoneMasked() }}</strong>
               </span>
             </label>
+            }
 
             <!-- Option 2: Custom phone -->
             <label class="flex items-center gap-3 p-3 rounded-xl border border-stone-200 hover:border-emerald-400 cursor-pointer transition bg-stone-50/50">
@@ -543,7 +587,7 @@
                   type="text" 
                   [ngModel]="customPhone()" 
                   (ngModelChange)="customPhone.set($event); clearError('customPhone')"
-                  placeholder="Nhập số điện thoại liên hệ mới (ví dụ: 0987 654 321)"
+                  placeholder="Ví dụ: 0987 654 321"
                   [class.border-rose-500]="errors()['customPhone']"
                   [class.border-stone-300]="!errors()['customPhone']"
                   class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono text-sm">
