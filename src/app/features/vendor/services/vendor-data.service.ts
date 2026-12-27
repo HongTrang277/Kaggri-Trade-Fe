@@ -14,6 +14,7 @@ import { ToastService } from '../../../shared/components/toast/toast.service';
 import { StorageService } from '../../../core/services/storage.service';
 import { VendorApiService } from '../../../core/services/vendor-api.service';
 import { OrderApiService } from '../../../core/services/order-api.service';
+import { buildPriceTiers } from '../../../shared/models/product.model';
 import { environment } from '../../../../environments/environment';
 import { extractApiError } from '../../buyer/utils/debt-labels';
 
@@ -227,7 +228,7 @@ export class VendorDataService {
               category: rev.category?.name || 'Rau củ',
               unit: (rev.saleUnit || 'kg').toLowerCase(),
               basePrice: rev.unitPriceVnd || item.unitPriceVnd || 0,
-              priceTiers: [{ minQty: Number(rev.minimumOrderQuantity) || 1, maxQty: null, unitPrice: rev.unitPriceVnd || item.unitPriceVnd || 0 }],
+              priceTiers: buildPriceTiers(Number(rev.minimumOrderQuantity) || 1, rev.unitPriceVnd || item.unitPriceVnd || 0, rev.priceTiers),
               onHandQty: onHand,
               reservedQty: reserved,
               availableQty: available,

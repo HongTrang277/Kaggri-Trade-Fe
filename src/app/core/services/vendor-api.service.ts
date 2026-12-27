@@ -3,7 +3,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse, PaginatedResult } from '../models/api-response.model';
-import { Product, ProductVisibility, SaleUnit, VendorWarehouseItem } from '../../shared/models/product.model';
+import { PriceTierInput, Product, ProductVisibility, SaleUnit, VendorWarehouseItem } from '../../shared/models/product.model';
+import type { PaymentPolicyDraft, ProductPaymentPolicy, StorePaymentPolicy } from '../../shared/models/payment-policy.model';
 
 export interface VendorOnboardingProgress {
   application: any | null;
@@ -42,6 +43,7 @@ export interface VendorProductInput {
   shelfLifeDays?: number;
   saleUnit: SaleUnit;
   unitPriceVnd: number;
+  priceTiers?: PriceTierInput[];
   minimumOrderQuantity: number;
   certificationClaims?: Record<string, unknown>;
   attributes?: Record<string, unknown>;
@@ -222,6 +224,25 @@ export class VendorApiService {
     return this.http.get<ApiResponse<any>>(`${this.baseUrl}/vendor/products/${id}`).pipe(
       map(res => res.data)
     );
+  }
+
+  /**
+   * Chính sách thanh toán của cửa hàng, hoặc của một sản phẩm khi có productId
+   */
+  getPaymentPolicy(productId: string | null): Observable<StorePaymentPolicy | ProductPaymentPolicy> {
+    return this.http.get<ApiResponse<StorePaymentPolicy | ProductPaymentPolicy>>(this.paymentPolicyUrl(productId)).pipe(
+      map(res => res.data)
+    );
+  }
+
+  savePaymentPolicy(productId: string | null, payload: ReturnType<PaymentPolicyDraft['payload']>): Observable<StorePaymentPolicy | ProductPaymentPolicy> {
+    return this.http.put<ApiResponse<StorePaymentPolicy | ProductPaymentPolicy>>(this.paymentPolicyUrl(productId), payload).pipe(
+      map(res => res.data)
+    );
+  }
+
+  private paymentPolicyUrl(productId: string | null): string {
+    return `${this.baseUrl}/vendor/${productId ? `products/${productId}/` : ''}payment-policy`;
   }
 
   /**

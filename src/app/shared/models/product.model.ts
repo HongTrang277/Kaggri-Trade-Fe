@@ -1,7 +1,24 @@
 export interface PriceTier {
   minQty: number;
+  /** Mốc bắt đầu của khung kế tiếp (không bao gồm); null ở khung cuối. */
   maxQty: number | null;
   unitPrice: number;
+}
+
+/** Khung giá nhà cung cấp khai báo thêm ngoài đơn giá gốc. */
+export interface PriceTierInput {
+  minQuantity: number;
+  unitPriceVnd: number;
+}
+
+/** Bảng giá đầy đủ: khung đầu là đơn giá gốc từ số lượng tối thiểu. */
+export function buildPriceTiers(minQty: number, unitPrice: number, tiers: PriceTierInput[] | null | undefined): PriceTier[] {
+  const steps = [{ minQuantity: minQty, unitPriceVnd: unitPrice }, ...(tiers ?? [])];
+  return steps.map((step, index) => ({
+    minQty: step.minQuantity,
+    maxQty: steps[index + 1]?.minQuantity ?? null,
+    unitPrice: step.unitPriceVnd,
+  }));
 }
 
 export interface ProductImage {

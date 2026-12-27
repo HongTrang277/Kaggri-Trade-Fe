@@ -91,6 +91,9 @@
                 <strong class="font-mono text-sm font-extrabold text-[#0d5a37] block mt-0.5">
                   {{ item.unitPriceVnd.toLocaleString('vi-VN') }} ₫ / {{ item.saleUnit | saleUnit }}
                 </strong>
+                @for (tier of item.priceTiers; track tier.minQuantity) {
+                  <span class="text-[#5c7368] block mt-0.5">Từ {{ tier.minQuantity.toLocaleString('vi-VN') }} {{ item.saleUnit | saleUnit }}: <strong class="text-[#0d5a37]">{{ tier.unitPriceVnd.toLocaleString('vi-VN') }} ₫</strong></span>
+                }
               </div>
               <div class="p-3 rounded-[10px] bg-[#faf8f3] border border-[#dce5de]">
                 <span class="text-[#5c7368] block">Đặt tối thiểu (MOQ)</span>

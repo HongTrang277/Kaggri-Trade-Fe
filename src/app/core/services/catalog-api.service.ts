@@ -11,6 +11,7 @@ import {
   ProductCategory,
   ProductGradeItem,
   ProvinceOption,
+  buildPriceTiers,
 } from '../../shared/models/product.model';
 
 export interface CatalogQuery {
@@ -202,7 +203,7 @@ export class CatalogApiService {
       saleUnit: raw.saleUnit || 'KG',
       basePrice: unitPrice,
       unitPriceVnd: unitPrice,
-      priceTiers: raw.priceTiers || [{ minQty: moqNumber, maxQty: null, unitPrice: unitPrice }],
+      priceTiers: buildPriceTiers(moqNumber, unitPrice, raw.priceTiers),
       availableQty: availableQty,
       minOrderQty: moqNumber,
       minimumOrderQuantity: raw.minimumOrderQuantity,

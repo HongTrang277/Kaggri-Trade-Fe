@@ -3,6 +3,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminApiService, ProductDecision } from '../../../../core/services/admin-api.service';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
+import { PriceTierInput } from '../../../../shared/models/product.model';
 import { SaleUnitPipe } from '../../../../shared/pipes/sale-unit.pipe';
 
 interface PendingProduct {
@@ -13,6 +14,7 @@ interface PendingProduct {
     name: string;
     description: string;
     unitPriceVnd: number;
+    priceTiers: PriceTierInput[] | null;
     saleUnit: string;
     originProvince: string;
     minimumOrderQuantity: string;

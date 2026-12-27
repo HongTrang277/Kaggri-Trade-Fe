@@ -170,6 +170,41 @@
                 class="kt-input font-mono font-bold" />
             </div>
 
+            <fieldset class="sm:col-span-3 p-4 rounded-[12px] bg-[#faf8f3] border border-[#dce5de] space-y-3">
+              <legend class="sr-only">Khung giá theo số lượng</legend>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong class="text-xs font-extrabold text-[#0a3c26] block">Khung giá theo số lượng</strong>
+                  <span class="text-[11px] text-[#5c7368]">Đơn đạt khung nào thì toàn bộ số lượng được tính theo giá của khung đó.</span>
+                </div>
+                <button type="button" (click)="addPriceTier()" [disabled]="priceTiers.length >= maxPriceTiers" class="kt-btn kt-btn-secondary kt-btn-sm">+ Thêm khung giá</button>
+              </div>
+
+              <p class="text-xs text-[#496055]">
+                Từ <strong>{{ form.minimumOrderQuantity || 0 }} {{ form.saleUnit | saleUnit }}</strong>: <strong>{{ (form.unitPriceVnd || 0).toLocaleString('vi-VN') }} ₫</strong> (đơn giá sỉ ở trên)
+              </p>
+
+              @for (tier of priceTiers; track tier.id) {
+                <div class="grid grid-cols-[1fr_1fr_auto] gap-3 items-end">
+                  <div>
+                    <label [for]="'tierQty' + tier.id" class="kt-label">Đặt từ ({{ form.saleUnit | saleUnit }})</label>
+                    <input [id]="'tierQty' + tier.id" type="number" min="0.001" step="0.001" required [name]="'tierQty' + tier.id" [(ngModel)]="tier.minQuantity"
+                      placeholder="VD: 100" class="kt-input font-mono font-bold" />
+                  </div>
+                  <div>
+                    <label [for]="'tierPrice' + tier.id" class="kt-label">Đơn giá (VNĐ)</label>
+                    <input [id]="'tierPrice' + tier.id" type="number" min="1" step="1" required [name]="'tierPrice' + tier.id" [(ngModel)]="tier.unitPriceVnd"
+                      placeholder="VD: 28000" class="kt-input font-mono font-bold text-[#0d5a37]" />
+                  </div>
+                  <button type="button" (click)="removePriceTier(tier)" [attr.aria-label]="'Xóa khung giá ' + ($index + 1)" class="kt-btn kt-btn-secondary kt-btn-sm">Xóa</button>
+                </div>
+              }
+
+              @if (priceTierError; as message) {
+                <p role="alert" class="text-xs font-bold text-[#b42336]">{{ message }}</p>
+              }
+            </fieldset>
+
             <div>
               <label for="prodPackaging" class="kt-label">Quy cách đóng gói</label>
               <input id="prodPackaging" name="packaging" [(ngModel)]="form.packagingDescription"
@@ -199,6 +234,9 @@
           </div>
         </div>
 
+        <!-- Section 3: Phương thức thanh toán -->
+        <app-payment-policy-fields [policy]="paymentPolicy" [disabled]="busy()" heading="3. Phương thức thanh toán" />
+
       </div>
 
       <!-- Right Column: Photo Upload & Submit Box (4 cols) -->
@@ -207,7 +245,7 @@
         <!-- Image Upload Card -->
         <div class="kt-card bg-white p-5 space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-[#0a3c26]">3. Hình ảnh nông sản</h2>
+            <h2 class="text-sm font-extrabold text-[#0a3c26]">4. Hình ảnh nông sản</h2>
             @if (hasPhoto || photo) {
               <span class="kt-badge kt-badge-success">Đã có ảnh</span>
             } @else {
@@ -244,7 +282,7 @@
 
           <button
             type="submit"
-            [disabled]="editor.invalid || busy() || (!photo && !hasPhoto)"
+            [disabled]="editor.invalid || !!priceTierError || busy() || (!photo && !hasPhoto)"
             class="kt-btn kt-btn-primary kt-btn-lg w-full"
           >
             {{ busy() ? 'Đang lưu & gửi duyệt...' : 'Lưu & Gửi kiểm duyệt' }}

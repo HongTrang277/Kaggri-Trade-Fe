@@ -108,14 +108,7 @@ export class BuyerDataService {
     if (!product.priceTiers || product.priceTiers.length === 0) {
       return product.unitPriceVnd || product.basePrice;
     }
-    for (const tier of product.priceTiers) {
-      if (quantity >= tier.minQty) {
-        if (tier.maxQty === null || quantity <= tier.maxQty) {
-          return tier.unitPrice;
-        }
-      }
-    }
-    return product.priceTiers[product.priceTiers.length - 1].unitPrice;
+    return (product.priceTiers.filter((tier) => quantity >= tier.minQty).at(-1) ?? product.priceTiers[0]).unitPrice;
   }
 
   validateQuantity(product: Product, quantity: number): { valid: boolean; adjustedQty: number; message?: string } {

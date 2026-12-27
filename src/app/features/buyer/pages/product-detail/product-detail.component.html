@@ -242,9 +242,9 @@
                 }
                 <span class="text-xs text-[#5c7368] font-medium block">
                   @if (tier.maxQty) {
-                    {{ tier.minQty | numberDot }} – {{ tier.maxQty | numberDot }} {{ p.unit }}
+                    Từ {{ tier.minQty | numberDot }} đến dưới {{ tier.maxQty | numberDot }} {{ p.unit }}
                   } @else {
-                    ≥ {{ tier.minQty | numberDot }} {{ p.unit }}
+                    Từ {{ tier.minQty | numberDot }} {{ p.unit }}
                   }
                 </span>
                 <strong class="text-base font-extrabold text-[#0d5a37] font-mono mt-1 block">

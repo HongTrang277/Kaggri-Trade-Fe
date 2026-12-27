@@ -8,15 +8,27 @@ import {
   CommodityItem,
   CommodityVarietyItem,
   MarketRegionItem,
+  PriceTierInput,
   ProductCategory,
   ProductGradeItem,
   VendorWarehouseItem,
 } from '../../../../shared/models/product.model';
+import { PaymentPolicyFieldsComponent } from '../../components/payment-policy-fields/payment-policy-fields.component';
+import { PaymentPolicyDraft, StorePaymentPolicy } from '../../../../shared/models/payment-policy.model';
+import { SaleUnitPipe } from '../../../../shared/pipes/sale-unit.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
+
+const MAX_PRICE_TIERS = 5;
+
+interface PriceTierRow {
+  id: number;
+  minQuantity: number | null;
+  unitPriceVnd: number | null;
+}
 
 @Component({
   selector: 'app-vendor-product-edit',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PaymentPolicyFieldsComponent, SaleUnitPipe],
   templateUrl: './product-edit.component.html',
   styleUrl: './product-edit.component.scss',
 })
@@ -48,6 +60,10 @@ export class VendorProductEditComponent {
   hasPhoto = false;
   quantity = 0;
   stockSaved = !!this.id;
+  readonly maxPriceTiers = MAX_PRICE_TIERS;
+  priceTiers: PriceTierRow[] = [];
+  private nextTierId = 0;
+  readonly paymentPolicy = new PaymentPolicyDraft(true);
   form: VendorProductInput = {
     name: '',
     categoryId: '',
@@ -82,6 +98,29 @@ export class VendorProductEditComponent {
     if (prev) URL.revokeObjectURL(prev);
     this.photo = file;
     this.photoPreview.set(URL.createObjectURL(file));
+  }
+
+  addPriceTier(tier?: PriceTierInput): void {
+    this.priceTiers.push({ id: this.nextTierId++, minQuantity: tier?.minQuantity ?? null, unitPriceVnd: tier?.unitPriceVnd ?? null });
+  }
+
+  removePriceTier(tier: PriceTierRow): void {
+    this.priceTiers = this.priceTiers.filter((row) => row !== tier);
+  }
+
+  /** Lỗi đầu tiên của bảng khung giá; rỗng khi hợp lệ hoặc còn ô chưa nhập. */
+  get priceTierError(): string {
+    let quantity = Number(this.form.minimumOrderQuantity);
+    let price = Number(this.form.unitPriceVnd);
+    for (const [index, tier] of this.priceTiers.entries()) {
+      if (tier.minQuantity == null || tier.unitPriceVnd == null) return '';
+      if (tier.minQuantity <= quantity) return `Khung ${index + 1}: số lượng phải lớn hơn ${index ? `khung ${index}` : 'mức đặt tối thiểu'}.`;
+      if (tier.unitPriceVnd >= price) return `Khung ${index + 1}: đơn giá phải thấp hơn ${index ? `khung ${index}` : 'đơn giá sỉ'}.`;
+      if (this.form.saleUnit !== 'KG' && !Number.isInteger(tier.minQuantity)) return `Khung ${index + 1}: số lượng phải là số nguyên.`;
+      quantity = tier.minQuantity;
+      price = tier.unitPriceVnd;
+    }
+    return '';
   }
 
   async onCategoryChange(categoryId: string): Promise<void> {
@@ -139,6 +178,9 @@ export class VendorProductEditComponent {
       this.regions.set(regions);
       this.warehouses.set(warehouses);
 
+      const paymentPolicy = await firstValueFrom(this.api.getPaymentPolicy(this.id));
+      this.paymentPolicy.apply('storePolicy' in paymentPolicy ? paymentPolicy : { storePolicy: paymentPolicy as StorePaymentPolicy, productPolicy: null });
+
       if (!this.id && warehouses.length) {
         const primary = warehouses.find((w) => w.isPrimary) ?? warehouses[0];
         this.form.warehouseId = primary.id;
@@ -179,6 +221,7 @@ export class VendorProductEditComponent {
           storageCondition: rev.storageCondition,
           shelfLifeDays: rev.shelfLifeDays ?? undefined,
         };
+        for (const tier of (rev.priceTiers ?? []) as PriceTierInput[]) this.addPriceTier(tier);
       }
       this.ready.set(true);
     } catch {
@@ -201,6 +244,7 @@ export class VendorProductEditComponent {
       originProvince: this.form.originProvince?.trim() || undefined,
       saleUnit: this.form.saleUnit,
       unitPriceVnd: Number(this.form.unitPriceVnd),
+      priceTiers: this.priceTiers.map((tier) => ({ minQuantity: Number(tier.minQuantity), unitPriceVnd: Number(tier.unitPriceVnd) })),
       minimumOrderQuantity: Number(this.form.minimumOrderQuantity),
       packagingDescription: this.form.packagingDescription?.trim() || undefined,
       storageCondition: this.form.storageCondition?.trim() || undefined,
@@ -215,6 +259,10 @@ export class VendorProductEditComponent {
       this.error.set('Vui lòng chọn Loại nông sản chuẩn trước khi gửi duyệt.');
       return;
     }
+    if (this.priceTierError) {
+      this.error.set(this.priceTierError);
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     try {
@@ -225,6 +273,9 @@ export class VendorProductEditComponent {
         this.id = created.id;
       }
       const id = this.id!;
+      if (this.paymentPolicy.changed) {
+        this.paymentPolicy.apply(await firstValueFrom(this.api.savePaymentPolicy(id, this.paymentPolicy.payload())));
+      }
       if (this.photo) {
         await firstValueFrom(this.api.uploadProductImage(id, this.photo, { isMain: true, altText: this.form.name }));
         this.hasPhoto = true;
