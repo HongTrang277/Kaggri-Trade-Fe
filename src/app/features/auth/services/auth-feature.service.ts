@@ -3,6 +3,7 @@ import { Observable, of } from 'rxjs';
 import { AuthService, AuthSession } from '../../../core/auth/auth.service';
 import { UserRole } from '../../../core/models/role.model';
 import { LoginFormState, MOCK_ACCOUNTS, MockAccount, RegisterFormState } from '../models/auth.model';
+import { isValidPhone, normalizePhone } from '../../../shared/utils/phone';
 
 @Injectable({
   providedIn: 'root'
@@ -62,9 +63,8 @@ export class AuthFeatureService {
     }
 
     if (form.phoneNumber && form.phoneNumber.trim()) {
-      const cleanPhone = form.phoneNumber.trim();
-      if (!/^\+?[1-9]\d{7,14}$/.test(cleanPhone)) {
-        errors.phoneNumber = 'Số điện thoại phải từ 8-15 chữ số (định dạng E.164)';
+      if (!isValidPhone(form.phoneNumber)) {
+        errors.phoneNumber = 'Số điện thoại không hợp lệ. Ví dụ: 0987 654 321 hoặc +84 987 654 321';
       }
     }
 
@@ -97,7 +97,7 @@ export class AuthFeatureService {
       email: form.email.trim(),
       password: form.password,
       role: isVendor ? 'VENDOR' : 'BUYER',
-      phone: form.phoneNumber ? form.phoneNumber.trim() : undefined,
+      phone: form.phoneNumber?.trim() ? normalizePhone(form.phoneNumber) : undefined,
       buyerType: !isVendor ? (form.businessType === 'enterprise' ? 'BUSINESS' : 'INDIVIDUAL') : undefined,
       businessName: form.companyName || form.storeName
     });

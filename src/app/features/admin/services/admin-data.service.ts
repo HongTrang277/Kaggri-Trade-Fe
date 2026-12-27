@@ -23,6 +23,17 @@ import { AdminAuthService } from './admin-auth.service';
 import { AdminApiService } from '../../../core/services/admin-api.service';
 import { StorageService } from '../../../core/services/storage.service';
 import { ToastService } from '../../../shared/components/toast/toast.service';
+import { KycFile } from '../models/admin.model';
+import { openFileInNewTab } from '../../../shared/utils/open-file';
+
+/** Vendors are told to expect a decision within this many hours of submitting. */
+const KYC_SLA_HOURS = 24;
+const KYC_DOCUMENT_LABELS: Record<string, string> = {
+  BUSINESS_REGISTRATION: 'Giấy chứng nhận đăng ký kinh doanh',
+  TAX_REGISTRATION: 'Giấy chứng nhận đăng ký thuế',
+  REPRESENTATIVE_ID: 'CCCD/Hộ chiếu người đại diện',
+  FARM_OR_PRODUCER_EVIDENCE: 'Giấy tờ vùng trồng / sản xuất',
+};
 
 @Injectable({
   providedIn: 'root'
@@ -36,7 +47,10 @@ export class AdminDataService {
   private readonly STORAGE_PREFIX = 'kaggri_admin_';
 
   // State Signals
-  readonly kycList = signal<KycRecord[]>(this.loadInitialKyc());
+  /** Filled from the API by loadKycFromBackend(); never sample data. */
+  readonly kycList = signal<KycRecord[]>([]);
+  readonly kycLoading = signal<boolean>(false);
+  readonly kycLoadError = signal<string | null>(null);
   readonly vendorAccounts = signal<VendorAccount[]>(this.loadInitialVendors());
   readonly buyerAccounts = signal<BuyerAccount[]>(this.loadInitialBuyers());
   readonly transactions = signal<TransactionRecord[]>(this.loadInitialTransactions());
@@ -83,49 +97,69 @@ export class AdminDataService {
   // ----------------------------------------------------
   // MODULE: KYC ACTIONS (Fix ADM-R06, ADM-R07, ADM-15)
   // ----------------------------------------------------
+  /** Loads the applications that were submitted for review. Drafts are not shown: there is nothing to decide yet. */
   loadKycFromBackend(): void {
-    this.adminApi.listVendorApplications().subscribe({
+    this.kycLoading.set(true);
+    this.adminApi.listVendorApplications({ limit: 100 }).subscribe({
       next: (res) => {
-        if (res && res.items && res.items.length > 0) {
-          const mapped: KycRecord[] = res.items.map((app: any) => {
-            const statusMap: Record<string, KycRecord['status']> = {
-              APPROVED: 'APPROVED',
-              PENDING_REVIEW: 'PENDING',
-              NEEDS_INFORMATION: 'NEEDS_DOC',
-              REJECTED: 'REJECTED'
-            };
-            const mappedStatus = statusMap[app.status] || 'PENDING';
-            const statusLabelMap: Record<string, string> = {
-              APPROVED: 'Đã phê duyệt',
-              PENDING: 'Chờ xét duyệt',
-              NEEDS_DOC: 'Yêu cầu bổ sung',
-              REJECTED: 'Đã từ chối'
-            };
-
-            return {
-              id: app.id,
-              vendorName: app.displayName || app.legalName || 'Nhà cung cấp',
-              representative: app.representativeName || 'Chủ cơ sở',
-              taxCode: app.taxCode || 'Đang cập nhật',
-              address: app.businessAddress || (app.province ? `${app.district || ''}, ${app.province}` : 'Lâm Đồng'),
-              submittedAt: new Date(app.createdAt || Date.now()).toLocaleDateString('vi-VN'),
-              slaDeadline: new Date(Date.now() + 24 * 3600 * 1000).toLocaleDateString('vi-VN'),
-              slaHoursLeft: 18,
-              slaStatus: 'on-track' as const,
-              tier: 'STANDARD' as const,
-              priority: 'Bình thường' as const,
-              documents: (app.documents || []).map((d: any) => d.originalFileName || d.documentType),
-              status: mappedStatus,
-              statusLabel: statusLabelMap[mappedStatus],
-              reviewedBy: app.reviews?.[0]?.adminUserId,
-              reviewedAt: app.reviews?.[0]?.createdAt
-            };
-          });
-          this.kycList.set(mapped);
-        }
+        this.kycLoading.set(false);
+        this.kycLoadError.set(null);
+        this.kycList.set((res?.items ?? []).filter((app: any) => app.status !== 'DRAFT').map((app: any) => this.toKycRecord(app)));
       },
-      error: () => {}
+      error: (err) => {
+        this.kycLoading.set(false);
+        this.kycLoadError.set(this.apiMessage(err, 'Không tải được danh sách hồ sơ nhà cung cấp.'));
+      }
     });
+  }
+
+  private toKycRecord(app: any): KycRecord {
+    const statusMap: Record<string, KycRecord['status']> = {
+      APPROVED: 'APPROVED', PENDING_REVIEW: 'PENDING', NEEDS_INFORMATION: 'NEEDS_DOC', REJECTED: 'REJECTED'
+    };
+    const statusLabels: Record<KycRecord['status'], string> = {
+      APPROVED: 'Đã phê duyệt', PENDING: 'Chờ xét duyệt', NEEDS_DOC: 'Yêu cầu bổ sung', REJECTED: 'Đã từ chối'
+    };
+    const status = statusMap[app.status] ?? 'PENDING';
+    const submitted = app.submittedAt ? new Date(app.submittedAt) : null;
+    // Vendors are told to expect a decision within 24 hours of submitting.
+    const deadline = submitted ? new Date(submitted.getTime() + KYC_SLA_HOURS * 3_600_000) : null;
+    const hoursLeft = deadline ? Math.round((deadline.getTime() - Date.now()) / 3_600_000) : KYC_SLA_HOURS;
+    const review = app.reviews?.[0];
+    const files: KycFile[] = (app.documents ?? []).map((doc: any) => ({
+      id: doc.id,
+      name: doc.originalFileName,
+      type: doc.documentType,
+      typeLabel: KYC_DOCUMENT_LABELS[doc.documentType] ?? doc.documentType,
+      rejected: doc.verificationStatus === 'REJECTED',
+    }));
+    return {
+      id: app.id,
+      vendorName: app.displayName || app.legalName || 'Nhà cung cấp',
+      representative: app.representativeName || '—',
+      taxCode: app.taxCode || '—',
+      address: [app.businessAddress, app.district, app.province].filter(Boolean).join(', ') || '—',
+      submittedAt: submitted ? submitted.toLocaleString('vi-VN') : '—',
+      slaDeadline: deadline ? deadline.toLocaleString('vi-VN') : '—',
+      slaHoursLeft: hoursLeft,
+      slaStatus: hoursLeft < 0 ? 'breached' : hoursLeft <= 12 ? 'at-risk' : 'on-track',
+      tier: 'STANDARD',
+      priority: hoursLeft < 0 ? 'Khẩn' : hoursLeft <= 12 ? 'Cao' : 'Bình thường',
+      documents: files.map((file) => `${file.typeLabel}: ${file.name}`),
+      files,
+      status,
+      statusLabel: statusLabels[status],
+      ...(status === 'REJECTED' && review?.reason ? { rejectionReason: review.reason } : {}),
+      ...(status === 'NEEDS_DOC' && review?.reason ? { requestedDocReason: review.reason } : {}),
+      reviewedBy: review?.adminUser?.fullName,
+      reviewedAt: review?.createdAt ? new Date(review.createdAt).toLocaleString('vi-VN') : undefined,
+    };
+  }
+
+  /** Opens a vendor's document in a new tab so the admin can check it before deciding. */
+  openKycDocument(applicationId: string, file: KycFile): void {
+    openFileInNewTab(this.adminApi.downloadApplicationDocument(applicationId, file.id), file.name,
+      (err) => this.toast.error(this.apiMessage(err, 'Không mở được tài liệu.'), 'Lỗi tải tài liệu'));
   }
 
   approveKyc(id: string, reason?: string): boolean {
@@ -133,38 +167,16 @@ export class AdminDataService {
       this.toast.error('Chỉ Quản trị viên vận hành hoặc Super Admin mới có quyền phê duyệt hồ sơ KYC.', 'Không có quyền');
       return false;
     }
-
-    // Gọi API Backend POST /admin/vendor-applications/:id/decision
-    this.adminApi.decideVendorApplication(id, 'APPROVE', reason).subscribe({
-      next: () => {
-        this.toast.success(`Hồ sơ #${id} đã được phê duyệt trên hệ thống!`, 'Phê duyệt KYC máy chủ');
-      },
-      error: (err) => {
-        console.warn('Lỗi phê duyệt hồ sơ BE:', err);
+    return this.decideKyc(id, 'APPROVE', reason, 'KYC:APPROVE', 'Phê duyệt hồ sơ', (item) => {
+      // Also activate the vendor in the accounts list
+      const vendors = this.vendorAccounts();
+      const vendorMatch = vendors.find(v => v.company.includes(item.vendorName) || v.id === item.id);
+      if (vendorMatch) {
+        vendorMatch.status = 'active';
+        this.vendorAccounts.set([...vendors]);
       }
+      this.toast.success(`Đã phê duyệt "${item.vendorName}". Hệ thống đã tạo hợp đồng hợp tác chờ nhà cung cấp ký số.`, 'Phê duyệt hồ sơ');
     });
-
-    const item = this.kycList().find(k => k.id === id);
-    if (!item) return false;
-
-    const admin = this.auth.currentAdmin();
-    item.status = 'APPROVED';
-    item.statusLabel = 'Đã phê duyệt';
-    item.reviewedBy = admin.name;
-    item.reviewedAt = new Date().toLocaleString('vi-VN');
-
-    // Also activate or add vendor in accounts list
-    const vendors = this.vendorAccounts();
-    const vendorMatch = vendors.find(v => v.company.includes(item.vendorName) || v.id === item.id);
-    if (vendorMatch) {
-      vendorMatch.status = 'active';
-      this.vendorAccounts.set([...vendors]);
-    }
-
-    this.kycList.set([...this.kycList()]);
-    this.logAudit('KYC:APPROVE', 'Phê duyệt hồ sơ', item.id, 'PENDING', 'APPROVED (' + item.tier + ')', reason);
-    this.toast.success(`Hồ sơ #${item.id} (${item.vendorName}) đã được phê duyệt thành công!`, 'Phê duyệt KYC');
-    return true;
   }
 
   rejectKyc(id: string, reason: string): boolean {
@@ -172,35 +184,12 @@ export class AdminDataService {
       this.toast.error('Chỉ Quản trị viên vận hành hoặc Super Admin mới có quyền từ chối hồ sơ KYC.', 'Không có quyền');
       return false;
     }
-
     if (!reason || reason.trim().length < 10) {
       this.toast.error('Lý do từ chối hồ sơ phải có tối thiểu 10 ký tự.', 'Lỗi nhập liệu');
       return false;
     }
-
-    // Gọi API Backend
-    this.adminApi.decideVendorApplication(id, 'REJECT', reason).subscribe({
-      next: () => {
-        this.toast.warning(`Đã từ chối hồ sơ #${id} trên hệ thống!`, 'Từ chối KYC máy chủ');
-      },
-      error: (err) => {
-        console.warn('Lỗi từ chối hồ sơ BE:', err);
-      }
-    });
-
-    const item = this.kycList().find(k => k.id === id);
-    if (!item) return false;
-
-    item.status = 'REJECTED';
-    item.statusLabel = 'Đã từ chối';
-    item.rejectionReason = reason;
-    item.reviewedBy = this.auth.currentAdmin().name;
-    item.reviewedAt = new Date().toLocaleString('vi-VN');
-
-    this.kycList.set([...this.kycList()]);
-    this.logAudit('KYC:REJECT', 'Từ chối hồ sơ', item.id, 'PENDING', 'REJECTED', reason);
-    this.toast.warning(`Đã từ chối hồ sơ #${item.id}. Lý do đã được lưu vào nhật ký kiểm toán.`, 'Từ chối KYC');
-    return true;
+    return this.decideKyc(id, 'REJECT', reason, 'KYC:REJECT', 'Từ chối hồ sơ', (item) =>
+      this.toast.warning(`Đã từ chối hồ sơ "${item.vendorName}". Lý do đã được lưu.`, 'Từ chối hồ sơ'));
   }
 
   requestKycDocs(id: string, reason: string): boolean {
@@ -208,36 +197,56 @@ export class AdminDataService {
       this.toast.error('Chỉ Quản trị viên vận hành hoặc Super Admin mới có quyền yêu cầu bổ sung.', 'Không có quyền');
       return false;
     }
-
     if (!reason || reason.trim().length < 10) {
       this.toast.error('Lý do yêu cầu bổ sung phải có tối thiểu 10 ký tự.', 'Lỗi nhập liệu');
       return false;
     }
+    return this.decideKyc(id, 'REQUEST_INFORMATION', reason, 'KYC:REQUEST_DOC', 'Yêu cầu bổ sung tài liệu', (item) =>
+      this.toast.info(`Đã yêu cầu "${item.vendorName}" bổ sung hồ sơ.`, 'Yêu cầu bổ sung'));
+  }
 
-    // Gọi API Backend
-    this.adminApi.decideVendorApplication(id, 'REQUEST_INFORMATION', reason).subscribe({
-      next: () => {
-        this.toast.info(`Đã gửi yêu cầu bổ sung giấy tờ cho hồ sơ #${id} trên hệ thống!`, 'Yêu cầu tài liệu');
-      },
-      error: (err) => {
-        console.warn('Lỗi gửi yêu cầu bổ sung BE:', err);
-      }
-    });
-
+  /**
+   * Sends the decision and changes the list only after the server accepts it, so the screen never shows
+   * a decision that was not saved. Returns false when the request could not even be sent.
+   */
+  private decideKyc(
+    id: string, decision: 'APPROVE' | 'REJECT' | 'REQUEST_INFORMATION', reason: string | undefined,
+    auditAction: string, auditLabel: string, onDone: (item: KycRecord) => void,
+  ): boolean {
     const item = this.kycList().find(k => k.id === id);
     if (!item) return false;
-
-    // Fix ADM-R07: Status updates to NEEDS_DOC and reflected in list!
-    item.status = 'NEEDS_DOC';
-    item.statusLabel = 'Cần bổ sung';
-    item.requestedDocReason = reason;
-    item.reviewedBy = this.auth.currentAdmin().name;
-    item.reviewedAt = new Date().toLocaleString('vi-VN');
-
-    this.kycList.set([...this.kycList()]);
-    this.logAudit('KYC:REQUEST_DOC', 'Yêu cầu bổ sung tài liệu', item.id, 'PENDING', 'NEEDS_DOC', reason);
-    this.toast.info(`Đã gửi yêu cầu bổ sung hồ sơ #${item.id}. Trạng thái đã chuyển sang "Cần bổ sung".`, 'Yêu cầu bổ sung');
+    const before = item.status;
+    this.adminApi.decideVendorApplication(id, decision, reason?.trim() || undefined).subscribe({
+      next: (result) => {
+        const updated = result?.application ? this.toKycRecord({ ...result.application, documents: [], reviews: [] }) : null;
+        const newStatus: KycRecord['status'] = decision === 'APPROVE' ? 'APPROVED' : decision === 'REJECT' ? 'REJECTED' : 'NEEDS_DOC';
+        this.kycList.update((list) => list.map((k) => k.id !== id ? k : {
+          ...k,
+          status: updated?.status ?? newStatus,
+          statusLabel: updated?.statusLabel ?? k.statusLabel,
+          reviewedBy: this.auth.currentAdmin().name,
+          reviewedAt: new Date().toLocaleString('vi-VN'),
+          ...(decision === 'REJECT' ? { rejectionReason: reason } : {}),
+          ...(decision === 'REQUEST_INFORMATION' ? { requestedDocReason: reason } : {}),
+        }));
+        this.logAudit(auditAction, auditLabel, id, before, newStatus, reason);
+        onDone(item);
+        // Re-read the list so the labels match what the server stored.
+        this.loadKycFromBackend();
+      },
+      error: (err) => this.toast.error(this.apiMessage(err, 'Máy chủ chưa ghi nhận quyết định. Vui lòng thử lại.'), 'Không lưu được quyết định')
+    });
     return true;
+  }
+
+  private apiMessage(err: any, fallback: string): string {
+    const message = err?.error?.error?.message ?? err?.error?.message;
+    const known: Record<string, string> = {
+      'Only pending applications can be decided': 'Hồ sơ này không còn ở trạng thái chờ duyệt.',
+      'Application was concurrently reviewed': 'Hồ sơ vừa được một quản trị viên khác xử lý.',
+      'A reason is required for this decision': 'Vui lòng nhập lý do.',
+    };
+    return (message && known[message]) || (message && /[À-ỹ]/.test(message) ? message : fallback);
   }
 
   // ----------------------------------------------------
@@ -1014,75 +1023,6 @@ export class AdminDataService {
   // ----------------------------------------------------
   // INITIAL MOCK DATA LOADERS
   // ----------------------------------------------------
-  private loadInitialKyc(): KycRecord[] {
-    return [
-      {
-        id: 'KYC-2026-0918-001',
-        vendorName: 'Hộ kinh doanh Cà chua Mộc Châu',
-        representative: 'Trần Văn Đức',
-        taxCode: '0109923481',
-        address: 'Thị trấn Nông trường Mộc Châu, Huyện Mộc Châu, Tỉnh Sơn La',
-        submittedAt: '17/09/2026 14:25',
-        slaDeadline: '19/09/2026 14:25',
-        slaHoursLeft: 22,
-        slaStatus: 'on-track',
-        tier: 'BASIC',
-        documents: ['Giấy đăng ký hộ kinh doanh', 'CCCD chủ hộ', 'Ảnh thực địa trang trại'],
-        priority: 'Bình thường',
-        status: 'PENDING',
-        statusLabel: 'Chờ xét duyệt'
-      },
-      {
-        id: 'KYC-2026-0918-002',
-        vendorName: 'Hợp tác xã Dứa Queen Lâm Đồng',
-        representative: 'Lê Thị Hương',
-        taxCode: '5801294821',
-        address: 'Xã Phú Hội, Huyện Đức Trọng, Tỉnh Lâm Đồng',
-        submittedAt: '16/09/2026 09:10',
-        slaDeadline: '18/09/2026 09:10',
-        slaHoursLeft: 4, // Sắp hạn (4h) - Positive hours (Fix ADM-15)
-        slaStatus: 'at-risk',
-        tier: 'STANDARD',
-        documents: ['Giấy đăng ký HTX', 'Chứng nhận VietGAP 2026', 'Xác minh tài khoản ngân hàng', 'CCCD người đại diện'],
-        priority: 'Cao',
-        status: 'PENDING',
-        statusLabel: 'Chờ xét duyệt (Sắp hạn)'
-      },
-      {
-        id: 'KYC-2026-0917-007',
-        vendorName: 'Trang trại Bơ Sáp Cẩm Mỹ',
-        representative: 'Nguyễn Văn An',
-        taxCode: '3602119044',
-        address: 'Xã Nhân Nghĩa, Huyện Cẩm Mỹ, Tỉnh Đồng Nai',
-        submittedAt: '15/09/2026 11:30',
-        slaDeadline: '17/09/2026 11:30',
-        slaHoursLeft: -35, // Vi phạm quá hạn 35h - Positive display: "Vi phạm (35h)" (Fix ADM-15)
-        slaStatus: 'breached',
-        tier: 'PREMIUM',
-        documents: ['Giấy chứng nhận đăng ký kinh doanh', 'Chứng chỉ GlobalGAP', 'Chứng nhận Organic Việt Nam', 'Hồ sơ kiểm nghiệm đất & nước'],
-        priority: 'Khẩn',
-        status: 'PENDING',
-        statusLabel: 'Vi phạm SLA'
-      },
-      {
-        id: 'KYC-2026-0918-003',
-        vendorName: 'Hộ kinh doanh Thanh Long Bình Thuận',
-        representative: 'Đỗ Thị Bích',
-        taxCode: '3401512903',
-        address: 'Hàm Thuận Nam, Tỉnh Bình Thuận',
-        submittedAt: '18/09/2026 08:00',
-        slaDeadline: '20/09/2026 08:00',
-        slaHoursLeft: 40,
-        slaStatus: 'on-track',
-        tier: 'BASIC',
-        documents: ['Giấy đăng ký kinh doanh', 'CCCD', 'Ảnh vùng trồng'],
-        priority: 'Bình thường',
-        status: 'PENDING',
-        statusLabel: 'Chờ xét duyệt'
-      }
-    ];
-  }
-
   private loadInitialVendors(): VendorAccount[] {
     return [
       {

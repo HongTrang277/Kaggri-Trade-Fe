@@ -28,6 +28,15 @@
     }
   </div>
 
+  @if (data.kycLoadError()) {
+  <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-3">
+    <span>{{ data.kycLoadError() }}</span>
+    <button type="button" (click)="data.loadKycFromBackend()" class="font-bold underline">Thử lại</button>
+  </div>
+  } @else if (data.kycLoading() && kycList().length === 0) {
+  <p class="text-xs text-stone-500">Đang tải danh sách hồ sơ...</p>
+  }
+
   <!-- Filters Bar -->
   <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
     <button type="button" (click)="activeFilter.set('ALL')"
@@ -160,37 +169,40 @@
           <strong class="text-stone-800 font-bold block mt-0.5">{{ kyc.submittedAt }}</strong>
         </div>
         <div>
-          <span class="text-stone-400 block font-medium">Hạn định SLA (48h):</span>
+          <span class="text-stone-400 block font-medium">Hạn xử lý (24h sau khi nộp):</span>
           <strong class="text-rose-700 font-bold block mt-0.5">{{ kyc.slaDeadline }}</strong>
         </div>
         <div>
-          <span class="text-stone-400 block font-medium">Hạng đăng ký:</span>
-          <strong class="text-emerald-800 font-bold block mt-0.5">{{ kyc.tier }} (Ưu tiên: {{ kyc.priority }})</strong>
+          <span class="text-stone-400 block font-medium">Mức ưu tiên:</span>
+          <strong class="text-emerald-800 font-bold block mt-0.5">Ưu tiên: {{ kyc.priority }}</strong>
         </div>
       </div>
 
       <!-- Documents Attached -->
       <div class="space-y-2">
         <h4 class="text-xs font-extrabold uppercase tracking-wider text-stone-700">
-          Hồ sơ & chứng nhận đính kèm ({{ kyc.documents.length }})
+          Hồ sơ & chứng nhận đính kèm ({{ kyc.files?.length ?? 0 }})
         </h4>
         <div class="space-y-1.5">
-          @for (doc of kyc.documents; track doc) {
-          <div class="p-2.5 rounded-xl border border-[#bbd2c2] bg-white flex items-center justify-between text-xs">
-            <div class="flex items-center gap-2">
+          @for (file of kyc.files ?? []; track file.id) {
+          <div class="p-2.5 rounded-xl border border-[#bbd2c2] bg-white flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
               <svg class="w-4 h-4 text-stone-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              <strong class="font-semibold text-stone-800">{{ doc }}</strong>
+              <div class="min-w-0">
+                <strong class="font-semibold text-stone-800 block">{{ file.typeLabel }}</strong>
+                <span class="text-stone-500 truncate block">{{ file.name }}</span>
+              </div>
             </div>
-            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0d623b]">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-              </svg>
-              <span>Đã nộp</span>
-            </span>
+            <button type="button" (click)="data.openKycDocument(kyc.id, file)"
+              class="shrink-0 px-2.5 py-1 rounded-lg border border-[#bbd2c2] text-[11px] font-bold text-[#0d623b] hover:bg-[#f0f7f2]">
+              Xem tài liệu
+            </button>
           </div>
+          } @empty {
+          <p class="text-xs text-stone-500">Hồ sơ chưa có tài liệu nào.</p>
           }
         </div>
       </div>
