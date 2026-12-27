@@ -120,9 +120,22 @@
             </div>
 
             <div>
-              <label class="block text-stone-600 font-medium">Tỉnh / Thành phố *</label>
-              <input type="text" [(ngModel)]="deliveryAddress.province" (ngModelChange)="onAddressFieldChange()" placeholder="Ví dụ: Hồ Chí Minh, Lâm Đồng..."
-                class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
+              <label class="block text-stone-600 font-medium" for="delivery-province">Tỉnh / Thành phố *</label>
+              @if (deliveryAreas().length) {
+                <select id="delivery-province" [(ngModel)]="deliveryAddress.province" (ngModelChange)="onProvinceSelected()"
+                  class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition">
+                  <option value="" disabled>Chọn tỉnh / thành phố</option>
+                  @if (unlistedProvince) {
+                    <option [value]="unlistedProvince">{{ unlistedProvince }}</option>
+                  }
+                  @for (area of deliveryAreas(); track area.province) {
+                    <option [value]="area.province">{{ area.province }}</option>
+                  }
+                </select>
+              } @else {
+                <input id="delivery-province" type="text" [(ngModel)]="deliveryAddress.province" (ngModelChange)="onAddressFieldChange()" placeholder="Ví dụ: Hồ Chí Minh, Lâm Đồng..."
+                  class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
+              }
             </div>
 
             <div>
@@ -132,9 +145,22 @@
             </div>
 
             <div class="sm:col-span-2">
-              <label class="block text-stone-600 font-medium">Phường / Xã *</label>
-              <input type="text" [(ngModel)]="deliveryAddress.ward" (ngModelChange)="onAddressFieldChange()" placeholder="Ví dụ: Phường Bình Trị Đông B"
-                class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
+              <label class="block text-stone-600 font-medium" for="delivery-ward">Phường / Xã *</label>
+              @if (deliveryAreas().length) {
+                <select id="delivery-ward" [(ngModel)]="deliveryAddress.ward" (ngModelChange)="onAddressFieldChange()"
+                  class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition">
+                  <option value="" disabled>Chọn phường / xã</option>
+                  @if (unlistedWard) {
+                    <option [value]="unlistedWard">{{ unlistedWard }}</option>
+                  }
+                  @for (ward of wardOptions; track ward) {
+                    <option [value]="ward">{{ ward }}</option>
+                  }
+                </select>
+              } @else {
+                <input id="delivery-ward" type="text" [(ngModel)]="deliveryAddress.ward" (ngModelChange)="onAddressFieldChange()" placeholder="Ví dụ: Phường Bình Trị Đông B"
+                  class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
+              }
             </div>
 
             <div class="sm:col-span-2">

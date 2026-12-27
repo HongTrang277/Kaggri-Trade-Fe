@@ -9,7 +9,7 @@ import { CheckoutApiService } from '../../../../core/services/checkout-api.servi
 import { DebtApiService } from '../../../../core/services/debt-api.service';
 import { PaymentService } from '../../../../core/services/payment.service';
 import { OrderService } from '../../services/order.service';
-import { CheckoutQuote, DeliveryAddress } from '../../../../shared/models/checkout.model';
+import { CheckoutQuote, DeliveryAddress, DeliveryArea } from '../../../../shared/models/checkout.model';
 import {
   CheckoutPaymentOptionItem,
   CheckoutPaymentOptionsResponse,
@@ -68,6 +68,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     addressLine: '',
     deliveryNote: '',
   };
+
+  /** Rỗng khi chưa tải được danh sách; lúc đó người mua gõ tay tỉnh và phường/xã. */
+  readonly deliveryAreas = signal<DeliveryArea[]>([]);
 
   readonly isAddressFromProfile = signal(false);
   private readonly profileAddressLoaded = signal(false);
@@ -128,6 +131,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.loadRecurringQuote(this.recurringQuoteId);
       return;
     }
+    this.loadDeliveryAreas();
     this.prefillDeliveryAddressFromProfile();
     const buyNowItemId = this.route.snapshot.queryParamMap.get('buyNowItemId');
     if (this.cartService.items().length === 0) {
@@ -137,6 +141,37 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     } else if (this.cartService.selectedItemIds().size === 0) {
       this.cartService.selectValidItems();
     }
+  }
+
+  private loadDeliveryAreas(): void {
+    if (!this.isBrowser) return;
+    this.checkoutApi.listDeliveryAreas().subscribe({
+      next: (areas) => this.deliveryAreas.set(areas),
+      error: () => {
+        // Giữ ô nhập tay nếu không tải được danh sách.
+      },
+    });
+  }
+
+  get wardOptions(): string[] {
+    return this.deliveryAreas().find((area) => area.province === this.deliveryAddress.province)?.wards ?? [];
+  }
+
+  /** Địa chỉ cũ trong hồ sơ có thể dùng tên không còn trong danh sách; vẫn giữ làm một lựa chọn. */
+  get unlistedProvince(): string {
+    const { province } = this.deliveryAddress;
+    return this.deliveryAreas().some((area) => area.province === province) ? '' : province;
+  }
+
+  get unlistedWard(): string {
+    const { ward } = this.deliveryAddress;
+    return this.wardOptions.includes(ward) ? '' : ward;
+  }
+
+  onProvinceSelected(): void {
+    this.deliveryAddress.district = '';
+    this.deliveryAddress.ward = '';
+    this.onAddressFieldChange();
   }
 
   private prefillDeliveryAddressFromProfile(): void {

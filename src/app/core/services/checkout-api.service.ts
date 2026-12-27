@@ -8,6 +8,7 @@ import {
   CheckoutPreviewResponse,
   CheckoutQuote,
   CheckoutQuotePaginationResponse,
+  DeliveryArea,
   ListQuotesQuery
 } from '../../shared/models/checkout.model';
 
@@ -24,6 +25,16 @@ export class CheckoutApiService {
    */
   createPreview(payload: CheckoutPreviewPayload): Observable<CheckoutPreviewResponse> {
     return this.http.post<ApiResponse<CheckoutPreviewResponse>>(`${this.baseUrl}/preview`, payload).pipe(
+      map(res => res.data)
+    );
+  }
+
+  /**
+   * Danh sách tỉnh/thành và phường/xã để chọn địa chỉ giao hàng
+   * GET /api/v1/checkout/delivery-areas
+   */
+  listDeliveryAreas(): Observable<DeliveryArea[]> {
+    return this.http.get<ApiResponse<DeliveryArea[]>>(`${this.baseUrl}/delivery-areas`).pipe(
       map(res => res.data)
     );
   }

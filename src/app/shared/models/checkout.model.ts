@@ -2,6 +2,12 @@ import { SaleUnit } from './cart.model';
 
 export type CheckoutType = 'IN_STOCK' | 'PREORDER';
 
+/** Tỉnh/thành kèm phường/xã hiện hành để chọn địa chỉ giao hàng. */
+export interface DeliveryArea {
+  province: string;
+  wards: string[];
+}
+
 export interface DeliveryAddress {
   recipientName: string;
   recipientPhone: string;
