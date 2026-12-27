@@ -2,7 +2,7 @@ import { Injectable, signal, computed, inject, PLATFORM_ID, DestroyRef } from '@
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, catchError, of, defer, from, firstValueFrom, switchMap } from 'rxjs';
-import { User } from '../models/user.model';
+import { BuyerDocument, BuyerDocumentType, UpdateProfilePayload, User } from '../models/user.model';
 import { UserRole, ROLE_DEFINITIONS } from '../models/role.model';
 import { ApiResponse } from '../models/api-response.model';
 import { environment } from '../../../environments/environment';
@@ -243,16 +243,54 @@ export class AuthService {
   }
 
   /**
-   * Cập nhật hồ sơ người dùng PATCH /users/me
+   * Cập nhật hồ sơ người dùng PATCH /users/me (payload phẳng khớp BE UpdateProfileDto)
    */
-  updateProfile(dto: {
-    fullName?: string;
-    phone?: string | null;
-    buyerProfile?: { companyName?: string | null; taxCode?: string | null };
-    vendorProfile?: { displayName?: string | null };
-  }): Observable<User> {
+  updateProfile(dto: UpdateProfilePayload): Observable<User> {
     const sessionId = this.getSessionId();
     return this.http.patch<ApiResponse<any>>(`${environment.apiUrl}/users/me`, dto).pipe(
+      switchMap(res => {
+        const raw = res.data || res;
+        const user = this.mapUser(raw);
+        return from(this.updateSessionUser(user, sessionId)).pipe(map(() => user));
+      })
+    );
+  }
+
+  listBuyerDocuments(): Observable<BuyerDocument[]> {
+    return this.http.get<ApiResponse<BuyerDocument[]>>(`${environment.apiUrl}/users/me/buyer-documents`).pipe(
+      map(res => res.data || (res as unknown as BuyerDocument[]))
+    );
+  }
+
+  uploadBuyerDocument(params: {
+    file: File;
+    documentType: BuyerDocumentType;
+    issuedAt?: string;
+    expiresAt?: string;
+  }): Observable<BuyerDocument> {
+    const form = new FormData();
+    form.append('file', params.file);
+    form.append('documentType', params.documentType);
+    if (params.issuedAt) form.append('issuedAt', params.issuedAt);
+    if (params.expiresAt) form.append('expiresAt', params.expiresAt);
+    return this.http.post<ApiResponse<BuyerDocument>>(`${environment.apiUrl}/users/me/buyer-documents`, form).pipe(
+      map(res => res.data || (res as unknown as BuyerDocument))
+    );
+  }
+
+  downloadBuyerDocument(documentId: string): Observable<Blob> {
+    return this.http.get(`${environment.apiUrl}/users/me/buyer-documents/${documentId}/download`, {
+      responseType: 'blob'
+    });
+  }
+
+  deleteBuyerDocument(documentId: string): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/users/me/buyer-documents/${documentId}`);
+  }
+
+  submitBuyerKyc(): Observable<User> {
+    const sessionId = this.getSessionId();
+    return this.http.post<ApiResponse<any>>(`${environment.apiUrl}/users/me/buyer-kyc/submit`, {}).pipe(
       switchMap(res => {
         const raw = res.data || res;
         const user = this.mapUser(raw);
@@ -338,6 +376,8 @@ export class AuthService {
         rawUser.organizationName ||
         undefined,
       isVerified: rawUser.accountStatus === 'ACTIVE' || rawUser.vendorProfile?.approvalStatus === 'APPROVED',
+      createdAt: rawUser.createdAt,
+      updatedAt: rawUser.updatedAt,
       avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=0d623b&color=ffffff&bold=true`
     };
   }

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { AssistantApiService } from '../../../../core/services/assistant-api.service';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +16,7 @@ import {
   CheckoutVendorPaymentGroup,
 } from '../../../../shared/models/debt.model';
 import { BuyerOrder, CreateOrderPayload, ParentOrder } from '../../../../shared/models/order.model';
+import { User } from '../../../../core/models/user.model';
 import { NumberDotPipe, PricePipe } from '../../../../shared/pipes/price.pipe';
 import { SaleUnitPipe } from '../../../../shared/pipes/sale-unit.pipe';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
@@ -48,6 +49,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly notification = inject(ToastService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
@@ -58,7 +60,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   currentStep = signal<'form' | 'quote_review' | 'success'>('form');
 
   deliveryAddress: DeliveryAddress = {
-    recipientName: this.auth.currentUser()?.fullName ?? '',
+    recipientName: '',
     recipientPhone: '',
     province: '',
     district: '',
@@ -66,6 +68,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     addressLine: '',
     deliveryNote: '',
   };
+
+  readonly isAddressFromProfile = signal(false);
+  private readonly profileAddressLoaded = signal(false);
+  private cachedProfileAddress: DeliveryAddress | null = null;
 
   /** Báo giá mở từ một kỳ đơn định kỳ (?quoteId=): sản phẩm và địa chỉ lấy theo lịch, không qua giỏ hàng. */
   readonly recurringQuoteId = this.route.snapshot.queryParamMap.get('quoteId');
@@ -122,6 +128,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.loadRecurringQuote(this.recurringQuoteId);
       return;
     }
+    this.prefillDeliveryAddressFromProfile();
     const buyNowItemId = this.route.snapshot.queryParamMap.get('buyNowItemId');
     if (this.cartService.items().length === 0) {
       this.cartService.loadCart(buyNowItemId);
@@ -130,6 +137,93 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     } else if (this.cartService.selectedItemIds().size === 0) {
       this.cartService.selectValidItems();
     }
+  }
+
+  private prefillDeliveryAddressFromProfile(): void {
+    if (!this.isBrowser) return;
+    const cached = this.auth.currentUser();
+    if (cached) {
+      this.applyUserToDeliveryAddress(cached, false);
+    }
+    this.auth.getMyProfile().subscribe({
+      next: (user) => {
+        this.applyUserToDeliveryAddress(user, false);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        // Giữ nguyên dữ liệu cache hoặc nhập tay nếu không tải được hồ sơ.
+      },
+    });
+  }
+
+  private splitWardFromAddress(rawAddress: string): { addressLine: string; ward: string } {
+    const trimmed = rawAddress.trim();
+    if (!trimmed) return { addressLine: '', ward: '' };
+    const parts = trimmed.split(',').map((p) => p.trim()).filter(Boolean);
+    const wardIndex = parts.findIndex((p) => /^(phường|xã|thị trấn|p\.|x\.)\s+/i.test(p));
+    if (wardIndex >= 0) {
+      const ward = parts[wardIndex];
+      const addressLine = parts.filter((_, idx) => idx !== wardIndex).join(', ');
+      return { addressLine, ward };
+    }
+    return { addressLine: trimmed, ward: '' };
+  }
+
+  private applyUserToDeliveryAddress(user: User, forceOverwrite: boolean): void {
+    const bp = user.buyerProfile;
+    const { addressLine, ward } = this.splitWardFromAddress(bp?.headquartersAddress || '');
+    const fromProfile: DeliveryAddress = {
+      recipientName: user.fullName || '',
+      recipientPhone: user.phone || '',
+      province: bp?.province || '',
+      district: bp?.district || '',
+      ward,
+      addressLine,
+      deliveryNote: this.deliveryAddress.deliveryNote || '',
+    };
+    this.cachedProfileAddress = fromProfile;
+
+    let appliedAny = false;
+    const setIfNeeded = (key: Exclude<keyof DeliveryAddress, 'deliveryNote'>, value: string) => {
+      if (!value) return;
+      if (forceOverwrite || !this.deliveryAddress[key]?.trim()) {
+        this.deliveryAddress[key] = value;
+        appliedAny = true;
+      }
+    };
+
+    setIfNeeded('recipientName', fromProfile.recipientName);
+    setIfNeeded('recipientPhone', fromProfile.recipientPhone);
+    setIfNeeded('province', fromProfile.province);
+    setIfNeeded('district', fromProfile.district || '');
+    setIfNeeded('ward', fromProfile.ward);
+    setIfNeeded('addressLine', fromProfile.addressLine);
+
+    if (appliedAny || forceOverwrite) {
+      this.deliveryAddress = { ...this.deliveryAddress };
+      this.profileAddressLoaded.set(true);
+      this.isAddressFromProfile.set(true);
+      this.cdr.markForCheck();
+    }
+  }
+
+  restoreProfileAddress(): void {
+    if (this.cachedProfileAddress) {
+      this.deliveryAddress = {
+        ...this.cachedProfileAddress,
+        deliveryNote: this.deliveryAddress.deliveryNote || '',
+      };
+      this.isAddressFromProfile.set(true);
+      return;
+    }
+    const cached = this.auth.currentUser();
+    if (cached) {
+      this.applyUserToDeliveryAddress(cached, true);
+    }
+  }
+
+  onAddressFieldChange(): void {
+    this.isAddressFromProfile.set(false);
   }
 
   get formattedTimeLeft(): string {

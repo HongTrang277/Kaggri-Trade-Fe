@@ -84,44 +84,62 @@
 
         <!-- 1. Delivery Address Card (Module 4 DeliveryAddressDto) -->
         <div class="kt-glass p-6 space-y-4">
-          <div class="flex items-center justify-between pb-3 border-b border-[#0a3c26]/[0.07]">
-            <h3 class="text-sm font-bold text-[#083b24]">Thông tin địa chỉ giao nhận hàng</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#0a3c26]/[0.07]">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-bold text-[#083b24]">Thông tin địa chỉ giao nhận hàng</h3>
+              @if (isAddressFromProfile()) {
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#0d623b] border border-emerald-200">
+                  Tự động lấy từ hồ sơ
+                </span>
+              }
+            </div>
+            @if (!isAddressFromProfile()) {
+              <button
+                type="button"
+                (click)="restoreProfileAddress()"
+                class="text-[11px] font-bold text-[#0d623b] hover:underline cursor-pointer"
+              >
+                Dùng lại địa chỉ hồ sơ
+              </button>
+            } @else {
+              <span class="text-[11px] text-[#4b6356]">Chỉnh sửa trực tiếp nếu muốn giao nơi khác</span>
+            }
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
               <label class="block text-stone-600 font-medium">Họ và tên người nhận hàng *</label>
-              <input type="text" [(ngModel)]="deliveryAddress.recipientName" placeholder="Ví dụ: Nguyễn Minh Anh"
+              <input type="text" [(ngModel)]="deliveryAddress.recipientName" (ngModelChange)="onAddressFieldChange()" placeholder="Ví dụ: Nguyễn Minh Anh"
                 class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
             </div>
 
             <div>
               <label class="block text-stone-600 font-medium">Số điện thoại người nhận *</label>
-              <input type="tel" [(ngModel)]="deliveryAddress.recipientPhone" placeholder="Ví dụ: 0901234567"
+              <input type="tel" [(ngModel)]="deliveryAddress.recipientPhone" (ngModelChange)="onAddressFieldChange()" placeholder="Ví dụ: 0901234567"
                 class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 font-mono focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
             </div>
 
             <div>
               <label class="block text-stone-600 font-medium">Tỉnh / Thành phố *</label>
-              <input type="text" [(ngModel)]="deliveryAddress.province" placeholder="Ví dụ: Hồ Chí Minh, Lâm Đồng..."
+              <input type="text" [(ngModel)]="deliveryAddress.province" (ngModelChange)="onAddressFieldChange()" placeholder="Ví dụ: Hồ Chí Minh, Lâm Đồng..."
                 class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
             </div>
 
             <div>
               <label class="block text-stone-600 font-medium">Quận / Huyện</label>
-              <input type="text" [(ngModel)]="deliveryAddress.district" placeholder="Ví dụ: Quận Bình Tân, Đơn Dương..."
+              <input type="text" [(ngModel)]="deliveryAddress.district" (ngModelChange)="onAddressFieldChange()" placeholder="Ví dụ: Quận Bình Tân, Đơn Dương..."
                 class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
             </div>
 
             <div class="sm:col-span-2">
               <label class="block text-stone-600 font-medium">Phường / Xã *</label>
-              <input type="text" [(ngModel)]="deliveryAddress.ward" placeholder="Ví dụ: Phường Bình Trị Đông B"
+              <input type="text" [(ngModel)]="deliveryAddress.ward" (ngModelChange)="onAddressFieldChange()" placeholder="Ví dụ: Phường Bình Trị Đông B"
                 class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
             </div>
 
             <div class="sm:col-span-2">
               <label class="block text-stone-600 font-medium">Địa chỉ chi tiết (Số nhà, tên đường, kho bãi) *</label>
-              <input type="text" [(ngModel)]="deliveryAddress.addressLine"
+              <input type="text" [(ngModel)]="deliveryAddress.addressLine" (ngModelChange)="onAddressFieldChange()"
                 placeholder="Ví dụ: 128 Đường số 7, Cửa kho lạnh số 2"
                 class="w-full mt-1 p-2.5 rounded-xl border border-[#bbd2c2] bg-[#fbfaf6] font-semibold text-stone-800 focus:bg-white focus:border-emerald-600 focus:outline-none transition" />
             </div>

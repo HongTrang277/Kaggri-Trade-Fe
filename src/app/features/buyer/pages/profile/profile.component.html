@@ -6,165 +6,606 @@
   <div class="kt-orb-gold" aria-hidden="true"></div>
   <div class="kt-orb-emerald" aria-hidden="true"></div>
 
-  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-8 pb-16 space-y-6">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-8 pb-16 space-y-6">
 
-  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-    <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight text-white">Hồ sơ tài khoản</h1>
-    <a routerLink="/buyer/debts" class="kt-glass-pill px-3.5 py-2 rounded-xl text-xs font-semibold text-white w-fit">
-      Công nợ &amp; Hạn mức →
-    </a>
-  </header>
-
-  <div class="space-y-6">
-
-    <!-- Real Credit Account Card -->
-    <div class="kt-card-forest p-6 sm:p-7 space-y-5">
-      @if (isLoadingCredit()) {
-        <div class="py-6 text-xs text-emerald-100/80">Đang tải hạn mức mua chịu...</div>
-      } @else if (creditLoadError()) {
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <span class="text-emerald-100">{{ creditLoadError() }}</span>
-          <button type="button" (click)="loadCreditAccount()" class="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 font-bold cursor-pointer w-fit">
-            Thử lại
-          </button>
+    <!-- Atmospheric Profile Header -->
+    <header class="kt-glass-dark rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div class="flex items-start sm:items-center gap-4">
+        <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 backdrop-blur-sm text-white font-black text-lg flex items-center justify-center shrink-0">
+          {{ initials() }}
         </div>
-      } @else if (creditAccount(); as acc) {
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-emerald-200">
-            Hạn mức mua chịu của doanh nghiệp
-          </span>
-          <span class="px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold text-white">
-            {{ accountStatusLabels[acc.status].label }}
-          </span>
-        </div>
-
-        @if (acc.status === 'NOT_APPLIED') {
-          <div class="space-y-3">
-            <p class="text-xs text-emerald-100/90">
-              Doanh nghiệp chưa kích hoạt hạn mức mua chịu. Đăng ký hạn mức để được đặt cọc khi nhận hàng hoặc mua chịu theo kỳ hạn.
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <a
-                routerLink="/buyer/credit/apply"
-                class="px-4 py-2 rounded-xl bg-white text-[#08492d] hover:bg-emerald-50 text-xs font-bold transition shadow-xs"
-              >
-                {{ acc.applicationStatus ? 'Xem trạng thái hồ sơ' : 'Đăng ký hạn mức mua chịu' }}
-              </a>
-              <a
-                routerLink="/buyer/debts"
-                class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition"
-              >
-                Cổng công nợ
-              </a>
-            </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+              {{ displayTitle() }}
+            </h1>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-emerald-100 border border-white/20">
+              {{ isBusinessBuyer() ? 'Doanh nghiệp' : 'Cá nhân' }}
+            </span>
+            <span
+              class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+              [ngClass]="userAccountStatusMap[accountStatus()].className"
+            >
+              {{ userAccountStatusMap[accountStatus()].label }}
+            </span>
           </div>
-        } @else {
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
-            <div>
-              <span class="text-emerald-200 block">Hạn mức khả dụng:</span>
-              <strong class="text-2xl font-black text-white block mt-1 font-mono">
-                {{ acc.availableCreditVnd | price }}
-              </strong>
-            </div>
-            <div>
-              <span class="text-emerald-200 block">Dư nợ hiện tại:</span>
-              <strong class="text-lg font-bold text-emerald-100 block mt-1 font-mono">
-                {{ acc.outstandingAmountVnd | price }}
-              </strong>
-            </div>
-            <div>
-              <span class="text-emerald-200 block">Hạn mức dành cho đơn chưa nghiệm thu:</span>
-              <strong class="text-lg font-bold text-emerald-100 block mt-1 font-mono">
-                {{ acc.reservedAmountVnd | price }}
-              </strong>
-            </div>
-            <div>
-              <span class="text-emerald-200 block">Hạn mức được cấp:</span>
-              <strong class="text-lg font-bold text-emerald-100 block mt-1 font-mono">
-                {{ acc.creditLimitVnd | price }}
-              </strong>
-            </div>
-          </div>
-
-          <div class="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div class="text-emerald-100/90 space-y-1">
-              @if (acc.policy; as pol) {
-                <p>
-                  Điều khoản: <strong>{{ pol.termDays }} ngày từ khi nghiệm thu</strong> •
-                  Trả trước tối thiểu {{ pol.minUpfrontBps / 100 }}%
-                </p>
-              }
-              @if (acc.overdueAmountVnd > 0) {
-                <p class="text-amber-200 font-bold">
-                  Cảnh báo: Đang có {{ acc.overdueAmountVnd | price }} công nợ quá hạn.
-                </p>
-              }
-            </div>
-            <div class="flex items-center gap-2">
-              <a
-                routerLink="/buyer/debts"
-                class="px-4 py-2 rounded-xl bg-white text-[#08492d] hover:bg-emerald-50 font-bold transition shadow-xs whitespace-nowrap"
-              >
-                {{ acc.status === 'PENDING_ACCEPTANCE' ? 'Chấp nhận chính sách & Xem nợ' : 'Quản lý công nợ' }}
-              </a>
-              <a
-                routerLink="/buyer/credit/apply"
-                class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold transition whitespace-nowrap"
-              >
-                Hồ sơ hạn mức mua chịu
-              </a>
-            </div>
-          </div>
-        }
-      }
-    </div>
-
-    <!-- Company Details Form -->
-    <div class="kt-glass p-6 sm:p-7 space-y-5">
-      <h2 class="text-sm font-bold text-[#083b24] pb-3 border-b border-[#0a3c26]/[0.07]">
-        Thông tin pháp nhân &amp; Liên hệ
-      </h2>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-        <div>
-          <label class="kt-label">Tên tổ chức / Doanh nghiệp</label>
-          <input type="text" [(ngModel)]="profile.companyName" class="w-full rounded-xl bg-[#f3f6f3] border-0 px-3.5 py-2.5 font-semibold text-[#0e2419] focus:bg-white focus:ring-2 focus:ring-[#0d623b]/20 outline-none transition" />
-        </div>
-
-        <div>
-          <label class="kt-label">Mã số thuế</label>
-          <input type="text" [(ngModel)]="profile.taxCode" class="w-full rounded-xl bg-[#f3f6f3] border-0 px-3.5 py-2.5 kt-num font-semibold text-[#0e2419] focus:bg-white focus:ring-2 focus:ring-[#0d623b]/20 outline-none transition" />
-        </div>
-
-        <div>
-          <label class="kt-label">Người đại diện mua hàng</label>
-          <input type="text" [(ngModel)]="profile.representative" class="w-full rounded-xl bg-[#f3f6f3] border-0 px-3.5 py-2.5 text-[#0e2419] focus:bg-white focus:ring-2 focus:ring-[#0d623b]/20 outline-none transition" />
-        </div>
-
-        <div>
-          <label class="kt-label">Số điện thoại liên hệ</label>
-          <input type="text" [(ngModel)]="profile.phone" class="w-full rounded-xl bg-[#f3f6f3] border-0 px-3.5 py-2.5 kt-num text-[#0e2419] focus:bg-white focus:ring-2 focus:ring-[#0d623b]/20 outline-none transition" />
-        </div>
-
-        <div class="sm:col-span-2">
-          <label class="kt-label">Địa chỉ trụ sở chính</label>
-          <input type="text" [(ngModel)]="profile.headquarters" class="w-full rounded-xl bg-[#f3f6f3] border-0 px-3.5 py-2.5 text-[#0e2419] focus:bg-white focus:ring-2 focus:ring-[#0d623b]/20 outline-none transition" />
+          <p class="text-xs text-emerald-100/85">
+            {{ profile.email || 'Đang tải email...' }}
+            @if (loadedUser()?.createdAt) {
+              <span class="mx-1.5 opacity-50">•</span>
+              Tham gia từ {{ loadedUser()?.createdAt | date: 'dd/MM/yyyy' }}
+            }
+          </p>
         </div>
       </div>
 
-      <div class="pt-4 border-t border-[#0a3c26]/[0.07] flex justify-end">
-        <button
-          type="button"
-          (click)="saveProfile()"
-          [disabled]="isSaving()"
-          class="kt-btn kt-btn-primary"
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a
+          routerLink="/buyer/credit/apply"
+          class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition"
         >
-          {{ isSaving() ? 'Đang lưu...' : 'Lưu thay đổi hồ sơ' }}
-        </button>
+          Đăng ký hạn mức
+        </a>
+        <a
+          routerLink="/buyer/debts"
+          class="px-4 py-2 rounded-xl bg-white text-[#08492d] hover:bg-emerald-50 text-xs font-bold transition shadow-xs"
+        >
+          Công nợ &amp; Hạn mức →
+        </a>
       </div>
-    </div>
+    </header>
 
-  </div>
+    <!-- Main 2-Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Forms & Legal Docs (8 cols) -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- Card 1: Representative & Contact -->
+        <section class="kt-glass p-6 sm:p-7 space-y-5">
+          <div class="flex items-center justify-between pb-3 border-b border-[#0a3c26]/[0.07]">
+            <div>
+              <h2 class="text-sm font-bold text-[#083b24]">Người đại diện &amp; Thông tin liên hệ</h2>
+              <p class="text-[11px] text-[#4b6356] mt-0.5">
+                Thông tin người phụ trách đặt hàng và nhận thông báo giao dịch.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label class="kt-label">
+                {{ isBusinessBuyer() ? 'Họ tên người đại diện mua hàng *' : 'Họ và tên *' }}
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="profile.fullName"
+                placeholder="Nguyễn Văn A"
+                class="profile-input"
+              />
+            </div>
+
+            <div>
+              <label class="kt-label">Số điện thoại liên hệ</label>
+              <input
+                type="text"
+                [(ngModel)]="profile.phone"
+                placeholder="+84901234567"
+                class="profile-input kt-num"
+              />
+            </div>
+
+            <div>
+              <label class="kt-label">Email đăng nhập (không thể đổi)</label>
+              <input
+                type="email"
+                [value]="profile.email"
+                disabled
+                class="profile-input opacity-70 cursor-not-allowed"
+              />
+            </div>
+
+            @if (isBusinessBuyer()) {
+              <div>
+                <label class="kt-label">Chức vụ</label>
+                <input
+                  type="text"
+                  [(ngModel)]="profile.representativePosition"
+                  placeholder="Giám đốc thu mua / Trưởng phòng"
+                  class="profile-input"
+                />
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Card 2: Legal Entity Details -->
+        <section class="kt-glass p-6 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#0a3c26]/[0.07]">
+            <div>
+              <h2 class="text-sm font-bold text-[#083b24]">Thông tin pháp nhân</h2>
+              <p class="text-[11px] text-[#4b6356] mt-0.5">
+                Dùng cho hợp đồng thương mại, đối soát công nợ và thẩm định hạn mức mua chịu.
+              </p>
+            </div>
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border"
+              [ngClass]="kycStatusMap[kycStatus()].className"
+            >
+              <span class="w-1.5 h-1.5 rounded-full" [ngClass]="kycStatusMap[kycStatus()].dotClass"></span>
+              {{ kycStatusMap[kycStatus()].label }}
+            </span>
+          </div>
+
+          @if (isBusinessBuyer()) {
+            @if (isLegalIdentityLocked()) {
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs">
+                Hồ sơ pháp nhân đã được xác minh. Tên doanh nghiệp, mã số thuế và số GPKD được khóa để đảm bảo tính nhất quán của hợp đồng &amp; công nợ.
+              </div>
+            }
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div class="sm:col-span-2">
+                <label class="kt-label">Tên tổ chức / Doanh nghiệp *</label>
+                <input
+                  type="text"
+                  [(ngModel)]="profile.companyName"
+                  [disabled]="isLegalIdentityLocked()"
+                  placeholder="Công ty TNHH Nông sản..."
+                  class="profile-input font-semibold"
+                  [class.opacity-70]="isLegalIdentityLocked()"
+                  [class.cursor-not-allowed]="isLegalIdentityLocked()"
+                />
+              </div>
+
+              <div>
+                <label class="kt-label">Loại hình tổ chức</label>
+                <select [(ngModel)]="profile.businessType" class="profile-input">
+                  <option value="">-- Chọn loại hình --</option>
+                  @for (opt of businessTypeOptions; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label class="kt-label">Mã số thuế (MST) *</label>
+                <input
+                  type="text"
+                  [(ngModel)]="profile.taxCode"
+                  [disabled]="isLegalIdentityLocked()"
+                  placeholder="0312345678"
+                  class="profile-input kt-num font-semibold"
+                  [class.opacity-70]="isLegalIdentityLocked()"
+                  [class.cursor-not-allowed]="isLegalIdentityLocked()"
+                />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="kt-label">Số giấy phép ĐKKD / GPKD</label>
+                <input
+                  type="text"
+                  [(ngModel)]="profile.registrationNumber"
+                  [disabled]="isLegalIdentityLocked()"
+                  placeholder="Ví dụ: 0312345678 cấp tại Sở KH&ĐT..."
+                  class="profile-input kt-num"
+                  [class.opacity-70]="isLegalIdentityLocked()"
+                  [class.cursor-not-allowed]="isLegalIdentityLocked()"
+                />
+              </div>
+            </div>
+          } @else {
+            <div class="p-4 rounded-2xl bg-[#f3f6f3] border border-[#dce9e0] text-xs text-[#2b4236] space-y-1.5">
+              <p class="font-bold text-[#083b24]">Tài khoản Người mua Cá nhân</p>
+              <p class="leading-relaxed">
+                Bạn đang sử dụng loại tài khoản cá nhân nên không cần khai báo tên doanh nghiệp hoặc mã số thuế. Bạn vẫn có thể cập nhật địa chỉ, thông tin xuất hóa đơn, tài khoản ngân hàng hoàn tiền và tải CCCD để xác minh khi cần.
+              </p>
+            </div>
+          }
+        </section>
+
+        <!-- Card 3: Address & VAT Invoice -->
+        <section class="kt-glass p-6 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#0a3c26]/[0.07]">
+            <div>
+              <h2 class="text-sm font-bold text-[#083b24]">Địa chỉ trụ sở &amp; Thông tin xuất hóa đơn VAT</h2>
+              <p class="text-[11px] text-[#4b6356] mt-0.5">
+                Phục vụ xuất hóa đơn điện tử và đối chiếu giao nhận.
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="copyHeadquartersToInvoice()"
+              class="text-[11px] font-bold text-[#0d623b] hover:underline cursor-pointer"
+            >
+              Chép địa chỉ trụ sở sang hóa đơn
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div class="sm:col-span-2">
+              <label class="kt-label">{{ isBusinessBuyer() ? 'Địa chỉ trụ sở đăng ký' : 'Địa chỉ liên hệ chính' }}</label>
+              <input
+                type="text"
+                [(ngModel)]="profile.headquartersAddress"
+                placeholder="Số nhà, đường, phường/xã..."
+                class="profile-input"
+              />
+            </div>
+
+            <div>
+              <label class="kt-label">Tỉnh / Thành phố</label>
+              <input
+                type="text"
+                [(ngModel)]="profile.province"
+                placeholder="TP. Hồ Chí Minh"
+                class="profile-input"
+              />
+            </div>
+
+            <div>
+              <label class="kt-label">Quận / Huyện</label>
+              <input
+                type="text"
+                [(ngModel)]="profile.district"
+                placeholder="Quận 1"
+                class="profile-input"
+              />
+            </div>
+
+            <div>
+              <label class="kt-label">Email nhận hóa đơn điện tử</label>
+              <input
+                type="email"
+                [(ngModel)]="profile.invoiceEmail"
+                placeholder="ketoan@congty.vn"
+                class="profile-input"
+              />
+            </div>
+
+            <div>
+              <label class="kt-label">Địa chỉ ghi trên hóa đơn</label>
+              <input
+                type="text"
+                [(ngModel)]="profile.invoiceAddress"
+                placeholder="Địa chỉ xuất hóa đơn VAT"
+                class="profile-input"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 4: Bank Account -->
+        <section class="kt-glass p-6 sm:p-7 space-y-5">
+          <div class="pb-3 border-b border-[#0a3c26]/[0.07]">
+            <h2 class="text-sm font-bold text-[#083b24]">Tài khoản ngân hàng (hoàn tiền &amp; đối soát)</h2>
+            <p class="text-[11px] text-[#4b6356] mt-0.5">
+              Dùng khi hoàn tiền đơn hủy, khiếu nại hoặc đối soát công nợ.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div>
+              <label class="kt-label">Ngân hàng</label>
+              <input
+                type="text"
+                [(ngModel)]="profile.bankName"
+                placeholder="Vietcombank / Techcombank..."
+                class="profile-input"
+              />
+            </div>
+
+            <div>
+              <label class="kt-label">Số tài khoản</label>
+              <input
+                type="text"
+                [(ngModel)]="profile.bankAccountNumber"
+                placeholder="0123456789"
+                class="profile-input kt-num"
+              />
+            </div>
+
+            <div>
+              <label class="kt-label">Tên chủ tài khoản</label>
+              <input
+                type="text"
+                [(ngModel)]="profile.bankAccountHolder"
+                placeholder="NGUYEN VAN A"
+                class="profile-input uppercase"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Save Action Bar -->
+        <div class="kt-glass p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span class="text-xs" [class.text-amber-700]="hasUnsavedChanges" [class.font-semibold]="hasUnsavedChanges" [class.text-[#4b6356]]="!hasUnsavedChanges">
+            {{ hasUnsavedChanges ? 'Bạn có thay đổi chưa lưu.' : 'Mọi thay đổi đã được đồng bộ.' }}
+          </span>
+          <div class="flex items-center gap-2.5 justify-end">
+            <button
+              type="button"
+              (click)="resetForm()"
+              [disabled]="!hasUnsavedChanges || isSaving()"
+              class="px-4 py-2 rounded-xl bg-[#eef2ec] hover:bg-[#e3eae0] text-[#083b24] text-xs font-bold transition disabled:opacity-40 cursor-pointer"
+            >
+              Hủy thay đổi
+            </button>
+            <button
+              type="button"
+              (click)="saveProfile()"
+              [disabled]="isSaving() || !hasUnsavedChanges"
+              class="kt-btn kt-btn-primary disabled:opacity-50"
+            >
+              {{ isSaving() ? 'Đang lưu...' : 'Lưu thay đổi hồ sơ' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 5: Legal Documents (KYC) -->
+        <section class="kt-glass p-6 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#0a3c26]/[0.07]">
+            <div>
+              <h2 class="text-sm font-bold text-[#083b24]">Chứng từ pháp lý (KYC)</h2>
+              <p class="text-[11px] text-[#4b6356] mt-0.5">
+                Hỗ trợ PDF, PNG hoặc JPEG tối đa 10MB. Lưu trữ riêng tư phục vụ xác minh.
+              </p>
+            </div>
+            @if (kycStatus() !== 'VERIFIED') {
+              <button
+                type="button"
+                (click)="submitKyc()"
+                [disabled]="!canSubmitKyc || isSubmittingKyc()"
+                class="px-4 py-2 rounded-xl bg-[#0d623b] hover:bg-[#08492d] text-white text-xs font-bold transition disabled:opacity-45 cursor-pointer"
+              >
+                {{ isSubmittingKyc() ? 'Đang gửi duyệt...' : 'Gửi hồ sơ xét duyệt KYC' }}
+              </button>
+            }
+          </div>
+
+          <!-- Upload Controls -->
+          @if (kycStatus() !== 'VERIFIED') {
+            <div class="p-4 rounded-2xl bg-[#f3f6f3] border border-[#dce9e0] space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-3">
+                  <label class="kt-label">Loại chứng từ</label>
+                  <select [(ngModel)]="uploadDocType" class="profile-input bg-white">
+                    @for (opt of documentTypeOptions; track opt.value) {
+                      <option [value]="opt.value">{{ opt.label }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div>
+                  <label class="kt-label">Ngày cấp (tùy chọn)</label>
+                  <input type="date" [(ngModel)]="uploadIssuedAt" class="profile-input bg-white" />
+                </div>
+
+                <div>
+                  <label class="kt-label">Ngày hết hạn (tùy chọn)</label>
+                  <input type="date" [(ngModel)]="uploadExpiresAt" class="profile-input bg-white" />
+                </div>
+
+                <div class="flex flex-col justify-end">
+                  <label class="kt-label">Chọn tệp</label>
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                    (change)="onFileSelected($event)"
+                    class="block w-full text-[11px] text-[#0e2419] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0d623b] file:text-white hover:file:bg-[#08492d] cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-[11px] text-[#4b6356]">
+                  @if (selectedFile(); as file) {
+                    Đã chọn: <strong>{{ file.name }}</strong> ({{ formatFileSize(file.size) }})
+                  } @else {
+                    Chưa chọn tệp nào.
+                  }
+                </span>
+                <button
+                  type="button"
+                  (click)="uploadDocument()"
+                  [disabled]="!selectedFile() || isUploadingDoc()"
+                  class="px-4 py-2 rounded-xl bg-[#083b24] hover:bg-[#0d623b] text-white font-bold text-xs transition disabled:opacity-45 cursor-pointer"
+                >
+                  {{ isUploadingDoc() ? 'Đang tải lên...' : 'Tải lên chứng từ' }}
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Uploaded Documents List -->
+          <div class="space-y-3">
+            @for (doc of documents(); track doc.id) {
+              <div class="p-3.5 rounded-2xl bg-[#fbfaf6] border border-[#dce9e0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <strong class="text-[#083b24]">{{ getDocTypeLabel(doc.documentType) }}</strong>
+                    <span
+                      class="px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                      [ngClass]="docVerificationMap[doc.verificationStatus].className"
+                    >
+                      {{ docVerificationMap[doc.verificationStatus].label }}
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-[#4b6356] truncate">
+                    {{ doc.originalFileName }} • {{ formatFileSize(doc.sizeBytes) }} • Tải lên {{ doc.uploadedAt | date: 'dd/MM/yyyy' }}
+                    @if (doc.expiresAt) {
+                      • Hết hạn {{ doc.expiresAt | date: 'dd/MM/yyyy' }}
+                    }
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    (click)="downloadDocument(doc)"
+                    class="px-3 py-1.5 rounded-lg border border-[#bbd2c2] bg-white hover:bg-emerald-50 text-[#0d623b] font-bold text-[11px] cursor-pointer transition"
+                  >
+                    Tải xuống
+                  </button>
+                  @if (kycStatus() !== 'VERIFIED') {
+                    <button
+                      type="button"
+                      (click)="deleteDocument(doc)"
+                      [disabled]="deletingDocId() === doc.id"
+                      class="px-3 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 font-bold text-[11px] cursor-pointer transition disabled:opacity-45"
+                    >
+                      {{ deletingDocId() === doc.id ? 'Đang xóa...' : 'Xóa' }}
+                    </button>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <div class="p-6 rounded-2xl border border-dashed border-[#bbd2c2] text-center text-xs text-[#4b6356]">
+                Chưa có chứng từ pháp lý nào được tải lên.
+              </div>
+            }
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Column: Summary Sidebar (4 cols) -->
+      <aside class="lg:col-span-4 space-y-6">
+
+        <!-- Credit Accounts Summary Card -->
+        <section class="kt-card-forest p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+              Hạn mức mua chịu
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-white">
+              {{ creditAccounts().length }} nhà cung cấp
+            </span>
+          </div>
+
+          @if (isLoadingCredit()) {
+            <p class="text-xs text-emerald-100/80 py-3">Đang tải hạn mức...</p>
+          } @else if (creditLoadError()) {
+            <div class="space-y-2 text-xs">
+              <p class="text-emerald-100">{{ creditLoadError() }}</p>
+              <button type="button" (click)="loadCreditAccounts()" class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 font-bold cursor-pointer">
+                Thử lại
+              </button>
+            </div>
+          } @else if (creditAccounts().length === 0) {
+            <p class="text-xs text-emerald-100/90 leading-relaxed">
+              Chưa có tài khoản hạn mức mua chịu nào. Hoàn thiện hồ sơ pháp lý để đăng ký mua chịu theo kỳ hạn với nhà cung cấp.
+            </p>
+            <a
+              routerLink="/buyer/credit/apply"
+              class="block text-center px-4 py-2 rounded-xl bg-white text-[#08492d] hover:bg-emerald-50 text-xs font-bold transition"
+            >
+              Đăng ký hạn mức mua chịu
+            </a>
+          } @else {
+            <div class="space-y-1">
+              <span class="text-[11px] text-emerald-200 block">Tổng khả dụng</span>
+              <strong class="text-2xl font-black text-white font-mono block">
+                {{ totalAvailableCredit() | price }}
+              </strong>
+              <span class="text-[11px] text-emerald-100/85 block">
+                Trên tổng hạn mức {{ totalCreditLimit() | price }}
+              </span>
+            </div>
+
+            @if (totalOverdue() > 0) {
+              <div class="p-2.5 rounded-xl bg-amber-400/20 border border-amber-200/30 text-amber-100 text-[11px] font-bold">
+                Cảnh báo: {{ totalOverdue() | price }} công nợ quá hạn.
+              </div>
+            }
+
+            <div class="space-y-2 pt-2 border-t border-white/15">
+              @for (acc of creditAccounts(); track acc.id || acc.vendorId) {
+                <div class="p-2.5 rounded-xl bg-white/10 text-[11px] space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <strong class="text-white truncate">{{ acc.vendorName || 'Nhà cung cấp' }}</strong>
+                    <span class="text-[10px] text-emerald-100 shrink-0">
+                      {{ accountStatusLabels[acc.status].label }}
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between text-emerald-100/90 font-mono">
+                    <span>Khả dụng:</span>
+                    <strong class="text-white">{{ acc.availableCreditVnd | price }}</strong>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <a
+              routerLink="/buyer/debts"
+              class="block text-center px-4 py-2 rounded-xl bg-white text-[#08492d] hover:bg-emerald-50 text-xs font-bold transition"
+            >
+              Quản lý công nợ
+            </a>
+          }
+        </section>
+
+        <!-- Checklist Card -->
+        <section class="kt-glass p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[#083b24]">Mức hoàn thiện hồ sơ</h2>
+            <span class="text-xs font-black text-[#0d623b] font-mono">{{ completionPercent() }}%</span>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-[#e3eae0] overflow-hidden">
+            <div
+              class="h-full rounded-full bg-gradient-to-r from-[#0d623b] to-emerald-500 transition-all duration-300"
+              [style.width.%]="completionPercent()"
+            ></div>
+          </div>
+
+          <ul class="space-y-2.5 text-xs">
+            @for (item of checklistItems(); track item.label) {
+              <li class="flex items-center gap-2.5">
+                <span
+                  class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
+                  [ngClass]="item.done ? 'bg-emerald-100 text-[#0d623b]' : 'bg-stone-100 text-stone-400'"
+                >
+                  {{ item.done ? '✓' : '·' }}
+                </span>
+                <span [class.text-[#083b24]]="item.done" [class.font-medium]="item.done" [class.text-[#4b6356]]="!item.done">
+                  {{ item.label }}
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <!-- Account Metadata Card -->
+        <section class="kt-glass p-6 space-y-3 text-xs">
+          <h2 class="text-sm font-bold text-[#083b24] pb-2 border-b border-[#0a3c26]/[0.07]">
+            Thông tin định danh tài khoản
+          </h2>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[#4b6356]">Loại tài khoản</span>
+              <strong class="text-[#083b24]">{{ isBusinessBuyer() ? 'Doanh nghiệp' : 'Cá nhân' }}</strong>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[#4b6356]">Trạng thái KYC</span>
+              <strong class="text-[#083b24]">{{ kycStatusMap[kycStatus()].label }}</strong>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[#4b6356]">Chứng từ đã lưu</span>
+              <strong class="text-[#083b24] font-mono">{{ documents().length }} tệp</strong>
+            </div>
+            @if (loadedUser()?.id) {
+              <div class="pt-2 border-t border-[#0a3c26]/[0.07]">
+                <span class="text-[11px] text-[#4b6356] block">Mã định danh</span>
+                <code class="text-[10px] font-mono text-[#083b24] break-all">{{ loadedUser()?.id }}</code>
+              </div>
+            }
+          </div>
+        </section>
+
+      </aside>
+
+    </div>
 
   </div>
 </div>
