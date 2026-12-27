@@ -66,6 +66,10 @@ export class DemandForecastPageComponent implements OnInit, OnDestroy {
   readonly totalRows = signal<number>(0);
   readonly totalPages = signal<number>(0);
   readonly emptyMessage = signal<string | null>(null);
+  // The status column only appears when a row on this page has something to warn about.
+  readonly showStatusColumn = computed(() =>
+    this.rows().some((r) => r.status !== 'OK' || r.inventoryCheck?.status === 'LOW_STOCK_WARNING'),
+  );
 
   // Selected item detail state
   readonly selectedItemCode = signal<string | null>(null);

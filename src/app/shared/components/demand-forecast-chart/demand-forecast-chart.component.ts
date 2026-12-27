@@ -212,6 +212,7 @@ interface ChartPoint {
               <!-- Active highlight vertical line -->
               @if (hoveredPoint()?.index === pt.index) {
                 <line
+                  pointer-events="none"
                   [attr.x1]="pt.x"
                   [attr.x2]="pt.x"
                   [attr.y1]="padTop"
@@ -225,6 +226,7 @@ interface ChartPoint {
               <!-- History dot -->
               @if (pt.kind === 'HISTORY' && pt.yActual !== null) {
                 <circle
+                  pointer-events="none"
                   [attr.cx]="pt.x"
                   [attr.cy]="pt.yActual"
                   [attr.r]="hoveredPoint()?.index === pt.index ? 5.5 : 3.5"
@@ -237,6 +239,7 @@ interface ChartPoint {
               <!-- Forecast P50 dot -->
               @if (pt.kind === 'FORECAST' && pt.yP50 !== null) {
                 <circle
+                  pointer-events="none"
                   [attr.cx]="pt.x"
                   [attr.cy]="pt.yP50"
                   [attr.r]="hoveredPoint()?.index === pt.index ? 6 : 4.5"

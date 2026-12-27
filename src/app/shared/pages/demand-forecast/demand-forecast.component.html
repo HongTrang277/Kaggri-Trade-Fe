@@ -546,7 +546,9 @@
                 <th class="text-right">Tổng dự kiến (P50)</th>
                 <th class="text-right">Khoảng P10–P90</th>
                 <th class="text-right">So với TB 4 tuần</th>
-                <th>Trạng thái</th>
+                @if (showStatusColumn()) {
+                  <th>Trạng thái</th>
+                }
                 <th class="text-right">Thao tác</th>
               </tr>
             </thead>
@@ -608,16 +610,20 @@
                     }
                   </td>
 
-                  <td class="whitespace-nowrap">
-                    <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [class]="statusBadgeClass(row.status)">
-                      {{ statusLabel(row.status) }}
-                    </span>
-                    @if (row.inventoryCheck?.status === 'LOW_STOCK_WARNING') {
-                      <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                        Thiếu tồn
-                      </span>
-                    }
-                  </td>
+                  @if (showStatusColumn()) {
+                    <td class="whitespace-nowrap">
+                      @if (row.status !== 'OK') {
+                        <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [class]="statusBadgeClass(row.status)">
+                          {{ statusLabel(row.status) }}
+                        </span>
+                      }
+                      @if (row.inventoryCheck?.status === 'LOW_STOCK_WARNING') {
+                        <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                          Thiếu tồn
+                        </span>
+                      }
+                    </td>
+                  }
 
                   <td class="text-right whitespace-nowrap">
                     <div class="flex items-center justify-end gap-2">
@@ -698,9 +704,11 @@
                 {{ vd.regionName }}
               </span>
               @if (vd.forecasts4w[0]; as h1) {
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [class]="statusBadgeClass(h1.status)">
-                  {{ statusLabel(h1.status) }}
-                </span>
+                @if (h1.status !== 'OK') {
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [class]="statusBadgeClass(h1.status)">
+                    {{ statusLabel(h1.status) }}
+                  </span>
+                }
               }
             </div>
             <h3 class="text-xl font-extrabold text-[#0a3c26]">
@@ -756,9 +764,11 @@
               >
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-extrabold text-[#0a3c26]">{{ rc.regionName }}</span>
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full border" [class]="statusBadgeClass(rc.status)">
-                    {{ statusLabel(rc.status) }}
-                  </span>
+                  @if (rc.status !== 'OK') {
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full border" [class]="statusBadgeClass(rc.status)">
+                      {{ statusLabel(rc.status) }}
+                    </span>
+                  }
                 </div>
                 <div class="text-lg font-extrabold text-[#14261d] kt-num">{{ formatKg(rc.p50) }}</div>
                 <div class="text-[11px] font-medium text-[#334a3f] kt-num">
@@ -836,9 +846,11 @@
                 {{ md.regionName }}
               </span>
               @if (md.forecasts4w[0]; as h1) {
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [class]="statusBadgeClass(h1.status)">
-                  {{ statusLabel(h1.status) }}
-                </span>
+                @if (h1.status !== 'OK') {
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border" [class]="statusBadgeClass(h1.status)">
+                    {{ statusLabel(h1.status) }}
+                  </span>
+                }
               }
             </div>
             <h3 class="text-xl font-extrabold text-[#0a3c26]">
@@ -885,9 +897,11 @@
               >
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-extrabold text-[#0a3c26]">{{ rc.regionName }}</span>
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full border" [class]="statusBadgeClass(rc.status)">
-                    {{ statusLabel(rc.status) }}
-                  </span>
+                  @if (rc.status !== 'OK') {
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full border" [class]="statusBadgeClass(rc.status)">
+                      {{ statusLabel(rc.status) }}
+                    </span>
+                  }
                 </div>
                 <div class="text-lg font-extrabold text-[#14261d] kt-num">
                   {{ rc.restricted ? 'Hạn chế' : formatKg(rc.p50) }}
