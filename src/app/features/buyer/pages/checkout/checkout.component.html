@@ -481,17 +481,25 @@
                 }
                 <dl class="flex flex-wrap gap-x-5 gap-y-1 text-xs">
                   <div><dt class="text-stone-500">Tiền hàng</dt><dd>{{ group.goodsAmountVnd | price }}</dd></div>
-                  <div><dt class="text-stone-500">Phí giao trả trước</dt><dd>{{ group.shippingFeeVnd | price }}</dd></div>
-                  <div><dt class="text-stone-500">Trả ngay dự kiến</dt><dd>{{ group.goodsAmountVnd - remainingGoods(group, selection) + group.shippingFeeVnd | price }}</dd></div>
-                  <div><dt class="text-stone-500">Trả sau dự kiến</dt><dd>{{ remainingGoods(group, selection) | price }}</dd></div>
+                  <div>
+                    <dt class="text-stone-500">{{ selection.option.mode === 'FULL_CREDIT' ? 'Phí giao (gộp công nợ)' : 'Phí giao trả trước' }}</dt>
+                    <dd>{{ upfrontShipping(group, selection) | price }}</dd>
+                  </div>
+                  <div><dt class="text-stone-500">Trả ngay dự kiến</dt><dd>{{ group.goodsAmountVnd - remainingGoods(group, selection) + upfrontShipping(group, selection) | price }}</dd></div>
+                  <div><dt class="text-stone-500">Trả sau dự kiến</dt><dd>{{ deferredTotal(group, selection) | price }}</dd></div>
                 </dl>
               }
             </fieldset>
           }
           @if (paymentOptions()) {
-            <div class="flex flex-wrap gap-4 text-sm text-[#08492d]">
-              <span>Tổng trả ngay dự kiến <strong>{{ activeQuote()!.totalVnd - totalRemaining() | price }}</strong></span>
+            <div class="flex flex-wrap items-center gap-4 text-sm text-[#08492d]">
+              <span>Tổng trả ngay dự kiến <strong>{{ totalPayNow() | price }}</strong></span>
               <span>Tổng trả sau dự kiến <strong>{{ totalRemaining() | price }}</strong></span>
+              @if (!requiresOnlinePayment()) {
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#0d623b] text-xs font-bold">
+                  Không cần thanh toán qua PayOS
+                </span>
+              }
             </div>
           }
         }
@@ -536,7 +544,15 @@
           </svg>
           <span>Đang xử lý đơn hàng...</span>
           } @else {
-          <span>{{ paymentOptions()?.mockEnabled && !paymentOptions()?.payosEnabled ? 'Đặt đơn thử' : 'Xác nhận đặt đơn' }}</span>
+          <span>
+            @if (!requiresOnlinePayment()) {
+              Xác nhận đặt đơn (Mua chịu)
+            } @else if (paymentOptions()?.mockEnabled && !paymentOptions()?.payosEnabled) {
+              Đặt đơn thử
+            } @else {
+              Xác nhận đặt đơn
+            }
+          </span>
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
           </svg>

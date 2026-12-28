@@ -117,9 +117,16 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     const selections = this.selections();
     return this.paymentOptions()?.vendorGroups.reduce((total, group) => {
       const selection = selections[group.vendorGroupId];
-      return total + (selection ? this.remainingGoods(group, selection) : 0);
+      return total + (selection ? this.deferredTotal(group, selection) : 0);
     }, 0) ?? 0;
   });
+
+  readonly totalPayNow = computed(() => {
+    const quote = this.activeQuote();
+    return quote ? Math.max(0, quote.totalVnd - this.totalRemaining()) : 0;
+  });
+
+  readonly requiresOnlinePayment = computed(() => this.totalPayNow() > 0);
 
   createdOrder = signal<ParentOrder | BuyerOrder | null>(null);
 
@@ -423,6 +430,16 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return group.goodsAmountVnd - Number(BigInt(group.goodsAmountVnd) * BigInt(selection.upfrontBps) / 10000n);
   }
 
+  upfrontShipping(group: CheckoutVendorPaymentGroup, selection: PaymentSelection): number {
+    return selection.option.mode === 'FULL_CREDIT' ? 0 : group.shippingFeeVnd;
+  }
+
+  deferredTotal(group: CheckoutVendorPaymentGroup, selection: PaymentSelection): number {
+    return selection.option.mode === 'FULL_CREDIT'
+      ? group.goodsAmountVnd + group.shippingFeeVnd
+      : this.remainingGoods(group, selection);
+  }
+
   onProceedToPayment(): void {
     if (this.isCreatingOrder()) return;
     const quote = this.activeQuote();
@@ -454,8 +471,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       });
     }
 
-    if (!options.payosEnabled && !options.mockEnabled &&
-        (vendorSelections.some(selection => selection.paymentMode !== 'FULL_CREDIT') || quote.shippingFeeVnd > 0)) {
+    if (!options.payosEnabled && !options.mockEnabled && this.requiresOnlinePayment()) {
       this.notification.warning('Cổng thanh toán chưa sẵn sàng. Vui lòng thử lại sau.', 'Chưa tạo đơn');
       return;
     }
