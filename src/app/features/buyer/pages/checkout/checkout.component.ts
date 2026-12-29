@@ -505,7 +505,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         if (order.status === 'AWAITING_VENDOR_CONFIRMATION') {
           this.isCreatingOrder.set(false);
           this.notification.info(
-            `Đơn đặt trước #${order.orderNumber} đã gửi tới các Nhà cung cấp để xác nhận nguồn hàng (thời hạn 24h).`,
+            `Đơn đặt trước #${order.orderNumber} đã gửi tới các Nhà cung cấp để xác nhận nguồn hàng (thời hạn 2 ngày).`,
             'Đơn đặt trước',
           );
           this.router.navigate(['/buyer/orders']);
