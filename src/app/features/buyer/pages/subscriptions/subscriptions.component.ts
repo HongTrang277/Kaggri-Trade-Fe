@@ -40,6 +40,7 @@ export class SubscriptionsComponent implements OnInit {
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly busy = signal(false);
+  readonly occurrenceError = signal<string | null>(null);
   /** Sản phẩm đang lập lịch, mở từ trang chi tiết sản phẩm qua ?product=. */
   readonly formProduct = signal<Product | null>(null);
   readonly cancelTarget = signal<RecurringOrder | null>(null);
@@ -94,12 +95,17 @@ export class SubscriptionsComponent implements OnInit {
   confirmOccurrence(occurrenceId: string): void {
     if (this.busy()) return;
     this.busy.set(true);
+    this.occurrenceError.set(null);
     this.api.quoteOccurrence(occurrenceId).subscribe({
       next: (quote) => {
         this.busy.set(false);
         void this.router.navigate(['/buyer/checkout'], { queryParams: { quoteId: quote.id } });
       },
-      error: (err) => this.fail(err, 'Chưa tạo được báo giá cho kỳ giao này.'),
+      error: (err) => {
+        const message = extractApiError(err, 'Chưa tạo được báo giá cho kỳ giao này.').message;
+        this.busy.set(false);
+        this.occurrenceError.set(message);
+      },
     });
   }
 

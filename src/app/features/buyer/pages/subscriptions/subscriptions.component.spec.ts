@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../../../environments/environment';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -47,7 +48,30 @@ describe('Đơn định kỳ', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
-        { provide: AuthService, useValue: { currentUser: () => ({ fullName: 'Người mua A' }), isAuthenticated: () => false } },
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: () => ({
+              fullName: 'Người mua A',
+              phone: '0901234567',
+              buyerProfile: {
+                headquartersAddress: '1 Lê Duẩn, Phường Hải Châu',
+                province: 'Đà Nẵng',
+                district: 'Hải Châu',
+              },
+            }),
+            getMyProfile: () => of({
+              fullName: 'Người mua A',
+              phone: '0901234567',
+              buyerProfile: {
+                headquartersAddress: '1 Lê Duẩn, Phường Hải Châu',
+                province: 'Đà Nẵng',
+                district: 'Hải Châu',
+              },
+            }),
+            isAuthenticated: () => false,
+          },
+        },
         { provide: CartService, useValue: { items: () => [], loadCart } },
       ],
     });
@@ -98,7 +122,18 @@ describe('Đơn định kỳ', () => {
     const fixture = TestBed.createComponent(RecurringOrderFormComponent);
     fixture.componentRef.setInput('product', { id: 'p-1', name: 'Cải thìa', unit: 'kg', saleUnit: 'KG', minOrderQty: 5, basePrice: 20000 } as Product);
     fixture.detectChanges();
+    http.expectOne(`${base}/checkout/delivery-areas`).flush({
+      data: [{ province: 'Đà Nẵng', wards: ['Hải Châu'] }],
+    });
     const form = fixture.componentInstance;
+    expect(form.address).toMatchObject({
+      recipientName: 'Người mua A',
+      recipientPhone: '0901234567',
+      province: 'Đà Nẵng',
+      district: 'Hải Châu',
+      ward: 'Phường Hải Châu',
+      addressLine: '1 Lê Duẩn',
+    });
 
     form.quantity = 4;
     form.submit();
@@ -107,10 +142,18 @@ describe('Đơn định kỳ', () => {
     form.submit();
     expect(form.error()).toContain('ngày giao trong tuần');
     form.toggleWeekday(1);
+    form.address = { recipientName: '', recipientPhone: '', province: '', district: '', ward: '', addressLine: '' };
     form.submit();
     expect(form.error()).toContain('địa chỉ');
 
-    Object.assign(form.address, { recipientPhone: '0901234567', province: 'Đà Nẵng', ward: 'Hải Châu', addressLine: '1 Lê Duẩn' });
+    Object.assign(form.address, {
+      recipientName: 'Người mua A',
+      recipientPhone: '0901234567',
+      province: 'Đà Nẵng',
+      district: 'Hải Châu',
+      ward: 'Phường Hải Châu',
+      addressLine: '1 Lê Duẩn',
+    });
     form.submit();
     const request = http.expectOne({ method: 'POST', url: `${base}/recurring-orders` });
     expect(request.request.body).toMatchObject({ productId: 'p-1', quantity: 10, weekdays: [1], intervalWeeks: 1 });
@@ -120,7 +163,7 @@ describe('Đơn định kỳ', () => {
 
   it('checkout mở thẳng báo giá của kỳ, không tải giỏ hàng, và quay về trang định kỳ', () => {
     const navigate = setup({ quoteId: 'quote-1' });
-    const checkout = TestBed.runInInjectionContext(() => new CheckoutComponent());
+    const checkout = TestBed.createComponent(CheckoutComponent).componentInstance;
     checkout.ngOnInit();
     http.expectOne(`${base}/checkout/quotes/quote-1`).flush({
       data: { id: 'quote-1', expiresAt: new Date(Date.now() + 600_000).toISOString(), isExpired: false, isConsumed: false, deliveryAddress: {}, totalVnd: 250000, vendorGroups: [], items: [] },
